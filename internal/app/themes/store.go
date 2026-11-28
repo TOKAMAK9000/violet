@@ -30,7 +30,7 @@ type LoadIssue struct {
 }
 
 // ImportPlan is the validated result of InspectImport, ready to confirm on
-// Conflict and commit atomically.
+// Conflict and commit.
 type ImportPlan struct {
 	Entry        Entry
 	Data         []byte
@@ -121,7 +121,7 @@ func (s *Store) InspectImport(data []byte, filename string) (ImportPlan, error) 
 	return plan, nil
 }
 
-// CommitImport writes a validated ImportPlan into Dir atomically.
+// CommitImport writes a validated ImportPlan into Dir.
 func (s *Store) CommitImport(plan ImportPlan, overwrite bool) (Entry, error) {
 	id := plan.Entry.Spec.ID
 	if !overwrite && (plan.Conflict || s.findCustomPath(id) != "") {
@@ -131,7 +131,7 @@ func (s *Store) CommitImport(plan ImportPlan, overwrite bool) (Entry, error) {
 		return Entry{}, err
 	}
 	target := filepath.Join(s.Dir, id+FileExtension)
-	if err := writeAtomic(target, plan.Data); err != nil {
+	if err := os.WriteFile(target, plan.Data, 0o644); err != nil {
 		return Entry{}, err
 	}
 	if plan.ConflictPath != "" && filepath.Clean(plan.ConflictPath) != filepath.Clean(target) {
@@ -268,31 +268,4 @@ func (s *Store) findCustomPath(id string) string {
 		}
 	}
 	return ""
-}
-
-func writeAtomic(path string, data []byte) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".incipit-theme-*.tmp")
-	if err != nil {
-		return err
-	}
-	tmpPath := tmp.Name()
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := tmp.Sync(); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := os.Rename(tmpPath, path); err != nil {
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	return nil
 }
