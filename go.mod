@@ -71,4 +71,4 @@ tool (
 	github.com/egoist/mygo/cmd/mygo
 )
 
-replace github.com/egoist/mygo => github.com/caelyreth/evil-mygo v0.0.0-20261128184614-82b8b0d03048
+replace github.com/egoist/mygo => github.com/caelyreth/evil-mygo v0.0.0-20261128185406-4651cc992dcb
