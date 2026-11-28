@@ -23,6 +23,7 @@ var builtinOrder = []string{
 	"rose-pine-dawn",
 	"gruvbox-dark",
 	"gruvbox-light",
+	"undefined",
 }
 
 var (
