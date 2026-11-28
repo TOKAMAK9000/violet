@@ -93,7 +93,9 @@ func (a *AppState) openThemesFolder() {
 		a.fail(locales.ThemeFolderUnavailable(), err)
 		return
 	}
-	mygo.Shell.ShowItemInFolder(dir)
+	if err := mygo.Shell.OpenPath(dir); err != nil {
+		a.fail(locales.ThemeFolderUnavailable(), err)
+	}
 }
 
 func (a *AppState) importThemeDialog() {
