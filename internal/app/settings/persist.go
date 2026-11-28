@@ -2,7 +2,6 @@ package settings
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"reflect"
 	"strings"
@@ -11,16 +10,17 @@ import (
 
 	"github.com/caelyreth/incipit/internal/app/keymap"
 	"github.com/caelyreth/incipit/internal/app/manifest"
+	"github.com/caelyreth/incipit/internal/app/migrate"
 	"github.com/caelyreth/incipit/internal/editor/policy"
 )
 
 // ErrNewerVersion reports a settings record created by a newer build whose
 // schema version is higher than persistedVersion.
-var ErrNewerVersion = errors.New("settings: saved settings are from a newer version")
+var ErrNewerVersion = migrate.ErrNewerVersion
 
-// persistedVersion is the settings record's format. A record from another
-// version is not read; the app starts from its defaults instead.
-const persistedVersion = 1
+// persistedVersion is the current settings record format. Older versions are
+// upgraded by internal/app/migrate; newer versions return ErrNewerVersion.
+const persistedVersion = migrate.SettingsVersion
 
 // persisted is the settings record as it lives beside the notebook.
 // Appearance and writing modes are stored by name, not by enum number, so
@@ -29,7 +29,7 @@ type persisted struct {
 	Version      int                        `json:"version"`
 	Motion       bool                       `json:"motion"`
 	Typewriter   bool                       `json:"typewriter"`
-	Theme        string                     `json:"theme"`
+	Appearance   string                     `json:"appearance"`
 	UIFontSize   float32                    `json:"uiFontSize"`
 	ProseSize    float32                    `json:"proseFontSize"`
 	LineSpacing  float32                    `json:"lineSpacing"`
@@ -60,7 +60,7 @@ func (s State) Encode() ([]byte, error) {
 		Version:      persistedVersion,
 		Motion:       s.Presentation.Motion,
 		Typewriter:   s.Presentation.Typewriter,
-		Theme:        themeName(s.Appearance.Appearance),
+		Appearance:   appearanceName(s.Appearance.Appearance),
 		UIFontSize:   s.Appearance.UIFontSize,
 		ProseSize:    s.Appearance.ProseFontSize,
 		LineSpacing:  s.Appearance.LineSpacing,
@@ -82,17 +82,15 @@ func (s *State) Decode(data []byte) error {
 	if s == nil {
 		return ErrInvalidChange
 	}
+	data, err := migrate.Settings(data)
+	if err != nil {
+		return err
+	}
 	var record persisted
 	if err := json.Unmarshal(data, &record); err != nil {
 		return fmt.Errorf("settings: decode: %w", err)
 	}
-	if record.Version > persistedVersion {
-		return fmt.Errorf("%w (%d > %d)", ErrNewerVersion, record.Version, persistedVersion)
-	}
-	if record.Version != persistedVersion {
-		return fmt.Errorf("settings: unknown settings version %d", record.Version)
-	}
-	theme, ok := parseTheme(record.Theme)
+	theme, ok := parseAppearance(record.Appearance)
 	if !ok {
 		return ErrInvalidAppearance
 	}
@@ -149,22 +147,22 @@ func parseTypeface(name string) fonts.Style {
 	return fonts.Serif
 }
 
-func themeName(theme ThemeChoice) string {
+func appearanceName(theme ThemeChoice) string {
 	switch theme {
 	case Daybreak:
-		return "daybreak"
+		return "light"
 	case System:
 		return "system"
 	default:
-		return "starfield"
+		return "dark"
 	}
 }
 
-func parseTheme(name string) (ThemeChoice, bool) {
+func parseAppearance(name string) (ThemeChoice, bool) {
 	switch name {
-	case "starfield":
+	case "dark":
 		return Starfield, true
-	case "daybreak":
+	case "light":
 		return Daybreak, true
 	case "system":
 		return System, true

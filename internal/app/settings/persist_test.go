@@ -98,3 +98,28 @@ func TestDecodeNewerVersionReturnsErrNewerVersion(t *testing.T) {
 		t.Fatalf("err = %v, want ErrNewerVersion", err)
 	}
 }
+
+func TestSettingsMigrateV1ToV2(t *testing.T) {
+	for _, tc := range []struct {
+		legacy string
+		want   ThemeChoice
+	}{
+		{"starfield", Starfield},
+		{"daybreak", Daybreak},
+		{"system", System},
+	} {
+		var migrated State
+		raw := []byte(`{"version":1,"motion":true,"theme":"` + tc.legacy + `","uiFontSize":18,"proseFontSize":19,"lineSpacing":2,"proseFont":"Georgia"}`)
+		if err := migrated.Decode(raw); err != nil {
+			t.Fatalf("migrate v1 %q failed: %v", tc.legacy, err)
+		}
+		if migrated.Appearance.Appearance != tc.want || !migrated.Presentation.Motion || migrated.Appearance.ProseFont != "Georgia" {
+			t.Fatalf("migrated %q = %+v", tc.legacy, migrated)
+		}
+	}
+
+	var strict State
+	if err := strict.Decode([]byte(`{"version":2,"appearance":"starfield","uiFontSize":16,"proseFontSize":17,"lineSpacing":1.8}`)); !errors.Is(err, ErrInvalidAppearance) {
+		t.Fatalf("v2 accepted legacy starfield value: err=%v", err)
+	}
+}
