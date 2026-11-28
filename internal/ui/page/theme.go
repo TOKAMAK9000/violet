@@ -25,9 +25,9 @@ func Theme(t theme.Theme) present.Theme {
 		profile.GroupHeading: {Set: present.SetFont | present.SetWeight | present.SetColor | present.SetSpace, Font: present.FontHeading,
 			Weight: 700, Color: pack(t.Prose.Strong), Space: 1.6},
 		profile.GroupEmphasis: {Set: present.SetColor | present.SetBackground,
-			Color: pack(t.Families[theme.Unripe].Foreground), Background: pack(t.Families[theme.Unripe].Surface.Alpha(0.55))},
+			Color: pack(t.Prose.Emphasis), Background: pack(t.Prose.EmphasisBackground)},
 		profile.GroupStrong: {Set: present.SetWeight | present.SetColor | present.SetBackground, Weight: 700,
-			Color: pack(t.Families[theme.Regolith].Foreground), Background: pack(t.Families[theme.Regolith].Surface.Alpha(0.55))},
+			Color: pack(t.Prose.StrongForeground), Background: pack(t.Prose.StrongBackground)},
 		profile.GroupCodeMark: {Set: present.SetFont | present.SetBackground | present.SetSize, Font: present.FontMono,
 			Size: 0.9, Background: pack(t.Surface.Inset)},
 		profile.GroupStrike:        {Set: present.SetStrike | present.SetColor, Strike: true, Color: pack(t.Text.Muted)},
@@ -38,12 +38,12 @@ func Theme(t theme.Theme) present.Theme {
 		profile.GroupListMarker:    {Set: present.SetColor, Color: pack(t.Prose.Notation)},
 		// Code in a language is coloured by what each piece is, in the
 		// families' inks, its comments set back as notes are.
-		profile.GroupCodeKeyword:  {Set: present.SetColor, Color: pack(t.Families[theme.Halo].Foreground)},
-		profile.GroupCodeType:     {Set: present.SetColor, Color: pack(t.Families[theme.Regolith].Foreground)},
-		profile.GroupCodeConstant: {Set: present.SetColor, Color: pack(t.Families[theme.Afterglow].Foreground)},
-		profile.GroupCodeNumber:   {Set: present.SetColor, Color: pack(t.Families[theme.Afterglow].Foreground)},
-		profile.GroupCodeString:   {Set: present.SetColor, Color: pack(t.Families[theme.Life].Foreground)},
-		profile.GroupCodeComment:  {Set: present.SetColor | present.SetItalic, Color: pack(t.Text.Muted), Italic: true},
+		profile.GroupCodeKeyword:  {Set: present.SetColor, Color: pack(t.Code.Keyword)},
+		profile.GroupCodeType:     {Set: present.SetColor, Color: pack(t.Code.Type)},
+		profile.GroupCodeConstant: {Set: present.SetColor, Color: pack(t.Code.Constant)},
+		profile.GroupCodeNumber:   {Set: present.SetColor, Color: pack(t.Code.Number)},
+		profile.GroupCodeString:   {Set: present.SetColor, Color: pack(t.Code.String)},
+		profile.GroupCodeComment:  {Set: present.SetColor | present.SetItalic, Color: pack(t.Code.Comment), Italic: true},
 		// A caption is set smaller than the text, so it reads as the
 		// picture's and not as a paragraph's.
 		profile.GroupCaption: {Set: present.SetColor | present.SetSize, Color: pack(t.Text.Muted), Size: 0.8},

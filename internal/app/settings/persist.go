@@ -30,6 +30,8 @@ type persisted struct {
 	Motion       bool                       `json:"motion"`
 	Typewriter   bool                       `json:"typewriter"`
 	Appearance   string                     `json:"appearance"`
+	DarkTheme    string                     `json:"darkTheme,omitempty"`
+	LightTheme   string                     `json:"lightTheme,omitempty"`
 	UIFontSize   float32                    `json:"uiFontSize"`
 	ProseSize    float32                    `json:"proseFontSize"`
 	LineSpacing  float32                    `json:"lineSpacing"`
@@ -61,6 +63,8 @@ func (s State) Encode() ([]byte, error) {
 		Motion:       s.Presentation.Motion,
 		Typewriter:   s.Presentation.Typewriter,
 		Appearance:   appearanceName(s.Appearance.Appearance),
+		DarkTheme:    s.Appearance.DarkTheme,
+		LightTheme:   s.Appearance.LightTheme,
 		UIFontSize:   s.Appearance.UIFontSize,
 		ProseSize:    s.Appearance.ProseFontSize,
 		LineSpacing:  s.Appearance.LineSpacing,
@@ -113,6 +117,8 @@ func (s *State) Decode(data []byte) error {
 		},
 		Appearance: AppearanceSettings{
 			Appearance:    theme,
+			DarkTheme:     record.DarkTheme,
+			LightTheme:    record.LightTheme,
 			UIFontSize:    record.UIFontSize,
 			ProseFontSize: record.ProseSize,
 			LineSpacing:   record.LineSpacing,
