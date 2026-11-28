@@ -327,7 +327,7 @@ func (s *State) themePickerPanel(
 			ui.Scroll(c).Key("theme-picker-list").WidthPercent(100).MaxHeight(280*k).
 				Scrollbars(true).ScrollbarAxes(false, true).
 				TrackScroll(&s.themePicker.scroll).Children(func() {
-				ui.Column(c).WidthPercent(100).Gap(theme.Space02.DIPs(scale)).Children(func() {
+				ui.Column(c).WidthPercent(100).PaddingEnd(theme.Space12.DIPs(scale)).Gap(theme.Space02.DIPs(scale)).Children(func() {
 					for i, item := range items {
 						s.themePickerOption(c, semantic, dark, item, i == s.themePicker.active, controls, k, animate)
 					}
