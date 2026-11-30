@@ -344,6 +344,37 @@ func (e *Elastic) integrate(dt float32) {
 	}
 }
 
+func (e *Elastic) stretchWheel(delta, velocity, limit float32, profile Profile, now time.Time) {
+	offset := e.offset
+	if abs(offset) > limit {
+		// A larger touchpad pull returns smoothly instead of snapping to the wheel limit.
+		e.Lift()
+		e.Step(now, true)
+		return
+	}
+	e.settle()
+	e.spring, e.limit = profile.normalized(), limit
+	// Each DIP takes a fraction of the remaining room, so more notches
+	// add less stretch without hitting a hard stop.
+	room := limit - abs(offset)
+	fraction := float32(-math.Expm1(float64(-abs(delta) * e.spring.Resistance / limit)))
+	e.offset = offset + sign(delta)*room*fraction
+	e.velocity = velocity * e.spring.Resistance * (room / limit) * (1 - fraction)
+	e.updated, e.phase, e.coasting, e.resting = now, Notch, false, false
+}
+
+// retract hands only the travel past the end of the pull to the content.
+func (e *Elastic) retract(delta, velocity float32, now time.Time) float32 {
+	taken := sign(delta) * min(abs(delta), abs(e.offset))
+	left := e.offset - taken
+	e.settle()
+	e.offset, e.updated = left, now
+	if left != 0 {
+		e.velocity = velocity
+	}
+	return delta - taken
+}
+
 // settle puts the axis at its edge, keeping what it knows of the input.
 func (e *Elastic) settle() {
 	e.offset, e.velocity, e.travel, e.held, e.touched, e.tracked = 0, 0, 0, false, false, 0

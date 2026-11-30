@@ -357,6 +357,7 @@ func (e *Engine) process(viewID uint64, in vocab.Input, commit bool) (result pro
 	carry := e.carry(viewID, held, tx, &view, steps)
 	view.Annotations = view.Annotations.Map(carry)
 	view.Pending = view.Pending.Map(carry)
+	mapComposition(&view, steps)
 	switch {
 	case plan != nil:
 		view.Selection = plan.Selection
@@ -418,6 +419,7 @@ func (e *Engine) process(viewID uint64, in vocab.Input, commit bool) (result pro
 				carry := e.carry(viewID, held, tx, &view, st)
 				view.Annotations = view.Annotations.Map(carry)
 				view.Pending = view.Pending.Map(carry)
+				mapComposition(&view, st)
 				if rres.Selection != nil {
 					view.Selection = *rres.Selection
 				} else {
@@ -525,13 +527,7 @@ func (e *Engine) process(viewID uint64, in vocab.Input, commit bool) (result pro
 			v.Pending = v.Pending.Map(carry)
 			v.Selection = doc.MapSelection(doc.Steps(allSteps), v.Selection, carry)
 			v.Selection = e.settleSelection(id, next, v)
-			if v.Composition != nil {
-				if p, ok := doc.Steps(allSteps).Map(v.Composition.At, doc.BiasBefore); ok {
-					v.Composition.At = p
-				} else {
-					v.Composition = nil
-				}
-			}
+			mapComposition(v, doc.Steps(allSteps))
 			v.Suggestion = nil
 		}
 		v.Annotations = v.Annotations.Settle(policy.Settlement{Tx: seq, Edited: changed, Head: headCaret(next, v.Selection), Now: in.At, Kinds: prog.HasAnnotationKind})
@@ -585,6 +581,25 @@ func settleSuggestion(v *policy.View, started *policy.Suggestion, in vocab.Inten
 
 // applyView applies a result's view changes: composition, pending marks,
 // modes, annotations.
+// mapComposition carries v's composition over steps, as the document
+// under its point changes (a rewrite taking a spelling out of the text
+// before it): it stays where it stood in the text, among the stops there
+// as it was, or ends where that text went. A copy, as the view's is
+// shared with what it was.
+func mapComposition(v *policy.View, steps doc.Steps) {
+	if v.Composition == nil || len(steps) == 0 {
+		return
+	}
+	p, ok := steps.Map(v.Composition.At.Pos, doc.BiasBefore)
+	if !ok {
+		v.Composition = nil
+		return
+	}
+	c := *v.Composition
+	c.At.Pos = p
+	v.Composition = &c
+}
+
 func (e *Engine) applyView(v *policy.View, res policy.Result, owner string, seq uint64) {
 	if res.DropPending {
 		v.Pending = nil

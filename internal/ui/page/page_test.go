@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/caelyreth/incipit/internal/app/manifest"
 	"github.com/caelyreth/incipit/internal/editor/doc"
@@ -226,6 +227,63 @@ func TestCompositionIsMarked(t *testing.T) {
 	}
 	if got := pageText(el); got != "a にほ b" {
 		t.Fatalf("committed %q", got)
+	}
+}
+
+// An input method composing after "*" commits into the emphasis it makes:
+// the shown text stays whole characters at every step, the preedit stands
+// where its text goes, inside the closing spelling, and a commit ends the
+// composition whichever rule answers its typing.
+func TestCompositionAfterAnEmphasisSpelling(t *testing.T) {
+	el := newElement(t)
+	typeText(el, "放 ")
+	shown := func() string {
+		var all string
+		for _, u := range el.Editor.layout.units {
+			for _, s := range u.surfaces {
+				all += s.text
+			}
+		}
+		return all
+	}
+	step := func(want string) {
+		t.Helper()
+		el.relayout()
+		if got := shown(); got != want || !utf8.ValidString(got) {
+			t.Fatalf("shown %q, want %q", got, want)
+		}
+	}
+	el.client.ReplaceText(nil, "*")
+	el.client.SetMarkedText(nil, "nei", ui16(3))
+	step("放 *nei")
+	el.client.ReplaceText(nil, "内")
+	if _, ok := el.client.MarkedRange(); ok {
+		t.Fatal("still marked after the commit")
+	}
+	step("放 *内*")
+	el.client.SetMarkedText(nil, "cun", ui16(3))
+	step("放 *内cun*")
+	el.client.ReplaceText(nil, "存")
+	step("放 *内存*")
+}
+
+// A composition the typing does not end stands where it stood in the text
+// as a rewrite takes a spelling out from before it, never inside a
+// character.
+func TestACompositionFollowsTheTextUnderIt(t *testing.T) {
+	el := newElement(t)
+	typeText(el, "放 *")
+	el.Editor.Do(vocab.Compose{Preedit: "nei", Selected: [2]int{3, 3}}, time.Unix(500, 0))
+	el.Editor.Do(vocab.Type{Text: "内"}, time.Unix(501, 0))
+	el.relayout()
+	comp := el.Editor.deco.Composition
+	if comp == nil {
+		return
+	}
+	n, _ := el.Editor.Engine.Snapshot().Node(comp.At.Node)
+	text := n.Slot(comp.At.Slot).Content().FlatRange(0, n.Slot(comp.At.Slot).Content().Len())
+	if comp.At.Offset > len(text) || !utf8.ValidString(text[:comp.At.Offset]) {
+		t.Fatalf("the composition stands at byte %d of %q", comp.At.Offset, text)
 	}
 }
 
@@ -493,5 +551,61 @@ func TestThemeTransitionDoesNotRelayout(t *testing.T) {
 	}
 	if diff == 0 {
 		t.Fatal("rendered image did not change across theme transition")
+	}
+}
+
+// Home, End, Ctrl+Home, Ctrl+End (with and without Shift), word motion, and
+// Shift+Backspace act through the platform keymap on the page.
+func TestHomeEndAndPlatformNavigationKeys(t *testing.T) {
+	el := newElement(t)
+	typeText(el, "Home")
+	el.Editor.Do(vocab.Break{}, time.Unix(100, 0))
+	typeText(el, "End words")
+
+	press := func(mods ui.Modifiers, key ui.Key) {
+		t.Helper()
+		if !el.handle(ui.InputEvent{Kind: ui.InputKeyDown, Mods: mods, Key: key, Time: time.Unix(200, 0)}, ui.Services{}) {
+			t.Fatalf("key (%v, %v) was not handled", mods, key)
+		}
+		el.relayout()
+	}
+	firstID := el.Editor.Engine.Snapshot().Root().Slot(0).Child(0).ID()
+	secondID := el.Editor.Engine.Snapshot().Root().Slot(0).Child(1).ID()
+
+	// Caret starts at end of second line ("End words|"). Home goes to start of second line.
+	press(0, ui.KeyHome)
+	if h := el.Editor.Selection().Head; h.Pos.Node != secondID || h.Pos.Offset != 0 {
+		t.Fatalf("Home landed at %v, want start of second line", h)
+	}
+	// End goes to end of second line.
+	press(0, ui.KeyEnd)
+	if h := el.Editor.Selection().Head; h.Pos.Node != secondID || h.Pos.Offset != len("End words") {
+		t.Fatalf("End landed at %v, want end of second line", h)
+	}
+	// Shift+Home selects the whole second line.
+	press(ui.Shift, ui.KeyHome)
+	if sel := el.Editor.Selection(); sel.IsCollapsed() || sel.Head.Pos.Offset != 0 || sel.Anchor.Pos.Offset != len("End words") {
+		t.Fatalf("Shift+Home gave selection %+v", sel)
+	}
+	// Ctrl+Home moves to start of page (first line, offset 0).
+	press(ui.Ctrl, ui.KeyHome)
+	if sel := el.Editor.Selection(); !sel.IsCollapsed() || sel.Head.Pos.Node != firstID || sel.Head.Pos.Offset != 0 {
+		t.Fatalf("Ctrl+Home gave selection %+v", sel)
+	}
+	// Ctrl+Shift+End selects to end of page.
+	press(ui.Ctrl|ui.Shift, ui.KeyEnd)
+	if sel := el.Editor.Selection(); sel.Anchor.Pos.Node != firstID || sel.Head.Pos.Node != secondID || sel.Head.Pos.Offset != len("End words") {
+		t.Fatalf("Ctrl+Shift+End gave selection %+v", sel)
+	}
+	// Ctrl+End collapses to end of page, then Shift+Backspace deletes 's'.
+	press(ui.Ctrl, ui.KeyEnd)
+	press(ui.Shift, ui.KeyBackspace)
+	if got := pageText(el); got != "HomeEnd word" {
+		t.Fatalf("Shift+Backspace left %q, want %q", got, "HomeEnd word")
+	}
+	// Word-left (Ctrl+Left on Linux/Windows, Alt+Left on macOS) moves to start of "word".
+	press(ui.DefaultKeyStyle.WordModifier(), ui.KeyLeft)
+	if h := el.Editor.Selection().Head; h.Pos.Node != secondID || h.Pos.Offset != len("End ") {
+		t.Fatalf("word-left landed at %v, want offset %d", h, len("End "))
 	}
 }

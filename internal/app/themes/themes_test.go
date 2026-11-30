@@ -71,7 +71,7 @@ func TestSniffAndParseShorthandAndOverrides(t *testing.T) {
 			"backdrop": "#10121480",
 			"accent": { "onAccent": "#111111" },
 			"prose": { "selection": "#3a4a3f88" },
-			"code": { "keyword": "#ff00aa", "comment": "#667788" }
+			"code": { "keyword": "#ff00aa", "comment": "#667788", "func": "#11aaee" }
 		}
 	}`)
 	if !Sniff(raw) {
@@ -93,8 +93,11 @@ func TestSniffAndParseShorthandAndOverrides(t *testing.T) {
 	if !palette.HasProseSelection || palette.ProseSelection != RGBA(0x3a, 0x4a, 0x3f, 0x88) {
 		t.Fatalf("prose selection override = %+v", palette.ProseSelection)
 	}
-	if palette.CodeKeyword != RGB(0xff, 0x00, 0xaa) || palette.CodeComment != RGB(0x66, 0x77, 0x88) {
-		t.Fatalf("code overrides = keyword %+v comment %+v", palette.CodeKeyword, palette.CodeComment)
+	if palette.CodeKeyword != RGB(0xff, 0x00, 0xaa) || palette.CodeComment != RGB(0x66, 0x77, 0x88) || palette.CodeFunc != RGB(0x11, 0xaa, 0xee) {
+		t.Fatalf("code overrides = keyword %+v comment %+v func %+v", palette.CodeKeyword, palette.CodeComment, palette.CodeFunc)
+	}
+	if palette.CodeString != palette.Families[3].Foreground || palette.CodeConstant != palette.Families[4].Emphasis || palette.CodeError != palette.Families[1].Emphasis {
+		t.Fatalf("code defaults mismatch: string=%+v constant=%+v error=%+v", palette.CodeString, palette.CodeConstant, palette.CodeError)
 	}
 	if palette.Families[4].Surface == (Color{}) || palette.Elevated == (Color{}) || palette.Inset == (Color{}) {
 		t.Fatalf("derived colors missing: %+v", palette)

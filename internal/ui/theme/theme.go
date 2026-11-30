@@ -171,12 +171,22 @@ type ProseColors struct {
 }
 
 type CodeColors struct {
-	Keyword  ui.Color
-	Type     ui.Color
-	Constant ui.Color
-	Number   ui.Color
-	String   ui.Color
-	Comment  ui.Color
+	Keyword     ui.Color
+	Type        ui.Color
+	Constant    ui.Color
+	Number      ui.Color
+	String      ui.Color
+	Escape      ui.Color
+	Comment     ui.Color
+	Func        ui.Color
+	Variable    ui.Color
+	Property    ui.Color
+	Operator    ui.Color
+	Punctuation ui.Color
+	Section     ui.Color
+	Inserted    ui.Color
+	Deleted     ui.Color
+	Error       ui.Color
 }
 
 // Theme is the complete semantic product theme, independent of the subset of
@@ -394,12 +404,22 @@ func (s Settings) Semantic() Theme {
 			StrongBackground:   uiColor(p.ProseStrongBg),
 		},
 		Code: CodeColors{
-			Keyword:  uiColor(p.CodeKeyword),
-			Type:     uiColor(p.CodeType),
-			Constant: uiColor(p.CodeConstant),
-			Number:   uiColor(p.CodeNumber),
-			String:   uiColor(p.CodeString),
-			Comment:  uiColor(p.CodeComment),
+			Keyword:     uiColor(p.CodeKeyword),
+			Type:        uiColor(p.CodeType),
+			Constant:    uiColor(p.CodeConstant),
+			Number:      uiColor(p.CodeNumber),
+			String:      uiColor(p.CodeString),
+			Escape:      uiColor(p.CodeEscape),
+			Comment:     uiColor(p.CodeComment),
+			Func:        uiColor(p.CodeFunc),
+			Variable:    uiColor(p.CodeVariable),
+			Property:    uiColor(p.CodeProperty),
+			Operator:    uiColor(p.CodeOperator),
+			Punctuation: uiColor(p.CodePunctuation),
+			Section:     uiColor(p.CodeSection),
+			Inserted:    uiColor(p.CodeInserted),
+			Deleted:     uiColor(p.CodeDeleted),
+			Error:       uiColor(p.CodeError),
 		},
 		Families: families,
 	}

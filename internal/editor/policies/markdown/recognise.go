@@ -181,8 +181,12 @@ func analyzeRuns(cfg inlineConfig, k *runKinds) func(u *policy.Unit, e *policy.E
 			}
 			// An unclosed opener not hugging adjacent words waits wherever it
 			// stands on the line: typing content right after it opens the mark
-			// (§12), while spaces and non-hugging text keep it literal.
-			if valid && !prevWord && !nextWord {
+			// (§12), while spaces and non-hugging text keep it literal. Text
+			// written without spaces between words, as CJK is, has no word
+			// edge to hug: an asterisk or tilde right after it waits as after
+			// a space. An underscore never opens within a word.
+			prevHugs := prevWord && (c == '_' || vocab.ClassOf(prev)&vocab.ClassCJK == 0)
+			if valid && !prevHugs && !nextWord {
 				waits = append(waits, openRun{char: c, n: n, start: i, half: -1})
 			}
 			i += n
@@ -261,9 +265,11 @@ func analyzeBlocks(cfg blockConfig, mk *policy.FactKind[marker], fk *policy.Fact
 			for n < len(t) && t[n] == headingChar {
 				n++
 			}
-			// A heading's hashes end at a space or the text's end; one
-			// a letter follows starts a tag.
-			if n <= 6 && (n == len(t) || t[n] == ' ') {
+			// Whatever follows them, as a word written before the space
+			// is: the marker acts only on a space typed at its end, so
+			// "#tag" stays a tag and "# " before a paragraph's text makes
+			// it a heading.
+			if n <= 6 {
 				e.Fact(mk.Span(0, n, marker{Kind: markHeading, Level: n}))
 			}
 		case cfg.Quotes && t[0] == quoteChar:

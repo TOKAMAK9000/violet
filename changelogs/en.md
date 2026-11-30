@@ -1,3 +1,41 @@
+### 1.0.0-alpha.9
+
+Faster, wider code blocks.
+
+- **Snappier code blocks:** Moving the caret and typing inside a code block no longer lag. Each keystroke responds at once, even in long blocks.
+- **Code lines stay whole:** A line of code wider than its block no longer wraps. The block scrolls sideways instead, with a sideways swipe or wheel over it, and follows the caret when it moves past what is shown.
+- **Double-click the language name:** Double-clicking the language name on a code block's opening line selects just that name, ready to retype, instead of selecting the code below. Double-clicking its backticks selects the backticks.
+
+### 1.0.0-alpha.8
+
+Smooth mouse-wheel scrolling, richer code highlighting, and steadier arrow keys in code blocks.
+
+- **Smooth mouse-wheel scrolling:** A mouse wheel's notches no longer jump the page. Each notch moves at once and glides to rest, in the editor, the Field, wide tables and lists alike. A trackpad scrolls as before. Thanks to 4fuu for building it.
+- **Richer code highlighting:** Code blocks now color functions, variables, properties, operators, escapes and diff lines as well as keywords, strings and comments, in more languages. Thanks to so1ve for contributing it.
+- **Tab in a code block's fence:** Pressing Tab after the language name on a code block's opening line now moves into the code instead of indenting its first line. Thanks to so1ve.
+- **Arrow keys in code blocks:** Up and Down at the end of a line in a code block move one line, instead of staying put or skipping a line. End on a wrapped line keeps the caret on that line.
+- **A balanced Field:** The Field fills the room below the search field first. Once that is full, sheets go above and below it in turn, with nothing above reaching further than what stands below and nothing running off the top while there is room at the bottom.
+
+### 1.0.0-alpha.7
+
+Fixes for writing in Chinese, Japanese and Korean, and for wide tables.
+
+- **Input methods after `*` and `**`:** Composing with an input method right after `*` or `**` no longer shows broken characters or a flickering underline. The text you're composing appears inside the emphasis, where it will go.
+- **Emphasis right after CJK text:** In Chinese, Japanese and Korean, typing `*`, `**` or `~` directly after a character, with no space, now starts emphasis, bold or strikethrough as you type, just as it does after a space.
+- **Wide tables scroll whole:** Scrolling a wide table sideways moves its text along with the grid, instead of leaving the text in place.
+
+### 1.0.0-alpha.6
+
+Sharper text on Windows, a steadier typewriter mode, and a handful of fixes from your reports.
+
+- **Sharp text on Windows:** Text that has come to rest is drawn with ClearType again, on cards in the Inbox and Settings, on panels that slide in, and in the editor after it scrolls. Thanks to 4fuu for tracking down the cause and contributing the fix.
+- **A steadier typewriter mode:** After moving quickly up or down, the caret now stays on its line while the page settles, instead of lagging behind and jumping back a moment later. The selection tools also move with the text as the page scrolls under them.
+- **Quote toggles off:** Pressing Quote on text that is already quoted now takes it out of the quote, instead of nesting another quote inside.
+- **Headings from "# ":** Typing # and a space at the start of a paragraph that already has text now makes it a heading.
+- **Closing panels that slide in:** Their close buttons take the first click, even while the panel is still sliding into place.
+- **Tidier Settings:** Each settings category lists at most six sections in its block.
+- **Linux file dialogs:** Opening and saving files now uses your desktop's own file chooser.
+
 ### 1.0.0-alpha.5
 
 A calmer Field, crisper motion, and an editor that types what you mean.

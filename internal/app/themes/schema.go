@@ -298,12 +298,22 @@ type ProseSpanSpec struct {
 }
 
 type CodeOverridesSpec struct {
-	Keyword  string `json:"keyword,omitempty"`
-	Type     string `json:"type,omitempty"`
-	Constant string `json:"constant,omitempty"`
-	Number   string `json:"number,omitempty"`
-	String   string `json:"string,omitempty"`
-	Comment  string `json:"comment,omitempty"`
+	Keyword     string `json:"keyword,omitempty"`
+	Type        string `json:"type,omitempty"`
+	Constant    string `json:"constant,omitempty"`
+	Number      string `json:"number,omitempty"`
+	String      string `json:"string,omitempty"`
+	Escape      string `json:"escape,omitempty"`
+	Comment     string `json:"comment,omitempty"`
+	Func        string `json:"func,omitempty"`
+	Variable    string `json:"variable,omitempty"`
+	Property    string `json:"property,omitempty"`
+	Operator    string `json:"operator,omitempty"`
+	Punctuation string `json:"punctuation,omitempty"`
+	Section     string `json:"section,omitempty"`
+	Inserted    string `json:"inserted,omitempty"`
+	Deleted     string `json:"deleted,omitempty"`
+	Error       string `json:"error,omitempty"`
 }
 
 // ResolvedFamily is a validated, fully populated hue family.
@@ -363,12 +373,22 @@ type ResolvedPalette struct {
 	HasProseSelection bool
 	ProseSelection    Color
 
-	CodeKeyword  Color
-	CodeType     Color
-	CodeConstant Color
-	CodeNumber   Color
-	CodeString   Color
-	CodeComment  Color
+	CodeKeyword     Color
+	CodeType        Color
+	CodeConstant    Color
+	CodeNumber      Color
+	CodeString      Color
+	CodeEscape      Color
+	CodeComment     Color
+	CodeFunc        Color
+	CodeVariable    Color
+	CodeProperty    Color
+	CodeOperator    Color
+	CodePunctuation Color
+	CodeSection     Color
+	CodeInserted    Color
+	CodeDeleted     Color
+	CodeError       Color
 }
 
 // OnAccent returns the readable ink on top of accentFg.
@@ -563,12 +583,23 @@ func resolve(spec ThemeSpec) (ResolvedPalette, error) {
 	p.ProseStrongFg = p.Families[5].Foreground
 	p.ProseStrongBg = RGBA(p.Families[5].Surface.R, p.Families[5].Surface.G, p.Families[5].Surface.B, proseWashAlpha)
 
-	p.CodeKeyword = p.Families[0].Foreground
+	// Defaults follow Cosmofi's Éclat syntax roles.
+	p.CodeKeyword = p.Families[1].Foreground
 	p.CodeType = p.Families[5].Foreground
-	p.CodeConstant = p.Families[1].Foreground
-	p.CodeNumber = p.Families[1].Foreground
-	p.CodeString = p.Families[4].Foreground
+	p.CodeConstant = p.Families[4].Emphasis
+	p.CodeNumber = p.Families[5].Foreground
+	p.CodeString = p.Families[3].Foreground
+	p.CodeEscape = p.TextMuted
 	p.CodeComment = p.TextMuted
+	p.CodeFunc = p.Families[0].Foreground
+	p.CodeVariable = p.Families[0].Foreground
+	p.CodeProperty = p.Families[0].Foreground
+	p.CodeOperator = p.TextMuted
+	p.CodePunctuation = p.TextMuted
+	p.CodeSection = p.Families[4].Emphasis
+	p.CodeInserted = p.Families[4].Foreground
+	p.CodeDeleted = p.Families[1].Foreground
+	p.CodeError = p.Families[1].Emphasis
 
 	if spec.Overrides != nil {
 		applyOverrides(&cp, &p, spec.Overrides)
@@ -615,6 +646,16 @@ func applyOverrides(cp *colorParser, p *ResolvedPalette, ov *OverridesSpec) {
 		cp.set(&p.CodeConstant, "overrides.code.constant", ov.Code.Constant, false)
 		cp.set(&p.CodeNumber, "overrides.code.number", ov.Code.Number, false)
 		cp.set(&p.CodeString, "overrides.code.string", ov.Code.String, false)
+		cp.set(&p.CodeEscape, "overrides.code.escape", ov.Code.Escape, false)
 		cp.set(&p.CodeComment, "overrides.code.comment", ov.Code.Comment, false)
+		cp.set(&p.CodeFunc, "overrides.code.func", ov.Code.Func, false)
+		cp.set(&p.CodeVariable, "overrides.code.variable", ov.Code.Variable, false)
+		cp.set(&p.CodeProperty, "overrides.code.property", ov.Code.Property, false)
+		cp.set(&p.CodeOperator, "overrides.code.operator", ov.Code.Operator, false)
+		cp.set(&p.CodePunctuation, "overrides.code.punctuation", ov.Code.Punctuation, false)
+		cp.set(&p.CodeSection, "overrides.code.section", ov.Code.Section, false)
+		cp.set(&p.CodeInserted, "overrides.code.inserted", ov.Code.Inserted, false)
+		cp.set(&p.CodeDeleted, "overrides.code.deleted", ov.Code.Deleted, false)
+		cp.set(&p.CodeError, "overrides.code.error", ov.Code.Error, false)
 	}
 }

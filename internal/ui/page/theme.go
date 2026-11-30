@@ -36,14 +36,24 @@ func Theme(t theme.Theme) present.Theme {
 		profile.GroupFormulaSource: {Set: present.SetFont | present.SetColor, Font: present.FontMono, Color: pack(t.Accent.Foreground)},
 		profile.GroupQuote:         {Set: present.SetColor, Color: pack(t.Text.Muted)},
 		profile.GroupListMarker:    {Set: present.SetColor, Color: pack(t.Prose.Notation)},
-		// Code in a language is coloured by what each piece is, in the
-		// families' inks, its comments set back as notes are.
-		profile.GroupCodeKeyword:  {Set: present.SetColor, Color: pack(t.Code.Keyword)},
-		profile.GroupCodeType:     {Set: present.SetColor, Color: pack(t.Code.Type)},
-		profile.GroupCodeConstant: {Set: present.SetColor, Color: pack(t.Code.Constant)},
-		profile.GroupCodeNumber:   {Set: present.SetColor, Color: pack(t.Code.Number)},
-		profile.GroupCodeString:   {Set: present.SetColor, Color: pack(t.Code.String)},
-		profile.GroupCodeComment:  {Set: present.SetColor | present.SetItalic, Color: pack(t.Code.Comment), Italic: true},
+		// Code in a language is coloured by what each piece is, in
+		// Cosmofi's Éclat syntax roles, its comments set back as notes are.
+		profile.GroupCodeKeyword:     {Set: present.SetColor, Color: pack(t.Code.Keyword)},
+		profile.GroupCodeType:        {Set: present.SetColor, Color: pack(t.Code.Type)},
+		profile.GroupCodeConstant:    {Set: present.SetColor | present.SetWeight, Color: pack(t.Code.Constant), Weight: 600},
+		profile.GroupCodeNumber:      {Set: present.SetColor, Color: pack(t.Code.Number)},
+		profile.GroupCodeString:      {Set: present.SetColor, Color: pack(t.Code.String)},
+		profile.GroupCodeEscape:      {Set: present.SetColor, Color: pack(t.Code.Escape)},
+		profile.GroupCodeComment:     {Set: present.SetColor | present.SetItalic, Color: pack(t.Code.Comment), Italic: true},
+		profile.GroupCodeFunc:        {Set: present.SetColor | present.SetItalic, Color: pack(t.Code.Func), Italic: true},
+		profile.GroupCodeVariable:    {Set: present.SetColor, Color: pack(t.Code.Variable)},
+		profile.GroupCodeProperty:    {Set: present.SetColor, Color: pack(t.Code.Property)},
+		profile.GroupCodeOperator:    {Set: present.SetColor, Color: pack(t.Code.Operator)},
+		profile.GroupCodePunctuation: {Set: present.SetColor, Color: pack(t.Code.Punctuation)},
+		profile.GroupCodeSection:     {Set: present.SetColor | present.SetWeight, Color: pack(t.Code.Section), Weight: 700},
+		profile.GroupCodeInserted:    {Set: present.SetColor, Color: pack(t.Code.Inserted)},
+		profile.GroupCodeDeleted:     {Set: present.SetColor, Color: pack(t.Code.Deleted)},
+		profile.GroupCodeError:       {Set: present.SetColor, Color: pack(t.Code.Error)},
 		// A caption is set smaller than the text, so it reads as the
 		// picture's and not as a paragraph's.
 		profile.GroupCaption: {Set: present.SetColor | present.SetSize, Color: pack(t.Text.Muted), Size: 0.8},
