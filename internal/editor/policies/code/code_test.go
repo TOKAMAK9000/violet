@@ -83,9 +83,14 @@ func TestCodeIsColouredByItsLanguage(t *testing.T) {
 	}{
 		{"Go title=\"main.go\"", "return 1", []string{"return:keyword", "1:number"}},
 		{"go", "`a\nb` // 注释", []string{"`a:string", "b`:string", "// 注释:comment"}},
-		{"plain", "func 42", nil},
-		{"brainfuck", "func 42", nil},
-		{"", "func 42", nil},
+		{"plain", "package main\nfunc main() { return }\n", nil},
+		{"brainfuck", "package main\nfunc main() { return }\n", nil},
+		{"", "package main\nfunc main() { return 1 }\n", []string{
+			"package:keyword", "func:keyword", "main:func", "():punctuation",
+			"{:punctuation", "return:keyword", "1:number", "}:punctuation",
+		}},
+		{"", "just a plain sentence without code markers.", nil},
+		{"", "", nil},
 	} {
 		p := open(t, tc.lang, tc.text)
 		if got := p.classes(); fmt.Sprint(got) != fmt.Sprint(tc.want) {
@@ -122,5 +127,37 @@ func TestColouringIsTheSameHoweverTheTextCameToBe(t *testing.T) {
 	fresh := open(t, "go", text)
 	if got, want := edited.classes(), fresh.classes(); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("edited and back:\n%q\nfresh:\n%q", got, want)
+	}
+}
+
+func (p *page) hints() []string {
+	p.t.Helper()
+	block := p.e.Snapshot().Root().Slot(0).Child(0)
+	pres := p.e.Present(1, []doc.ID{block.ID()})[0]
+	var out []string
+	for _, it := range pres.Surfaces[0].Flow.Items {
+		if it.Kind == present.HintItem {
+			out = append(out, string(it.Spelling))
+		}
+	}
+	return out
+}
+
+func TestUnlabeledCodeProjectsAVirtualLanguageHint(t *testing.T) {
+	for _, tc := range []struct {
+		lang, text string
+		want       []string
+	}{
+		{"", "package main\nfunc main() { return 1 }\n", []string{"go"}},
+		{"", "just a plain sentence without code markers.", nil},
+		{"", "", nil},
+		{"go", "package main\nfunc main() { return 1 }\n", nil},
+		{"plain", "package main\nfunc main() { return 1 }\n", nil},
+		{"brainfuck", "package main\nfunc main() { return 1 }\n", nil},
+	} {
+		p := open(t, tc.lang, tc.text)
+		if got := p.hints(); fmt.Sprint(got) != fmt.Sprint(tc.want) {
+			t.Errorf("%q %q: hints = %q, want %q", tc.lang, tc.text, got, tc.want)
+		}
 	}
 }
