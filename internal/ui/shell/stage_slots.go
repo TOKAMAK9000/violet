@@ -13,10 +13,13 @@ import (
 // by side, as wide as the window lets it; after that each block goes
 // under the pill, in the column it stands nearest the pill in, while it
 // fits in the window under it (RoomBelow), so a short block's column takes
-// the next rather than the far side; then over the pill while it fits
-// there (RoomAbove), a row there started only by as many as are left to
-// fill it, so none stands alone over the pill; then under it again, past what the window holds, so
-// nothing stands over the pill but what the window holds there. The columns
+// the next rather than the far side. Past that, a block goes over the
+// pill where that side is the shorter, so long as it ends no further out
+// than what stands under the pill, and past the window's top only once
+// every column under the pill runs past its foot, a row there started
+// only by as many as are left to fill it, so none stands alone over the
+// pill; else under it: the two sides balance, the field resting on the
+// pill, never hanging over it. The columns
 // chosen are held while the query stands (field_place.go): a block that
 // grows moves only those stacked beyond it in its own half of its column,
 // and only outward.
@@ -41,10 +44,11 @@ type stageHorizon struct {
 	Ring  float32
 	Named bool
 	// RoomBelow and RoomAbove are how far blocks may reach past the band
-	// in the window, under it and over it, the pill at rest: what a block
-	// is put where it fits in, whatever ribbons stand about the pill as it
-	// is, so the pill opening or closing chooses nothing anew; 0 fits
-	// nothing.
+	// in the window, under it and over it, the pill at rest: what fits
+	// under it stands there first, and over it none runs past the window
+	// while there is room under it; whatever ribbons stand about the pill
+	// as it is, so the pill opening or closing chooses nothing anew; 0
+	// fits nothing.
 	RoomBelow, RoomAbove float32
 }
 
@@ -118,9 +122,6 @@ func (z stageHorizon) Place(heights []float32, bands []int, kept []stageSlot) (r
 	for i := range z.Cols {
 		fill[true][i], fill[false][i] = z.Below, z.Above
 	}
-	// room is how far each half reaches from the middle, past the band as
-	// it stands now.
-	room := map[bool]float32{true: z.Below + z.RoomBelow, false: z.Above + z.RoomAbove}
 	// The band last stood in each half, under the horizon and over it;
 	// -1 for none yet.
 	held := map[bool]int{true: -1, false: -1}
@@ -157,20 +158,26 @@ func (z stageHorizon) Place(heights []float32, bands []int, kept []stageSlot) (r
 			s = kept[i]
 		}
 		if s.col < 0 {
+			// full is whether every column under the pill runs past the
+			// window's foot.
+			full := slices.Min(fill[true])-z.Gap >= z.Below+z.RoomBelow
 			bc, bs := nearest(true, band)
 			ac, as := nearest(false, band)
 			switch {
 			case i < z.Cols && bands == nil:
 				// The first row goes across under the pill.
 				s = stageSlot{across[i], true}
-			case bs+h <= room[true]:
+			case bs+h <= z.Below+z.RoomBelow:
 				s = stageSlot{bc, true}
-			case as+h <= room[false] && (over > 0 || len(heights)-i >= z.Cols):
+			case as < bs && as+h <= slices.Max(fill[true])-z.Gap && (as+h <= z.Above+z.RoomAbove || full) && (over > 0 || len(heights)-i >= z.Cols):
+				// Past what the window holds under the pill, over it where
+				// that side is the shorter, reaching no further out than
+				// what stands under it, and past the window's top only once
+				// every column under the pill runs past its foot: the two
+				// sides balance, the field resting on the pill rather than
+				// hanging over it, the room under it filled first.
 				s = stageSlot{ac, false}
 			default:
-				// Past what the window holds, the field goes on under the
-				// pill, the way it is scrolled: over it stands no more than
-				// the window holds there.
 				s = stageSlot{bc, true}
 			}
 		}

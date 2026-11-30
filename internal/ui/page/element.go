@@ -62,10 +62,12 @@ type Element struct {
 
 	client *client
 	// scroll is the page's offset, which glide moves and a scroll by hand
-	// sets; overscroll is its elastic pull past an edge.
+	// sets; overscroll is its elastic pull past an edge, and wheel the
+	// notches of a mouse wheel on their way to the page.
 	scroll        float32
 	restoreScroll *float32
 	glide         motion.Glide
+	wheel         motion.Wheel
 	overscroll    motion.Elastic
 
 	// revealing is whether the glide under way reveals the caret, which a
@@ -80,11 +82,17 @@ type Element struct {
 	// it shrank past the page, which then glides back in (stepViewport).
 	ranged   [2]float32
 	astray   bool
-	edges          components.EdgeFade
-	viewport       ui.Rect
-	windowW        float32
-	windowH        float32 // fallback size from c.Size() before first Draw
-	column         float32 // the column's left, in the element
+	edges    components.EdgeFade
+	viewport ui.Rect
+	windowW  float32
+	windowH  float32 // fallback size from c.Size() before first Draw
+	column   float32 // the column's left, in the element
+	// textX is where the page's text last painted, and textPainted whether
+	// it has; textMoving tells that it moved sideways or is scrolling, so
+	// its fractional origin is carried by a transform while it moves.
+	textX       float32
+	textPainted bool
+	textMoving  bool
 	// drag is the press the page holds until it lets go: a control's or
 	// the text's (controls.go). menuChosen is whether a secondary click
 	// readied the menu since the last press or key, menuOffers whether it
@@ -154,8 +162,16 @@ type Element struct {
 	// memos were last pruned to: they change only with the layout.
 	roomsOf, forgotOf *pageLayout
 	paintNow          time.Time
-	animate           bool
-	roomsMoving       bool
+	// frameNow is the time of the frame building or painting the page,
+	// which the display's refresh may set earlier than the clock reads:
+	// what moves with the scroll is aimed and stepped at it alone, so a
+	// glide never starts after the time it is next stepped at.
+	frameNow time.Time
+	// viewMoving is whether the page's offset still moves (stepViewport),
+	// which the caret drawn over the page moves with.
+	viewMoving  bool
+	animate     bool
+	roomsMoving bool
 	// roomsSettled is whether every room of roomsOf stood still after the
 	// last frame, stepped with motion roomsAnimate.
 	roomsSettled bool
@@ -206,7 +222,7 @@ func (el *Element) metrics(width float32) Metrics {
 func (el *Element) settle(pl *pageLayout, frame bool) bool {
 	moving := false
 	for _, u := range pl.units {
-		if u.kind != nil && u.kind.settle(el, u, frame) {
+		if u.kind != nil && u.kind.settle(el, u, frame) || u.kind == nil && el.settleAcross(u, frame) {
 			moving = true
 		}
 	}
@@ -244,7 +260,7 @@ func (el *Element) relayout() *pageLayout {
 	if pl != was && el.revealing && el.glide.Moving() {
 		// A caret revealed past sketches is placed again as they are laid
 		// out: the glide goes on to where it now stands.
-		el.revealCaret(pl, ed.now())
+		el.revealCaret(pl, el.frameTime())
 	}
 	el.settleRooms(pl, el.paintNow, false, el.animate)
 	el.settle(pl, false)
@@ -307,6 +323,7 @@ func (el *Element) View(c *ui.Context) {
 	el.assistive = c.AssistiveTechnology()
 	el.windowW, el.windowH = c.Size()
 	ed.Due(c.Now())
+	el.frameNow = c.Now()
 	pl := el.relayout()
 	el.follow(pl, c.Now())
 	el.builds++
@@ -370,6 +387,13 @@ func (el *Element) View(c *ui.Context) {
 						}
 						el.viewport = r
 						el.paint(p, r, focused)
+						if el.tools.shown && el.viewMoving {
+							// The selection's tools are placed as the view
+							// is built: while the page moves under them, a
+							// frame that only paints would leave them where
+							// it stood.
+							services.Invalidate()
+						}
 					})
 			}).DrawOver(func(p *ui.Painter, r ui.Rect) {
 			if build != el.builds || ed.closed {
@@ -410,6 +434,15 @@ func (el *Element) caretInElement() ui.Rect {
 		return ui.Rect{}
 	}
 	return el.fromPage(r)
+}
+
+// frameTime is the time of the frame at work on the page (frameNow), or
+// the clock's outside one.
+func (el *Element) frameTime() time.Time {
+	if el.frameNow.IsZero() {
+		return el.Editor.now()
+	}
+	return el.frameNow
 }
 
 // --- scrolling ------------------------------------------------------------
