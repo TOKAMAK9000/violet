@@ -14,7 +14,6 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/vocab"
 	"github.com/caelyreth/incipit/internal/ui/pdf"
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
 )
 
 // A page prints as what it shows, still: its text as glyphs, every
@@ -56,12 +55,7 @@ func TestAPagePrintsWhatItShows(t *testing.T) {
 	settings := theme.DefaultSettings()
 	settings.Appearance = theme.Daybreak
 	d := Print(e, settings.Semantic(), settings.Prose(), nil, 700)
-	glyphs := 0
-	for _, it := range d.Items {
-		if it.Kind == ui.DrawGlyphs {
-			glyphs += len(it.Glyphs)
-		}
-	}
+	glyphs := d.Recorder.GlyphOutlineCount()
 	if glyphs < 2000 || d.Height < 1000 {
 		t.Fatalf("%d glyphs over %v", glyphs, d.Height)
 	}

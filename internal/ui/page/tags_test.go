@@ -6,11 +6,11 @@ import (
 	"time"
 
 	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
-func key(el *Element, k ui.Key) bool {
-	ok := el.handle(ui.InputEvent{Kind: ui.InputKeyDown, Key: k, Time: time.Unix(500, 0)}, ui.Services{})
+func key(el *Element, k input.Key) bool {
+	ok := sendKey(el, 0, k, time.Unix(500, 0))
 	el.relayout()
 	el.syncTags()
 	return ok
@@ -29,8 +29,8 @@ func TestATagBeingWrittenOffersTheNotebooksTags(t *testing.T) {
 	if got := fmt.Sprint(el.tags.rows); got != "[{ocean false} {octopus false} {rock false} {oc true}]" {
 		t.Fatalf("rows %s", got)
 	}
-	key(el, ui.KeyDown)
-	if !key(el, ui.KeyEnter) {
+	key(el, input.KeyDown)
+	if !key(el, input.KeyEnter) {
 		t.Fatal("Return did not pick")
 	}
 	if got := firstText(el); got != "see #octopus " {
@@ -60,11 +60,11 @@ func TestMovingIntoATagOpensNoPicker(t *testing.T) {
 	if !el.tags.open() {
 		t.Fatal("writing in a tag opened no picker")
 	}
-	key(el, ui.KeyEscape)
+	key(el, input.KeyEscape)
 	if el.tags.open() {
 		t.Fatal("Escape left the picker open")
 	}
-	if key(el, ui.KeyDown); el.tags.open() {
+	if key(el, input.KeyDown); el.tags.open() {
 		t.Fatal("the picker opened again without writing")
 	}
 }
@@ -87,7 +87,7 @@ func firstText(el *Element) string {
 // stretches of one look are told apart by their order.
 func TestEveryTagWearsItsBackground(t *testing.T) {
 	el := newElement(t)
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	typeText(el, "#a and #b and #c and #d")
 	tt.Frame()
 	tt.Advance(time.Second)
@@ -109,7 +109,7 @@ func TestTheChoiceFollowsTheNameUntilSteered(t *testing.T) {
 	el := taggedElement(t)
 	typeText(el, "#o")
 	el.syncTags()
-	key(el, ui.KeyDown)
+	key(el, input.KeyDown)
 	if r := el.tags.rows[el.tags.chosen]; r.name != "octopus" {
 		t.Fatalf("chose %v", r)
 	}

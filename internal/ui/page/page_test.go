@@ -13,8 +13,10 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/profile"
 	"github.com/caelyreth/incipit/internal/editor/vocab"
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/transfer"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/sys/transfer"
+	"github.com/ekesti/etch/ui"
 )
 
 func newElement(t *testing.T) *Element {
@@ -32,6 +34,7 @@ func newElementWith(t *testing.T, opts engine.Options) *Element {
 		t.Fatal(err)
 	}
 	ed := NewEditor(engine.New(snap, prog, opts), 1)
+	fakeClipboard(ed)
 	el := NewElement(ed)
 	el.Theme = theme.DefaultSettings().Semantic()
 	el.Prose = theme.DefaultSettings().Prose()
@@ -91,7 +94,7 @@ func TestClickingAFormulaSelectsIt(t *testing.T) {
 	pl := el.relayout()
 	s := pl.units[0].surfaces[0]
 	var box *seg
-	var r ui.Rect
+	var r text.Rect
 	for i := range s.segs {
 		if s.segs[i].kind == segBox {
 			box = &s.segs[i]
@@ -167,16 +170,16 @@ func TestTheCaretGlides(t *testing.T) {
 	if !el.stepCaret(pl, t0.Add(16*time.Millisecond), true) {
 		t.Fatal("the caret jumped")
 	}
-	mid := el.caret.Value().X
+	mid := float32(el.caret.Value().X)
 	later := t0.Add(2 * time.Second)
 	if el.stepCaret(pl, later, true) {
 		t.Fatal("the caret still moves")
 	}
 	r, _ := pl.caretBox(el.Editor.Selection().Head, el.Editor.metrics)
-	if el.caret.Value().X != r.X || mid >= r.X {
-		t.Fatalf("caret at %v (midway %v), want %v", el.caret.Value().X, mid, r.X)
+	if got := textRect(el.caret.Value()); got.X != r.X || mid >= r.X {
+		t.Fatalf("caret at %v (midway %v), want %v", got.X, mid, r.X)
 	}
-	if got := el.caret.Value(); got.W != 2 || got.H != el.Prose.CaretHeight() {
+	if got := textRect(el.caret.Value()); got.W != 2 || got.H != el.Prose.CaretHeight() {
 		t.Fatalf("caret %v; it is 2 wide and the prose's caret tall", got)
 	}
 	typeText(el, "c")
@@ -199,8 +202,8 @@ func TestBreakStacksUnits(t *testing.T) {
 		t.Fatalf("second unit overlaps the first: %v %v", pl.units[0].y, pl.units[1].y)
 	}
 	// Up from the second line goes to the first.
-	up, _ := el.keyIntent(ui.InputEvent{Kind: ui.InputKeyDown, Key: ui.KeyUp})
-	el.run(up, ui.Services{}, time.Unix(200, 0))
+	up, _ := el.keyIntent(&ui.InputEvent{Kind: input.KeyPressed, Key: input.KeyUp})
+	el.run(up, time.Unix(200, 0))
 	el.relayout()
 	head := el.Editor.Selection().Head
 	if head.Pos.Node != pl.units[0].pres.Unit {
@@ -308,21 +311,21 @@ func TestEscapeDismissesAndUpReachesThePageStart(t *testing.T) {
 	el := newElement(t)
 	typeText(el, "one two")
 	el.Editor.Do(vocab.SelectScope{}, time.Unix(500, 0))
-	esc, _ := el.keyIntent(ui.InputEvent{Kind: ui.InputKeyDown, Key: ui.KeyEscape})
-	el.run(esc, ui.Services{}, time.Unix(501, 0))
+	esc, _ := el.keyIntent(&ui.InputEvent{Kind: input.KeyPressed, Key: input.KeyEscape})
+	el.run(esc, time.Unix(501, 0))
 	if !el.Editor.Selection().IsCollapsed() {
 		t.Fatal("Escape kept the selection")
 	}
 	el.relayout()
-	up, _ := el.keyIntent(ui.InputEvent{Kind: ui.InputKeyDown, Key: ui.KeyUp, Mods: ui.Shift})
-	el.run(up, ui.Services{}, time.Unix(502, 0))
+	up, _ := el.keyIntent(&ui.InputEvent{Kind: input.KeyPressed, Key: input.KeyUp, Mods: input.ModShift})
+	el.run(up, time.Unix(502, 0))
 	if sel := el.Editor.Selection(); sel.Head.Pos.Offset != 0 || sel.IsCollapsed() {
 		t.Fatalf("shift-up from the first line selected to %v", sel.Head)
 	}
 }
 
-func rng(a, b int) ui.TextInputRange { return ui.TextInputRange{Start: a, End: b} }
-func ui16(n int) ui.TextInputRange   { return rng(n, n) }
+func rng(a, b int) input.TextRange { return input.TextRange{Start: a, End: b} }
+func ui16(n int) input.TextRange   { return rng(n, n) }
 
 func pageText(el *Element) string {
 	var out string
@@ -400,7 +403,7 @@ func TestASoftBreakInAParagraphIsANewLine(t *testing.T) {
 func TestOnlyWhatTheLayoutReadsLaysItOutAgain(t *testing.T) {
 	el := newElement(t)
 	el.Editor.Do(vocab.Paste{Text: strings.Repeat("Some **marked** text, a #tag and `code`.\n\n", 80)}, time.Unix(100, 0))
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	tt.Frame()
 	tt.Advance(time.Second)
 	built := el.Editor.relayouts
@@ -437,11 +440,11 @@ func TestLayoutConstraintsAreIndependentOfPresentationBounds(t *testing.T) {
 		if el.column != el.Inset {
 			t.Fatalf("The page's coordinate origin should follow its inset, but %v differs from %v.", el.column, el.Inset)
 		}
-		caret, _, ok := el.client.BoundsForRange(ui.TextInputRange{})
+		caret, _, ok := el.client.BoundsForRange(input.TextRange{})
 		if !ok {
 			t.Fatal("The input method should have the caret's bounds.")
 		}
-		at, ok := el.client.IndexForPoint(ui.Point{X: caret.X + caret.W/2, Y: caret.Y + caret.H/2})
+		at, ok := el.client.IndexForPoint(caret.X+caret.W/2, caret.Y+caret.H/2)
 		if !ok || at != 0 {
 			t.Fatalf("The caret's bounds should hit its first stop, but hit %v (%v).", at, ok)
 		}
@@ -485,7 +488,7 @@ func TestAnIdlePaintCostsWhatIsInView(t *testing.T) {
 		el := newElement(t)
 		el.Editor.Do(vocab.Paste{Text: strings.Repeat("Some **marked** text, a #tag and `code`.\n\n", paragraphs)}, time.Unix(100, 0))
 		el.Editor.Do(vocab.Move{Unit: vocab.ToPageEdge, Dir: vocab.Backward}, time.Unix(101, 0))
-		tt := ui.NewTester(el.View, 900, 600)
+		tt := newTester(t, el.View, 900, 600)
 		tt.Frame()
 		tt.Advance(2 * time.Second)
 		var a, b runtime.MemStats
@@ -530,7 +533,7 @@ func TestThemeTransitionDoesNotRelayout(t *testing.T) {
 	daybreak.Appearance = theme.Daybreak
 
 	el.Theme = starfield.Semantic()
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	tt.Frame()
 	imgLight := tt.Image()
 	relayouts := el.Editor.relayouts
@@ -544,7 +547,7 @@ func TestThemeTransitionDoesNotRelayout(t *testing.T) {
 	diff := 0
 	for y := 0; y < imgDark.Bounds().Dy(); y += 4 {
 		for x := 0; x < imgDark.Bounds().Dx(); x += 4 {
-			if imgLight.RGBAAt(x, y) != imgDark.RGBAAt(x, y) {
+			if imgLight.NRGBAAt(x, y) != imgDark.NRGBAAt(x, y) {
 				diff++
 			}
 		}
@@ -562,9 +565,9 @@ func TestHomeEndAndPlatformNavigationKeys(t *testing.T) {
 	el.Editor.Do(vocab.Break{}, time.Unix(100, 0))
 	typeText(el, "End words")
 
-	press := func(mods ui.Modifiers, key ui.Key) {
+	press := func(mods input.Modifiers, key input.Key) {
 		t.Helper()
-		if !el.handle(ui.InputEvent{Kind: ui.InputKeyDown, Mods: mods, Key: key, Time: time.Unix(200, 0)}, ui.Services{}) {
+		if !sendKey(el, mods, key, time.Unix(200, 0)) {
 			t.Fatalf("key (%v, %v) was not handled", mods, key)
 		}
 		el.relayout()
@@ -573,38 +576,38 @@ func TestHomeEndAndPlatformNavigationKeys(t *testing.T) {
 	secondID := el.Editor.Engine.Snapshot().Root().Slot(0).Child(1).ID()
 
 	// Caret starts at end of second line ("End words|"). Home goes to start of second line.
-	press(0, ui.KeyHome)
+	press(0, input.KeyHome)
 	if h := el.Editor.Selection().Head; h.Pos.Node != secondID || h.Pos.Offset != 0 {
 		t.Fatalf("Home landed at %v, want start of second line", h)
 	}
 	// End goes to end of second line.
-	press(0, ui.KeyEnd)
+	press(0, input.KeyEnd)
 	if h := el.Editor.Selection().Head; h.Pos.Node != secondID || h.Pos.Offset != len("End words") {
 		t.Fatalf("End landed at %v, want end of second line", h)
 	}
 	// Shift+Home selects the whole second line.
-	press(ui.Shift, ui.KeyHome)
+	press(input.ModShift, input.KeyHome)
 	if sel := el.Editor.Selection(); sel.IsCollapsed() || sel.Head.Pos.Offset != 0 || sel.Anchor.Pos.Offset != len("End words") {
 		t.Fatalf("Shift+Home gave selection %+v", sel)
 	}
 	// Ctrl+Home moves to start of page (first line, offset 0).
-	press(ui.Ctrl, ui.KeyHome)
+	press(input.ModCtrl, input.KeyHome)
 	if sel := el.Editor.Selection(); !sel.IsCollapsed() || sel.Head.Pos.Node != firstID || sel.Head.Pos.Offset != 0 {
 		t.Fatalf("Ctrl+Home gave selection %+v", sel)
 	}
 	// Ctrl+Shift+End selects to end of page.
-	press(ui.Ctrl|ui.Shift, ui.KeyEnd)
+	press(input.ModCtrl|input.ModShift, input.KeyEnd)
 	if sel := el.Editor.Selection(); sel.Anchor.Pos.Node != firstID || sel.Head.Pos.Node != secondID || sel.Head.Pos.Offset != len("End words") {
 		t.Fatalf("Ctrl+Shift+End gave selection %+v", sel)
 	}
 	// Ctrl+End collapses to end of page, then Shift+Backspace deletes 's'.
-	press(ui.Ctrl, ui.KeyEnd)
-	press(ui.Shift, ui.KeyBackspace)
+	press(input.ModCtrl, input.KeyEnd)
+	press(input.ModShift, input.KeyBackspace)
 	if got := pageText(el); got != "HomeEnd word" {
 		t.Fatalf("Shift+Backspace left %q, want %q", got, "HomeEnd word")
 	}
 	// Word-left (Ctrl+Left on Linux/Windows, Alt+Left on macOS) moves to start of "word".
-	press(ui.DefaultKeyStyle.WordModifier(), ui.KeyLeft)
+	press(wordModifier(), input.KeyLeft)
 	if h := el.Editor.Selection().Head; h.Pos.Node != secondID || h.Pos.Offset != len("End ") {
 		t.Fatalf("word-left landed at %v, want offset %d", h, len("End "))
 	}

@@ -7,8 +7,9 @@ import (
 	"github.com/caelyreth/incipit/internal/app/keymap"
 	"github.com/caelyreth/incipit/internal/editor/profile"
 	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/egoist/mygo/transfer"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/sys/transfer"
+	"github.com/ekesti/etch/ui"
 )
 
 // The page translates input into intents, sending each to the engine with
@@ -39,14 +40,11 @@ var menuIntents = map[string]vocab.Intent{
 // keyIntent is the intent a key press asks for. A key holding several
 // commands runs the first the engine finds available, previewing each
 // before the last: Tab leaves a scope or, with none to leave, nests.
-func (el *Element) keyIntent(ev ui.InputEvent) (vocab.Intent, bool) {
+func (el *Element) keyIntent(ev *ui.InputEvent) (vocab.Intent, bool) {
 	keys := el.keys()
 	ed := el.Editor
 	prog := ed.Engine.Program()
-	at := ev.Time
-	if at.IsZero() {
-		at = ed.now()
-	}
+	at := ed.now()
 	intent := func(chord keymap.Chord) (vocab.Intent, bool) {
 		var found []vocab.Intent
 		for _, id := range keys.CommandsFor(chord) {
@@ -64,7 +62,16 @@ func (el *Element) keyIntent(ev ui.InputEvent) (vocab.Intent, bool) {
 		}
 		return nil, false
 	}
-	for _, chord := range keymap.EventChords(ev, keymap.PlatformCurrent) {
+	sev := input.SurfaceEvent{
+		Kind:        input.KeyPressed,
+		Key:         ev.Key,
+		PhysicalKey: ev.PhysicalKey,
+		Code:        ev.Code,
+		Mods:        ev.Mods,
+		Repeat:      ev.Repeat,
+		Text:        ev.Text,
+	}
+	for _, chord := range keymap.EventChords(sev, keymap.PlatformCurrent) {
 		if in, ok := intent(chord); ok {
 			return in, true
 		}
@@ -92,7 +99,7 @@ func (el *Element) keyIntent(ev ui.InputEvent) (vocab.Intent, bool) {
 
 // run sends an intent with the host answers it carries: the geometry of a
 // visual move and the clipboard of a paste or a cut.
-func (el *Element) run(in vocab.Intent, services ui.Services, at time.Time) bool {
+func (el *Element) run(in vocab.Intent, at time.Time) bool {
 	ed := el.Editor
 	switch v := in.(type) {
 	case vocab.VisualMove:
@@ -111,22 +118,22 @@ func (el *Element) run(in vocab.Intent, services ui.Services, at time.Time) bool
 		if v.Text != "" || !v.Slice.Empty() {
 			break
 		}
-		formats := services.ClipboardFormats()
+		formats := ed.clipboardFormats()
 		ours := holds(formats, transfer.Format(clipboard.Format))
 		if ed.Keep != nil && !ours {
-			if pictures := picturesOf(services.ReadClipboardData(pictureFormats...), formats); len(pictures) > 0 {
+			if pictures := picturesOf(ed.readClipboardData(pictureFormats...), formats); len(pictures) > 0 {
 				ed.PlacePictures(pictures, nil)
 				return true
 			}
 		}
-		clip := ed.pasted(services)
+		clip := ed.pasted()
 		if len(clip.Pictures) > 0 {
 			ed.pasteKept(clip)
 			return true
 		}
 		in = clip.Paste
 	case vocab.Cut:
-		ed.writeClipboard(services)
+		ed.writeClipboard()
 	}
 	return ed.Do(in, at)
 }

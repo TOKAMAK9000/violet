@@ -7,7 +7,6 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/doc"
 	"github.com/caelyreth/incipit/internal/editor/profile"
 	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/egoist/mygo/ui"
 )
 
 // mathPage opens a math block holding src after a paragraph and leaves
@@ -135,7 +134,7 @@ func TestAFormulasCardSitsUnderIt(t *testing.T) {
 func TestFormulaHintsAreShapedOnce(t *testing.T) {
 	el := newElement(t)
 	typeText(el, "Let us say $\t")
-	var hint *ui.TextLayout
+	var hint *textLayout
 	for _, sg := range el.Editor.layout.units[0].surfaces[0].segs {
 		if sg.inline != nil {
 			hint = sg.shaped
@@ -146,7 +145,7 @@ func TestFormulaHintsAreShapedOnce(t *testing.T) {
 	}
 
 	el, block := mathPage(t, "")
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	tt.Advance(500 * time.Millisecond)
 	first := block().math.hint
 	tt.Advance(500 * time.Millisecond)
@@ -172,7 +171,7 @@ func TestMathAndInlineFormulaDialectPillsSwitchToTypst(t *testing.T) {
 
 	// Display math block: click TeX -> Typst pill and render Typst syntax.
 	el, block := mathPage(t, "")
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	tt.Advance(500 * time.Millisecond)
 	u := block()
 	clickPill(el, u.pres.Unit)
@@ -191,7 +190,7 @@ func TestMathAndInlineFormulaDialectPillsSwitchToTypst(t *testing.T) {
 	iel := newElement(t)
 	typeText(iel, "Let ")
 	typeText(iel, "$\t")
-	itt := ui.NewTester(iel.View, 900, 600)
+	itt := newTester(t, iel.View, 900, 600)
 	itt.Advance(500 * time.Millisecond)
 	iu := iel.Editor.layout.units[0]
 	clickPill(iel, iu.pres.Unit)

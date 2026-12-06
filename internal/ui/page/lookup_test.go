@@ -7,7 +7,7 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/doc"
 	"github.com/caelyreth/incipit/internal/editor/profile"
 	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/ui"
 )
 
 // A force click on a word shows what it means where the page drew it, on
@@ -16,7 +16,7 @@ import (
 func TestAForceClickLooksUpTheWordUnderIt(t *testing.T) {
 	el := newElement(t)
 	typeText(el, "Low tide turns")
-	tester := ui.NewTester(func(c *ui.Context) { el.View(c) }, 900, 600)
+	tester := newTester(t, func(c *ui.Ctx) { el.View(c) }, 900, 600)
 	tester.Frame()
 	before := el.Editor.Selection()
 	ref, _ := vocab.FirstTextSlot(el.Editor.Engine.Snapshot().Root())
@@ -29,7 +29,7 @@ func TestAForceClickLooksUpTheWordUnderIt(t *testing.T) {
 	tester.LookUp(at.X+size/2, at.Y-size/3)
 	tester.Frame()
 	got := tester.Definitions()
-	if len(got) != 1 || got[0].Text != "tide" || got[0].At != at || got[0].Font.Size != size || got[0].Font.Family != el.Prose.Family {
+	if len(got) != 1 || got[0].Text != "tide" || float32(got[0].X) != at.X || float32(got[0].Y) != at.Y || float32(got[0].Font.Size) != size || got[0].Font.Family != el.Prose.Family {
 		t.Fatalf("looked up %+v; want tide at %v in %v %s", got, at, size, el.Prose.Family)
 	}
 	if sel := el.Editor.Selection(); sel != before {
@@ -48,7 +48,7 @@ func TestAForceClickLooksUpTheWordUnderIt(t *testing.T) {
 func TestASecondaryClickOnTextOffersLookUp(t *testing.T) {
 	el := newElement(t)
 	typeText(el, "Low tide turns")
-	tester := ui.NewTester(func(c *ui.Context) { el.View(c) }, 900, 600)
+	tester := newTester(t, func(c *ui.Ctx) { el.View(c) }, 900, 600)
 	tester.Frame()
 	ref, _ := vocab.FirstTextSlot(el.Editor.Engine.Snapshot().Root())
 	at, size, _ := el.lookUpPlace(profile.LookUpAsk{Slot: ref, From: 4, To: 8})

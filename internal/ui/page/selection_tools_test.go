@@ -9,15 +9,16 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/profile"
 	"github.com/caelyreth/incipit/internal/editor/vocab"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // toolsPage is a focused page holding text, under a tester.
-func toolsPage(t *testing.T, text string) (*Element, *ui.Tester, doc.SlotRef) {
+func toolsPage(t *testing.T, text string) (*Element, *pageTester, doc.SlotRef) {
 	t.Helper()
 	el := newElement(t)
 	el.Keys = keymap.Default(keymap.Declared(el.Editor.Engine.Program().Catalog()))
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	typeText(el, text)
 	el.Focus()
 	tt.Frame()
@@ -49,7 +50,7 @@ func toolOn(el *Element, id string) bool {
 	return false
 }
 
-func rest(tt *ui.Tester) {
+func rest(tt *pageTester) {
 	tt.Frame()
 	tt.Advance(toolsRest * 2)
 	tt.Frame()
@@ -76,7 +77,7 @@ func TestASelectionsToolsRiseOverItAndStay(t *testing.T) {
 	}
 	// They stand clear of the selection: under it with no room above, at
 	// the view's top, and over it with room.
-	line := func() ui.Rect {
+	line := func() text.Rect {
 		r, _ := el.Editor.layout.caretBox(el.Editor.Selection().Head, el.Editor.metrics)
 		return el.fromPage(r)
 	}
@@ -99,7 +100,7 @@ func TestASelectionsToolsRiseOverItAndStay(t *testing.T) {
 	if _, ok := tt.Find("Strong"); !ok {
 		t.Fatal("The tools went with the first one pressed.")
 	}
-	tt.Key(0, ui.KeyEscape)
+	tt.Key(0, input.KeyEscape)
 	rest(tt)
 	if _, ok := tt.Find("Strong"); ok {
 		t.Fatal("Escape left the tools up.")
@@ -172,17 +173,17 @@ func TestArmedToolsTakeTheirKeys(t *testing.T) {
 		n, _ := snap.Node(ref.Node)
 		return n.Slot(ref.Slot).Content().Text()
 	}
-	tt.TypeKey(0, ui.KeyB, "b")
+	tt.TypeKey(0, input.KeyB, "b")
 	rest(tt)
 	if !toolOn(el, "formats.strong") || text() != "hello world" {
 		t.Fatalf("B armed should mark the selection strong without typing, the text is %q.", text())
 	}
-	tt.TypeKey(0, ui.KeyT, "t")
+	tt.TypeKey(0, input.KeyT, "t")
 	rest(tt)
 	if _, ok := tt.Find("Heading 2"); !ok {
 		t.Fatalf("T armed did not open Turn Into: %v", tt.Texts())
 	}
-	tt.TypeKey(0, ui.Key2, "2")
+	tt.TypeKey(0, input.Key2, "2")
 	rest(tt)
 	if !toolOn(el, "blocks.heading2") || text() != "hello world" {
 		t.Fatalf("2 in Turn Into should make a second heading without typing, the text is %q.", text())
@@ -190,7 +191,7 @@ func TestArmedToolsTakeTheirKeys(t *testing.T) {
 	if _, ok := tt.Find("Strong"); !ok {
 		t.Fatal("The tools went with the kind picked.")
 	}
-	tt.TypeKey(0, ui.KeyX, "x")
+	tt.TypeKey(0, input.KeyX, "x")
 	rest(tt)
 	if got := text(); got != "x" {
 		t.Fatalf("A key no tool takes should type over the selection, the text is %q.", got)
@@ -225,16 +226,16 @@ func TestTheToolsClimbTheSelection(t *testing.T) {
 func TestSelectionToolsMoveWithAGlidingPage(t *testing.T) {
 	el := newElement(t)
 	el.Typewriter = true
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	for range 40 {
 		tt.Type("a line of words")
-		tt.Key(0, ui.KeyEnter)
+		tt.Key(0, input.KeyEnter)
 	}
 	for range 20 {
-		tt.Key(0, ui.KeyUp)
+		tt.Key(0, input.KeyUp)
 	}
 	tt.Advance(2 * time.Second)
-	tt.Key(ui.Shift, ui.KeyDown)
+	tt.Key(input.ModShift, input.KeyDown)
 	tt.Advance(2 * time.Second)
 	// Where the tools stand on the page: their place in the view, less
 	// how far the page has scrolled.
@@ -247,7 +248,7 @@ func TestSelectionToolsMoveWithAGlidingPage(t *testing.T) {
 		return bar.Y + el.offset()
 	}
 	rest := el.offset()
-	tt.Key(ui.Shift, ui.KeyDown)
+	tt.Key(input.ModShift, input.KeyDown)
 	tt.Advance(16 * time.Millisecond)
 	at := onPage()
 	for i := range 40 {

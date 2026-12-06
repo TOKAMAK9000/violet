@@ -3,7 +3,8 @@ package page
 import (
 	"github.com/caelyreth/incipit/internal/editor/present"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 func (el *Element) fieldValue() string {
@@ -22,11 +23,11 @@ func (el *Element) fieldValue() string {
 // their roles, names, values and bounds let assistive technology move
 // through the document by its units while the page's text client remains
 // its one editing surface.
-func (el *Element) accessUnits(c *ui.Context) {
+func (el *Element) accessUnits(c *ui.Ctx) {
 	pl := el.Editor.layout
 	// Described only for assistive technology: without it, a frame of a
 	// long page builds no node for each of its units.
-	if pl == nil || !c.AssistiveTechnology() {
+	if pl == nil || !c.Env().AccessibilityOn {
 		return
 	}
 	top := el.Top - el.offset()
@@ -38,13 +39,18 @@ func (el *Element) accessUnits(c *ui.Context) {
 		role, description := accessRole(p)
 		width := max(el.Editor.metrics.Width-u.x, 1)
 		height := max(u.h, 1)
-		node := ui.Box(c).Key(u.accessKey).Absolute().
-			Left(el.column + u.x).Top(top + u.y).Width(width).Height(height).
-			Role(role).Label(accessName(p)).Value(p.Value()).RoleDescription(description).
-			IgnoreInput(true)
-		if p.Level > 0 {
-			node.Level(p.Level)
-		}
+		ui.Box(c.KeyStr(u.accessKey)).
+			Float().
+			Pos(el.column+u.x, top+u.y).
+			Size(ui.Px(width), ui.Px(height)).
+			PassThrough().
+			Access(ui.Access{
+				Role:        role,
+				Label:       accessName(p),
+				Value:       p.Value(),
+				Description: description,
+				Level:       p.Level,
+			})
 	}
 }
 
@@ -79,26 +85,26 @@ func accessName(p *present.Presentation) string {
 
 // accessRole is a presentation role's platform role and the app's name
 // for it where the platform's is broader.
-func accessRole(p *present.Presentation) (ui.Role, string) {
+func accessRole(p *present.Presentation) (input.AccessRole, string) {
 	switch p.Role {
 	case "heading":
-		return ui.RoleHeading, ""
+		return input.RoleHeading, ""
 	case "listitem":
-		return ui.RoleListItem, ""
+		return input.RoleListItem, ""
 	case "code":
-		return ui.RoleText, locales.DescribeCode()
+		return input.RoleText, locales.DescribeCode()
 	case "math":
-		return ui.RoleText, locales.DescribeMath()
+		return input.RoleText, locales.DescribeMath()
 	case "separator":
-		return ui.RoleSeparator, ""
+		return input.RoleSeparator, ""
 	case "figure":
-		return ui.RoleImage, ""
+		return input.RoleImage, ""
 	case "table":
-		return ui.RoleTable, ""
+		return input.RoleTable, ""
 	case "cell":
-		return ui.RoleCell, ""
+		return input.RoleCell, ""
 	default:
-		return ui.RoleText, ""
+		return input.RoleText, ""
 	}
 }
 

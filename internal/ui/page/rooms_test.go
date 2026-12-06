@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/egoist/mygo/ui"
 )
 
 // A page at rest steps no room as it is painted, and a room that opens
@@ -14,7 +13,7 @@ import (
 func TestARoomOpeningAfterRestSprings(t *testing.T) {
 	el := newElement(t)
 	typeText(el, "Let us say $x+1\t$ and more")
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	tt.Advance(5 * time.Second)
 	if !el.roomsSettled {
 		t.Fatal("the rooms of a page at rest are not settled")

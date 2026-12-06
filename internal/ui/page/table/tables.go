@@ -2,7 +2,7 @@ package table
 
 import (
 	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/text"
 )
 
 // A table is its cells set out in a grid (vocab.Grid): each cell one of
@@ -45,8 +45,8 @@ type Layout struct {
 	// unscrolled: under the foot, between two rows, between two columns,
 	// and each that a carry opens, as in.apart has them.
 	in                       In
-	below, rowGap, columnGap ui.Rect
-	apart                    [maxApart]ui.Rect
+	below, rowGap, columnGap text.Rect
+	apart                    [maxApart]text.Rect
 	// natural are each row's height as its text sets it, before the
 	// lines' motion; gone the rooms of the lines that left, as they close,
 	// rows then columns.
@@ -57,7 +57,7 @@ type Layout struct {
 // goneRoom is the room a line that left still has, in the unit, those
 // across unscrolled: drawn as it was kept, as strongly as alpha.
 type goneRoom struct {
-	room  ui.Rect
+	room  text.Rect
 	kept  keptLine
 	alpha float32
 }
@@ -166,17 +166,17 @@ func (in In) share(c int) float32 {
 }
 
 // cell is a cell's box in its unit, as the grid is scrolled.
-func (t *Layout) cell(cc doc.CellCoord) ui.Rect {
-	return ui.Rect{X: t.left - t.scroll + t.columns[cc.Column], Y: t.rows[cc.Row], W: t.widths[cc.Column], H: t.heights[cc.Row]}
+func (t *Layout) cell(cc doc.CellCoord) text.Rect {
+	return text.Rect{X: t.left - t.scroll + t.columns[cc.Column], Y: t.rows[cc.Row], W: t.widths[cc.Column], H: t.heights[cc.Row]}
 }
 
 // line is a row's box across what the table shows, or a column's down
 // it, in its unit, as the grid is scrolled.
-func (t *Layout) line(u *Unit, rows bool, i int) ui.Rect {
+func (t *Layout) line(u *Unit, rows bool, i int) text.Rect {
 	if rows {
-		return ui.Rect{X: u.Box.X, Y: t.rows[i], W: u.Box.W, H: t.heights[i]}
+		return text.Rect{X: u.Box.X, Y: t.rows[i], W: u.Box.W, H: t.heights[i]}
 	}
-	return ui.Rect{X: t.left - t.scroll + t.columns[i], Y: u.Box.Y, W: t.widths[i], H: u.Box.H}
+	return text.Rect{X: t.left - t.scroll + t.columns[i], Y: u.Box.Y, W: t.widths[i], H: u.Box.H}
 }
 
 // rowAt and columnAt are the row and the column at a place across the
@@ -213,20 +213,20 @@ func (t *Layout) Cell(i int) doc.CellCoord {
 }
 
 // CellRect returns the bounding rect of cell cc in unit coordinates.
-func (t *Layout) CellRect(cc doc.CellCoord) ui.Rect { return t.cell(cc) }
-func (t *Layout) Widths() []float32                 { return t.widths }
-func (t *Layout) Heights() []float32                { return t.heights }
-func (t *Layout) Rows() []float32                   { return t.rows }
-func (t *Layout) Columns() []float32                { return t.columns }
-func (t *Layout) Natural() []float32                { return t.natural }
-func (t *Layout) Overflow() float32                 { return t.overflow }
-func (t *Layout) Scroll() float32                   { return t.scroll }
-func (t *Layout) ColumnGap() ui.Rect                { return t.columnGap }
-func (t *Layout) Parts(box ui.Rect) []ui.Rect       { return t.parts(box) }
-func (t *Layout) In() In                            { return t.in }
-func (t *Layout) Furthest() (int, int, bool)        { return t.furthest() }
-func (t *Layout) GoneCount(axis int) int            { return len(t.gone[axis]) }
-func (t *Layout) GoneRoom(axis, i int) (ui.Rect, float32) {
+func (t *Layout) CellRect(cc doc.CellCoord) text.Rect { return t.cell(cc) }
+func (t *Layout) Widths() []float32                   { return t.widths }
+func (t *Layout) Heights() []float32                  { return t.heights }
+func (t *Layout) Rows() []float32                     { return t.rows }
+func (t *Layout) Columns() []float32                  { return t.columns }
+func (t *Layout) Natural() []float32                  { return t.natural }
+func (t *Layout) Overflow() float32                   { return t.overflow }
+func (t *Layout) Scroll() float32                     { return t.scroll }
+func (t *Layout) ColumnGap() text.Rect                { return t.columnGap }
+func (t *Layout) Parts(box text.Rect) []text.Rect     { return t.parts(box) }
+func (t *Layout) In() In                              { return t.in }
+func (t *Layout) Furthest() (int, int, bool)          { return t.furthest() }
+func (t *Layout) GoneCount(axis int) int              { return len(t.gone[axis]) }
+func (t *Layout) GoneRoom(axis, i int) (text.Rect, float32) {
 	return t.gone[axis][i].room, t.gone[axis][i].alpha
 }
 

@@ -8,7 +8,7 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/engine"
 	"github.com/caelyreth/incipit/internal/editor/vocab"
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/text"
 )
 
 // wide is a paragraph of wide letters, which the estimate takes for
@@ -32,7 +32,7 @@ func TestALongPageLaysOutWhatIsNearItsView(t *testing.T) {
 	el := newElement(t)
 	el.Editor.Do(vocab.Paste{Text: strings.Repeat(wide, 300)}, time.Unix(100, 0))
 	el.Editor.Do(vocab.Move{Unit: vocab.ToPageEdge, Dir: vocab.Backward}, time.Unix(101, 0))
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	tt.Frame()
 	tt.Advance(time.Second)
 	pl := el.Editor.layout
@@ -71,7 +71,7 @@ func TestALongPageLaysOutWhatIsNearItsView(t *testing.T) {
 func TestWhatTheViewShowsStaysAsSketchesAboveItAreLaidOut(t *testing.T) {
 	el := newElement(t)
 	el.Editor.Do(vocab.Paste{Text: strings.Repeat(wide, 300)}, time.Unix(100, 0))
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	tt.Frame()
 	tt.Advance(time.Second)
 	// The caret ends the page, which the view shows; above, sketches.
@@ -112,7 +112,7 @@ func TestASavedScrollIsRestoredWhereItWas(t *testing.T) {
 	el.Editor.Do(vocab.Paste{Text: text}, time.Unix(100, 0))
 	el.Editor.CancelReveal()
 	el.RestoreScroll(el.Top + target.y)
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	tt.Frame()
 	tt.Advance(time.Second)
 	_, py := el.toPage(0, el.Top)
@@ -133,14 +133,14 @@ func TestThePagesEndIsShownWhenTheCaretJumpsThere(t *testing.T) {
 	el := newElement(t)
 	el.Editor.Do(vocab.Paste{Text: strings.Repeat(wide, 300)}, time.Unix(100, 0))
 	el.Editor.Do(vocab.Move{Unit: vocab.ToPageEdge, Dir: vocab.Backward}, time.Unix(101, 0))
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	tt.Frame()
 	tt.Advance(time.Second)
 	el.Editor.Do(vocab.Move{Unit: vocab.ToPageEdge, Dir: vocab.Forward}, tt.Now())
 	tt.Frame()
 	tt.Advance(2 * time.Second)
 	r := el.caretInElement()
-	if r == (ui.Rect{}) || r.Y < 0 || r.Y+r.H > el.viewport.H {
+	if r == (text.Rect{}) || r.Y < 0 || r.Y+r.H > el.viewport.H {
 		t.Fatalf("after jumping to the end the caret is at %+v in a view %v high", r, el.viewport.H)
 	}
 }
@@ -164,7 +164,7 @@ func TestFirstFrameSketchesBeyondItsView(t *testing.T) {
 			el.RestoreScroll(0)
 			el.Editor.CancelReveal()
 		}
-		tt := ui.NewTester(el.View, 900, 600)
+		tt := newTester(t, el.View, 900, 600)
 		tt.Frame()
 		pl := ed.layout
 		laid, sketches := sketched(pl)

@@ -6,10 +6,11 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/doc"
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/motion"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/sys/input"
 )
 
-func (el *Element) wheelAcross(x, y float32, ev ui.InputEvent, dx float32) bool {
+func (el *Element) wheelAcross(x, y float32, ev input.SurfaceEvent, dx float32) bool {
 	pl := el.Editor.layout
 	if pl == nil {
 		return false
@@ -175,13 +176,13 @@ func (el *Element) revealCaret(pl *pageLayout, now time.Time) {
 	if el.viewport.H <= 0 {
 		return
 	}
-	var r ui.Rect
+	var r text.Rect
 	var ok bool
 	sel := el.Editor.Selection()
 	if sel.Kind == doc.SelectCells {
 		if u := pl.unitOf(sel.Cells.Table); u != nil && u.table != nil {
 			if sel.Cells.WholeColumns {
-				r, ok = ui.Rect{Y: u.y + u.box.Y, H: u.box.H}, true
+				r, ok = text.Rect{Y: u.y + u.box.Y, H: u.box.H}, true
 			} else if rows, cols := len(u.table.Rows()), len(u.table.Columns()); rows > 0 && cols > 0 {
 				cc := doc.CellCoord{
 					Row:    max(0, min(sel.Cells.Head.Row, rows-1)),
@@ -259,12 +260,12 @@ func (el *Element) stepViewport(now time.Time, animate bool) bool {
 // caret a moment, and pulls elastic past an edge. A notch of a mouse wheel
 // joins the wheel's glide instead of jumping the page the whole notch at
 // once; a touchpad's precise gesture moves it as it comes.
-func (el *Element) scrollBy(ev ui.InputEvent, now time.Time) {
+func (el *Element) scrollBy(ev input.SurfaceEvent, now time.Time) {
 	el.glide.Cancel()
 	el.scrollUnit = 0
 	el.held = now.Add(manualHold)
 	low, high := el.scrollRange(el.Editor.layout)
-	el.scroll = components.OverscrollEditor.Scroll(&el.wheel, &el.overscroll, el.scroll, ev.DY, low, high, el.viewport.H, el.UIFontSize, ev)
+	el.scroll = components.OverscrollEditor.ScrollAt(&el.wheel, &el.overscroll, el.scroll, float32(ev.DY), low, high, el.viewport.H, el.UIFontSize, ev, now)
 }
 
 // --- animation ------------------------------------------------------------

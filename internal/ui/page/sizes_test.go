@@ -3,8 +3,6 @@ package page
 import (
 	"testing"
 	"time"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // A paragraph made a heading grows to the heading's size through the sizes
@@ -13,7 +11,7 @@ import (
 func TestAHeadingGrowsToItsSize(t *testing.T) {
 	el := newElement(t)
 	typeText(el, "#")
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	tt.Advance(time.Second)
 	unit := func() *unitLayout { return el.Editor.layout.units[0] }
 	small := unit().h

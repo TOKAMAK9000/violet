@@ -1,6 +1,12 @@
 package page
 
 import (
+	"bytes"
+	"encoding/binary"
+	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -10,9 +16,264 @@ import (
 	"github.com/caelyreth/incipit/internal/app/storage"
 	"github.com/caelyreth/incipit/internal/editor/doc"
 	"github.com/caelyreth/incipit/internal/editor/profile"
-	"github.com/egoist/mygo/transfer"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/gpu"
+	"github.com/ekesti/etch/sys/transfer"
+	_ "golang.org/x/image/bmp"
+	_ "golang.org/x/image/tiff"
+	_ "golang.org/x/image/webp"
 )
+
+// DecodedImage holds premultiplied RGBA8 pixels for a decoded figure image and
+// tracks its GPU ImageCache handles across any ImageCaches that draw it.
+type DecodedImage struct {
+	W, H int
+	RGBA []byte
+
+	mu      sync.Mutex
+	handles map[*gpu.ImageCache]gpu.ImageHandle
+}
+
+// Size reports the decoded pixel dimensions.
+func (d *DecodedImage) Size() (int, int) {
+	if d == nil {
+		return 0, 0
+	}
+	return d.W, d.H
+}
+
+func (d *DecodedImage) handleFor(cache *gpu.ImageCache) (gpu.ImageHandle, bool) {
+	if d == nil || cache == nil || d.W <= 0 || d.H <= 0 || len(d.RGBA) < d.W*d.H*4 {
+		return gpu.ImageHandle{}, false
+	}
+	d.mu.Lock()
+	if h, ok := d.handles[cache]; ok && cache.Has(h.ID, h.Generation) {
+		d.mu.Unlock()
+		return h, true
+	}
+	d.mu.Unlock()
+
+	h, ok := cache.AllocPinned(d.W, d.H, d.W*4, gpu.FormatRGBA8Premul, d.RGBA)
+	if !ok {
+		return gpu.ImageHandle{}, false
+	}
+	d.mu.Lock()
+	if d.handles == nil {
+		d.handles = map[*gpu.ImageCache]gpu.ImageHandle{}
+	}
+	d.handles[cache] = h
+	d.mu.Unlock()
+	return h, true
+}
+
+func (d *DecodedImage) release() {
+	if d == nil {
+		return
+	}
+	d.mu.Lock()
+	handles := d.handles
+	d.handles = nil
+	d.mu.Unlock()
+	for cache, h := range handles {
+		if cache != nil && h.ID != 0 {
+			cache.UnpinAndRemove(h)
+		}
+	}
+}
+
+func decodePicture(data []byte, maxSide int) (*DecodedImage, error) {
+	img, format, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	if o := imageOrientation(format, data); o > 1 {
+		img = applyOrientation(img, o)
+	}
+	b := img.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if w <= 0 || h <= 0 {
+		return &DecodedImage{}, nil
+	}
+	rgba := toPremulRGBA(img)
+	if maxSide > 0 && (w > maxSide || h > maxSide) {
+		nw, nh := w, h
+		if w >= h {
+			nw = maxSide
+			nh = max(1, (h*maxSide+w/2)/w)
+		} else {
+			nh = maxSide
+			nw = max(1, (w*maxSide+h/2)/h)
+		}
+		rgba = downscalePremulRGBA(rgba, w, h, nw, nh)
+		w, h = nw, nh
+	}
+	return &DecodedImage{W: w, H: h, RGBA: rgba}, nil
+}
+
+func toPremulRGBA(img image.Image) []byte {
+	b := img.Bounds()
+	w, h := b.Dx(), b.Dy()
+	pix := make([]byte, w*h*4)
+	switch src := img.(type) {
+	case *image.RGBA:
+		for y := range h {
+			so := src.PixOffset(b.Min.X, b.Min.Y+y)
+			copy(pix[y*w*4:(y+1)*w*4], src.Pix[so:so+w*4])
+		}
+		return pix
+	case *image.NRGBA:
+		for y := range h {
+			so := src.PixOffset(b.Min.X, b.Min.Y+y)
+			row := pix[y*w*4 : (y+1)*w*4]
+			srow := src.Pix[so : so+w*4]
+			for x := range w {
+				a := uint32(srow[x*4+3])
+				row[x*4+0] = uint8((uint32(srow[x*4+0])*a + 127) / 255)
+				row[x*4+1] = uint8((uint32(srow[x*4+1])*a + 127) / 255)
+				row[x*4+2] = uint8((uint32(srow[x*4+2])*a + 127) / 255)
+				row[x*4+3] = uint8(a)
+			}
+		}
+		return pix
+	}
+	for y := range h {
+		row := pix[y*w*4 : (y+1)*w*4]
+		for x := range w {
+			r, g, bl, a := img.At(b.Min.X+x, b.Min.Y+y).RGBA()
+			row[x*4+0] = uint8(r >> 8)
+			row[x*4+1] = uint8(g >> 8)
+			row[x*4+2] = uint8(bl >> 8)
+			row[x*4+3] = uint8(a >> 8)
+		}
+	}
+	return pix
+}
+
+func downscalePremulRGBA(src []byte, sw, sh, dw, dh int) []byte {
+	dst := make([]byte, dw*dh*4)
+	for dy := range dh {
+		sy0 := dy * sh / dh
+		sy1 := min(sh, max(sy0+1, (dy+1)*sh/dh))
+		for dx := range dw {
+			sx0 := dx * sw / dw
+			sx1 := min(sw, max(sx0+1, (dx+1)*sw/dw))
+			var sr, sg, sb, sa, cnt uint32
+			for y := sy0; y < sy1; y++ {
+				row := y * sw * 4
+				for x := sx0; x < sx1; x++ {
+					i := row + x*4
+					sr += uint32(src[i])
+					sg += uint32(src[i+1])
+					sb += uint32(src[i+2])
+					sa += uint32(src[i+3])
+					cnt++
+				}
+			}
+			o := (dy*dw + dx) * 4
+			dst[o] = uint8(sr / cnt)
+			dst[o+1] = uint8(sg / cnt)
+			dst[o+2] = uint8(sb / cnt)
+			dst[o+3] = uint8(sa / cnt)
+		}
+	}
+	return dst
+}
+
+func imageOrientation(format string, data []byte) int {
+	switch format {
+	case "tiff":
+		return tiffOrient(data)
+	case "jpeg":
+		i := 2
+		for i+4 <= len(data) {
+			if data[i] != 0xFF {
+				break
+			}
+			m := data[i+1]
+			if m == 0xDA || m == 0xD9 {
+				break
+			}
+			segLen := int(binary.BigEndian.Uint16(data[i+2 : i+4]))
+			if segLen < 2 || i+2+segLen > len(data) {
+				break
+			}
+			seg := data[i+4 : i+2+segLen]
+			if m == 0xE1 && len(seg) >= 6 && string(seg[:6]) == "Exif\x00\x00" {
+				return tiffOrient(seg[6:])
+			}
+			i += 2 + segLen
+		}
+	}
+	return 0
+}
+
+func tiffOrient(t []byte) int {
+	if len(t) < 8 {
+		return 0
+	}
+	var order binary.ByteOrder
+	switch string(t[:4]) {
+	case "II*\x00":
+		order = binary.LittleEndian
+	case "MM\x00*":
+		order = binary.BigEndian
+	default:
+		return 0
+	}
+	off := int(order.Uint32(t[4:8]))
+	if off < 8 || off+2 > len(t) {
+		return 0
+	}
+	n := int(order.Uint16(t[off : off+2]))
+	off += 2
+	for range n {
+		if off+12 > len(t) {
+			break
+		}
+		if order.Uint16(t[off:off+2]) == 0x0112 {
+			return int(order.Uint16(t[off+8 : off+10]))
+		}
+		off += 12
+	}
+	return 0
+}
+
+func applyOrientation(img image.Image, o int) image.Image {
+	b := img.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if w <= 0 || h <= 0 {
+		return img
+	}
+	dw, dh := w, h
+	if o >= 5 && o <= 8 {
+		dw, dh = h, w
+	}
+	dst := image.NewNRGBA(image.Rect(0, 0, dw, dh))
+	for y := range h {
+		for x := range w {
+			var dx, dy int
+			switch o {
+			case 2:
+				dx, dy = w-1-x, y
+			case 3:
+				dx, dy = w-1-x, h-1-y
+			case 4:
+				dx, dy = x, h-1-y
+			case 5:
+				dx, dy = y, x
+			case 6:
+				dx, dy = h-1-y, x
+			case 7:
+				dx, dy = h-1-y, w-1-x
+			case 8:
+				dx, dy = y, w-1-x
+			default:
+				dx, dy = x, y
+			}
+			dst.Set(dx, dy, img.At(b.Min.X+x, b.Min.Y+y))
+		}
+	}
+	return dst
+}
 
 // Pictures reads and decodes the pictures figures show, off the UI thread,
 // and keeps each while it shows: a figure asks for its picture as it is
@@ -26,7 +287,7 @@ type Pictures struct {
 	Wake func()
 	// MaxSide, when set, decodes each picture no longer on either side
 	// than it, so small pictures hold the memory of what they show, not
-	// of the photos they show (ui.DecodeBitmapScaled).
+	// of the photos they show.
 	MaxSide int
 	// Sync reads each picture as it is asked for, so a page drawn once,
 	// as one printed, shows them all.
@@ -53,7 +314,7 @@ const (
 )
 
 type pictureEntry struct {
-	bitmap *ui.Bitmap
+	bitmap *DecodedImage
 	state  PictureState
 	drawn  time.Time
 }
@@ -65,7 +326,7 @@ const pictureLinger = time.Minute
 // Picture is the picture media names, as far as it has come; asking for
 // one not yet read starts reading it. Without a reader, as on a showcase
 // stage, every picture stays on its way.
-func (p *Pictures) Picture(media string, now time.Time) (*ui.Bitmap, PictureState) {
+func (p *Pictures) Picture(media string, now time.Time) (*DecodedImage, PictureState) {
 	if p == nil || p.Read == nil {
 		return nil, PictureLoading
 	}
@@ -147,13 +408,9 @@ func (p *Pictures) Size(media string) (w, h int, ok bool) {
 
 func (p *Pictures) decode(media string, entry *pictureEntry) {
 	data, err := p.Read(media)
-	var bitmap *ui.Bitmap
-	switch {
-	case err != nil:
-	case p.MaxSide > 0:
-		bitmap, err = ui.DecodeBitmapScaled(data, p.MaxSide)
-	default:
-		bitmap, err = ui.DecodeBitmap(data)
+	var bitmap *DecodedImage
+	if err == nil {
+		bitmap, err = decodePicture(data, p.MaxSide)
 	}
 	p.mu.Lock()
 	entry.bitmap, entry.state = bitmap, PictureReady
@@ -178,6 +435,9 @@ func (p *Pictures) sweep(now time.Time) {
 	p.swept = now
 	for media, entry := range p.entries {
 		if entry.state != PictureLoading && p.asked.Sub(entry.drawn) > pictureLinger {
+			if entry.bitmap != nil {
+				entry.bitmap.release()
+			}
 			delete(p.entries, media)
 		}
 	}
@@ -221,12 +481,12 @@ func (ed *Editor) pasteKept(clip clipboard.Clip) {
 }
 
 // pictureFormats are the transfers that bring pictures.
-var pictureFormats = []transfer.Format{transfer.FileList, transfer.PNG}
+var pictureFormats = []transfer.Format{transfer.FileList, transfer.URIList, transfer.PNG}
 
 // picturesOf reads the pictures data holds: its picture files, else its
 // picture, unless it holds text too, which reads as the text it copied (a
 // document's text often comes with a picture of itself).
-func picturesOf(data transfer.Data, formats []transfer.Format) []Incoming {
+func picturesOf(data transfer.Data, formats []transfer.Format, files ...string) []Incoming {
 	has := func(f transfer.Format) bool {
 		for _, o := range formats {
 			if o == f {
@@ -236,8 +496,10 @@ func picturesOf(data transfer.Data, formats []transfer.Format) []Incoming {
 		return false
 	}
 	var out []Incoming
-	if has(transfer.FileList) {
-		files, _ := data.Files()
+	if len(files) == 0 && (has(transfer.FileList) || has(transfer.URIList)) {
+		files, _ = data.Files()
+	}
+	if len(files) > 0 {
 		for _, path := range files {
 			if storage.AcceptsMediaFile(path) {
 				out = append(out, Incoming{Path: path, Name: filepath.Base(path)})

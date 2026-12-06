@@ -8,14 +8,14 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/present"
 	"github.com/caelyreth/incipit/internal/editor/vocab"
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/text"
 )
 
 func TestFeedbackPulsePlayback(t *testing.T) {
 	started := time.Unix(100, 0)
 	rows := []decoRow{
-		{box: ui.Rect{X: 10, Y: 0, W: 100, H: 20}},
-		{box: ui.Rect{X: 10, Y: 20, W: 50, H: 20}},
+		{box: text.Rect{X: 10, Y: 0, W: 100, H: 20}},
+		{box: text.Rect{X: 10, Y: 20, W: 50, H: 20}},
 	}
 	sd := &shownDeco{rows: rows, direction: vocab.Forward, started: started}
 	if got := revealed(sd, started, true); len(got) != 0 {
@@ -84,7 +84,7 @@ func TestDecorationsComingIntoViewStandThere(t *testing.T) {
 	el := newElement(t)
 	el.Editor.Do(vocab.Paste{Text: strings.Repeat("Plain words here.\n\n", 60) + "A #tag far down.\n"}, time.Unix(100, 0))
 	el.Editor.Do(vocab.Move{Unit: vocab.ToPageEdge, Dir: vocab.Backward}, time.Unix(101, 0))
-	tt := ui.NewTester(el.View, 900, 400)
+	tt := newTester(t, el.View, 900, 400)
 	tt.Frame()
 	tt.Advance(time.Second)
 	for range 40 {

@@ -4,7 +4,11 @@ import (
 	"testing"
 
 	"github.com/caelyreth/incipit/internal/editor/profile"
-	"github.com/egoist/mygo/ui"
+	"unsafe"
+
+	"github.com/ekesti/etch/gfx/geom"
+	"github.com/ekesti/etch/gfx/paint"
+	"github.com/ekesti/etch/ui"
 )
 
 func TestFormulaMovesAsOneBoxAtFractionalOrigins(t *testing.T) {
@@ -14,13 +18,13 @@ func TestFormulaMovesAsOneBoxAtFractionalOrigins(t *testing.T) {
 	}
 	for _, scale := range []float32{1, 2} {
 		dx := float32(0)
-		tester := ui.NewTester(func(c *ui.Context) {
-			ui.Box(c).Fill().Background(ui.RGB(0, 0, 0)).Draw(func(p *ui.Painter, _ ui.Rect) {
-				inks := formulaInks{Text: ui.RGB(220, 220, 220)}
-				drawFormula(p, box, ui.Point{X: 24 + dx, Y: 48}, inks, true)
-				p.Transform(ui.Translation(dx, 0), 0, 0, func() {
-					drawFormula(p, box, ui.Point{X: 324, Y: 48}, inks, true)
-				})
+		tester := newTester(t, func(c *ui.Ctx) {
+			ui.Box(c).Fill().Bg(ui.RGBA(0, 0, 0, 1)).Draw(func(p *paint.Painter, _ geom.RectF) {
+				inks := formulaInks{Text: ui.RGBA(220.0/255, 220.0/255, 220.0/255, 1)}
+				drawFormula(p, scale, box, paint.PtF{X: 24 + dx, Y: 48}, inks, true)
+				p.PushTranslate(dx, 0)
+				drawFormula(p, scale, box, paint.PtF{X: 324, Y: 48}, inks, true)
+				p.PopTransform()
 			})
 		}, 600, 80)
 		tester.SetScale(scale)
@@ -30,7 +34,7 @@ func TestFormulaMovesAsOneBoxAtFractionalOrigins(t *testing.T) {
 			img := tester.Image()
 			for y := 0; y < img.Bounds().Dy(); y++ {
 				for x := 0; x < int(280*scale); x++ {
-					a, b := img.RGBAAt(x, y), img.RGBAAt(x+int(300*scale), y)
+					a, b := img.NRGBAAt(x, y), img.NRGBAAt(x+int(300*scale), y)
 					for _, delta := range []int{int(a.R) - int(b.R), int(a.G) - int(b.G), int(a.B) - int(b.B)} {
 						if delta < -2 || delta > 2 {
 							t.Fatalf("At %v× scale, moving the formula %v DIP changes its ink at (%d, %d).", scale, dx, x, y)
@@ -90,35 +94,35 @@ func TestFormulaSharesBakedPathsAndUpdatesInkColor(t *testing.T) {
 	}
 	drawA := cachedFormulaDrawing(boxA)
 	drawB := cachedFormulaDrawing(boxB)
-	seenA := make(map[*ui.BakedPath]struct{})
+	seenA := make(map[*paint.PathCmd]struct{})
 	for _, op := range drawA.ops {
-		if !op.rule && op.baked != nil {
-			seenA[op.baked] = struct{}{}
+		if !op.rule && !op.baked.Empty() {
+			seenA[unsafe.SliceData(op.baked.Cmds())] = struct{}{}
 		}
 	}
 	shared := 0
 	for _, op := range drawB.ops {
-		if !op.rule && op.baked != nil {
-			if _, ok := seenA[op.baked]; ok {
+		if !op.rule && !op.baked.Empty() {
+			if _, ok := seenA[unsafe.SliceData(op.baked.Cmds())]; ok {
 				shared++
 			}
 		}
 	}
 	if shared == 0 {
-		t.Fatalf("expected distinct formulas with matching glyph sizes to share *ui.BakedPath pointers")
+		t.Fatalf("expected distinct formulas with matching glyph sizes to share baked path slices")
 	}
 
 	renderWithInk := func(ink ui.Color) (hasRed, hasGreen int) {
-		tt := ui.NewTester(func(c *ui.Context) {
-			ui.Box(c).Fill().Background(ui.RGB(0, 0, 0)).Draw(func(p *ui.Painter, _ ui.Rect) {
-				drawFormula(p, boxA, ui.Point{X: 20, Y: 40}, formulaInks{Text: ink}, false)
+		tt := newTester(t, func(c *ui.Ctx) {
+			ui.Box(c).Fill().Bg(ui.RGBA(0, 0, 0, 1)).Draw(func(p *paint.Painter, _ geom.RectF) {
+				drawFormula(p, 1, boxA, paint.PtF{X: 20, Y: 40}, formulaInks{Text: ink}, false)
 			})
 		}, 160, 80)
 		tt.Frame()
 		img := tt.Image()
 		for y := 0; y < img.Bounds().Dy(); y++ {
 			for x := 0; x < img.Bounds().Dx(); x++ {
-				px := img.RGBAAt(x, y)
+				px := img.NRGBAAt(x, y)
 				if px.R > 150 && px.G < 60 && px.B < 60 {
 					hasRed++
 				}
@@ -130,11 +134,11 @@ func TestFormulaSharesBakedPathsAndUpdatesInkColor(t *testing.T) {
 		return hasRed, hasGreen
 	}
 
-	redR, redG := renderWithInk(ui.RGB(220, 40, 40))
+	redR, redG := renderWithInk(ui.RGBA(220.0/255, 40.0/255, 40.0/255, 1))
 	if redR == 0 || redG != 0 {
 		t.Fatalf("red ink pass rendered red=%d green=%d", redR, redG)
 	}
-	greenR, greenG := renderWithInk(ui.RGB(40, 200, 80))
+	greenR, greenG := renderWithInk(ui.RGBA(40.0/255, 200.0/255, 80.0/255, 1))
 	if greenG == 0 || greenR != 0 {
 		t.Fatalf("green ink pass rendered red=%d green=%d", greenR, greenG)
 	}

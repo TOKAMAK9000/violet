@@ -12,9 +12,15 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/vocab"
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/motion"
+	"github.com/caelyreth/incipit/internal/ui/page/table"
+	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/transfer"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/geom"
+	"github.com/ekesti/etch/gfx/paint"
+	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/sys/transfer"
+	"github.com/ekesti/etch/ui"
 )
 
 // A figure is drawn as its picture, at its span of the column or its own
@@ -128,17 +134,17 @@ func (lc *layoutCache) layFigure(u *unitLayout, p *present.Presentation, comp *p
 	w, h := fit.w, fit.h
 	u.crop = fit.shown
 	x := float32(0)
-	align := ui.Start
+	align := text.Start
 	switch shape.Align {
 	case profile.AlignCenter:
-		x, align = (width-w)/2, ui.Center
+		x, align = (width-w)/2, text.Center
 	case profile.AlignEnd:
-		x, align = width-w, ui.End
+		x, align = width-w, text.End
 	}
-	u.box = ui.Rect{X: x, W: w, H: h}
+	u.box = text.Rect{X: x, W: w, H: h}
 	u.h = h
 	for i, s := range p.Surfaces {
-		sl := lc.laySurface(i, s, p, comp, th, m, ui.TextShape{Width: width, Align: align})
+		sl := lc.laySurface(i, s, p, comp, th, m, table.TextShape{Width: width, Align: align})
 		sl.y = u.h + captionGap(m)
 		u.surfaces = append(u.surfaces, sl)
 		// A caption with text shows; an empty one only while the figure
@@ -184,7 +190,7 @@ func (r *figureResize) label() string {
 func (r *figureResize) key() controlKey {
 	return controlKey{unit: r.node, part: partFigureGrip, at: int(r.side)}
 }
-func (r *figureResize) cursor() ui.Cursor { return ui.CursorResizeEW }
+func (r *figureResize) cursor() input.Cursor { return input.CursorResizeEW }
 
 func (r *figureResize) move(x, _ float32, _ time.Time) { r.span = r.spanAt(x) }
 
@@ -215,7 +221,7 @@ func (figureKind) controls(el *Element, u *unitLayout) []control {
 	// The picture offers the figure's commands, selecting it as a click on
 	// it does.
 	id := u.pres.Unit
-	out := []control{{key: controlKey{unit: id, part: partFigure}, rect: ui.Rect{X: u.x + u.box.X, Y: u.y + u.box.Y, W: u.box.W, H: u.box.H},
+	out := []control{{key: controlKey{unit: id, part: partFigure}, rect: text.Rect{X: u.x + u.box.X, Y: u.y + u.box.Y, W: u.box.W, H: u.box.H},
 		menu: func(_, _ float32, at time.Time) {
 			el.Editor.Glance(vocab.Input{Intent: vocab.Place{Node: id}, At: at})
 		}}}
@@ -230,7 +236,7 @@ func (figureKind) controls(el *Element, u *unitLayout) []control {
 		out = append(out, control{
 			key:    controlKey{unit: u.pres.Unit, part: partFigureGrip, at: int(side)},
 			rect:   grown(r, 4, 4),
-			cursor: ui.CursorResizeEW,
+			cursor: input.CursorResizeEW,
 			press: func(x, _ float32, _ int, _ bool, _ time.Time) drag {
 				d := &figureResize{el: el, node: u.pres.Unit, side: side, x0: x, w0: u.box.W,
 					both: u.figure.Align == profile.AlignCenter, width: max(el.Editor.metrics.Width-u.x, 1)}
@@ -255,17 +261,17 @@ func grips(u *unitLayout) []float32 {
 }
 
 // gripRect is a grip's rectangle in page coordinates.
-func gripRect(u *unitLayout, side float32) (ui.Rect, bool) {
+func gripRect(u *unitLayout, side float32) (text.Rect, bool) {
 	box := u.box
 	h := min(36, box.H*0.4)
 	if h < 12 || box.W < 3*gripInset {
-		return ui.Rect{}, false
+		return text.Rect{}, false
 	}
 	x := u.x + box.X + gripInset
 	if side > 0 {
 		x = u.x + box.X + box.W - gripInset - gripWidth
 	}
-	return ui.Rect{X: x, Y: u.y + box.Y + (box.H-h)/2, W: gripWidth, H: h}, true
+	return text.Rect{X: x, Y: u.y + box.Y + (box.H-h)/2, W: gripWidth, H: h}, true
 }
 
 // gripsShown reports whether a figure shows its grips: selected alone
@@ -279,7 +285,7 @@ func (el *Element) gripsShown(u *unitLayout) bool {
 }
 
 // reach is a figure's picture and its grips either side.
-func (figureKind) reach(_ *Element, u *unitLayout) ui.Rect {
+func (figureKind) reach(_ *Element, u *unitLayout) text.Rect {
 	box := u.box
 	box.X += u.x
 	box.Y += u.y
@@ -321,7 +327,7 @@ func (figureKind) step(el *Element, u *unitLayout, _ *objectIn) {
 
 // paintFigure draws a figure's picture, its place while the picture is on
 // its way, and its grips; the caption is drawn as text with the rest.
-func (el *Element) paintFigure(p *ui.Painter, u *unitLayout, ux, uy float32, now time.Time, animate bool) {
+func (el *Element) paintFigure(p *paint.Painter, u *unitLayout, ux, uy float32, now time.Time, animate bool) {
 	t := el.Theme
 	m := el.Editor.metrics
 	box := u.box
@@ -335,29 +341,37 @@ func (el *Element) paintFigure(p *ui.Painter, u *unitLayout, ux, uy float32, now
 	hinted := el.springs.value(figureSpring(id, "hint"))
 
 	if alpha < 1 {
-		p.Fill(box, t.Surface.Inset.Alpha(1-alpha), radius)
+		fillRect(p, box, t.Surface.Inset.WithAlpha(1-alpha), radius)
 	}
 	if state == PictureMissing {
 		size := min(box.W, box.H, m.Body*1.4)
-		icon := ui.Rect{X: box.X + (box.W-size)/2, Y: box.Y + (box.H-size)/2, W: size, H: size}
-		p.Icon(components.IconImageOff.SVG(), icon, t.Text.Muted)
+		icon := text.Rect{X: box.X + (box.W-size)/2, Y: box.Y + (box.H-size)/2, W: size, H: size}
+		paintIcon(p, components.IconImageOff.SVG(), icon, t.Text.Muted)
 	} else if bitmap != nil && alpha > 0 {
-		var src ui.Rect
+		uv := geom.RectF{W: 1, H: 1}
 		if u.crop < 1 {
 			// A long picture shows its top, its region kept in proportion.
-			bw, bh := bitmap.Size()
-			src = ui.Rect{W: float32(bw), H: float32(bh) * u.crop}
+			uv.H = float64(u.crop)
 		}
-		p.Clip(box, radius, func() {
-			p.ImageRegion(bitmap, src, box, ui.ImageOptions{Tint: ui.Color{R: 255, G: 255, B: 255, A: 255}.Alpha(alpha)})
-		})
-		p.Stroke(box, t.Prose.Subtle.Alpha(alpha), radius, 1)
+		if h, ok := bitmap.handleFor(el.images); ok {
+			clipRect(p, box, radius, func() {
+				p.Image(rectF(box), paint.Radii(radius), h, uv, paint.White.WithAlpha(alpha))
+			})
+		}
+		strokeRect(p, box, mulAlpha(t.Prose.Subtle, alpha), radius, 1)
 		if u.crop < 1 {
 			// It fades into the page below, saying there is more.
 			fade := box.H * figureFadeRoom
-			band := ui.Rect{X: box.X - 1, Y: box.Y + box.H - fade, W: box.W + 2, H: fade + 1}
-			page := t.Surface.Page
-			p.FillGradient(band, ui.LinearGradient{From: page.Alpha(0), To: page.Alpha(alpha), Angle: 180}, 0)
+			band := text.Rect{X: box.X - 1, Y: box.Y + box.H - fade, W: box.W + 2, H: fade + 1}
+			pageCol := t.Surface.Page.Paint()
+			var pb paint.PathBuilder
+			pb.Rect(band.X, band.Y, band.W, band.H)
+			brush := paint.LinearGradientBrush(
+				paint.PtF{X: band.X, Y: band.Y},
+				paint.PtF{X: band.X, Y: band.Y + band.H},
+				[]paint.GradientStop{{Offset: 0, Color: pageCol.WithAlpha(0)}, {Offset: 1, Color: pageCol.WithAlpha(alpha)}},
+			)
+			p.FillPathBrush(pb.Commands(), paint.FillNonZero, brush)
 		}
 	}
 	if a := gripsShown; a > 0.001 {
@@ -370,9 +384,9 @@ func (el *Element) paintFigure(p *ui.Painter, u *unitLayout, ux, uy float32, now
 			r.Y += uy - u.y
 			// It lights under the pointer as every control does.
 			hover := el.lit(controlKey{unit: id, part: partFigureGrip, at: int(side)})
-			p.Shadow(r, gripWidth/2, 0, 1, 4, 0, ui.Color{A: 255}.Alpha(0.3*a))
-			p.Fill(r, components.Blend(t.Surface.Elevated, t.Accent.Foreground, hover).Alpha(a), gripWidth/2)
-			p.Stroke(r, components.Blend(t.Border.Default, t.Accent.Foreground, hover).Alpha(a), gripWidth/2, 1)
+			p.Shadow(rectF(r), paint.ShadowStyle{Blur: 4, OffsetY: 1, Radii: paint.Radii(gripWidth / 2), Color: ui.RGBA(0, 0, 0, 0.3*a).Paint()})
+			fillRect(p, r, components.Blend(t.Surface.Elevated, t.Accent.Foreground, hover).WithAlpha(a), gripWidth/2)
+			strokeRect(p, r, components.Blend(t.Border.Default, t.Accent.Foreground, hover).WithAlpha(a), gripWidth/2, 1)
 		}
 	}
 	if r, ok := el.drag.(*figureResize); ok && r.node == u.pres.Unit {
@@ -380,8 +394,8 @@ func (el *Element) paintFigure(p *ui.Painter, u *unitLayout, ux, uy float32, now
 	}
 	if a := hinted * el.captionRoom(u); a > 0.001 {
 		s := u.surfaces[0]
-		lay, x := hintOf(u, el.Editor.theme, m)
-		paintText(p, lay, ux+s.x+x, uy+s.y+hintTop(s, lay), t.Text.Muted.Alpha(0.65*a), el.textMoving)
+		lay, x := el.hintOf(u, el.Editor.theme, m)
+		paintText(p, el.scaleFactor(), lay, ux+s.x+x, uy+s.y+hintTop(s, lay), t.Text.Muted.WithAlpha(0.65*a), el.textMoving)
 	}
 }
 
@@ -408,10 +422,9 @@ func (el *Element) captionRoom(u *unitLayout) float32 {
 // field's stands at its placeholder's. It has no color of its own but the
 // ink it is painted in: a span's color faded to nothing reads as none, and
 // would paint in the ink at full strength.
-func hintOf(u *unitLayout, th present.Theme, m Metrics) (*ui.TextLayout, float32) {
-	span := span(locales.CaptionHint(), th.Resolve([]vocab.Group{u.pres.Group}), m)
-	span.Color = ui.Color{}
-	lay := ui.ShapeRichTextWith([]ui.Span{span}, ui.Font{Family: span.Font, Size: span.Size, Weight: span.Weight, Italic: span.Italic}, ui.TextShape{})
+func (el *Element) hintOf(u *unitLayout, th present.Theme, m Metrics) (*textLayout, float32) {
+	sp := span(locales.CaptionHint(), th.Resolve([]vocab.Group{u.pres.Group}), m)
+	lay := shapeRichText(el.textSys(), []textSpan{sp}, text.Style{Family: sp.Family, Size: sp.Size, Weight: sp.Weight, Italic: sp.Italic}, table.TextShape{})
 	w, _ := lay.Size()
 	x := u.surfaces[0].caretRect(0).X
 	switch u.figure.Align {
@@ -425,7 +438,7 @@ func hintOf(u *unitLayout, th present.Theme, m Metrics) (*ui.TextLayout, float32
 
 // hintTop is where a hint's layout stands in an empty surface: its
 // baseline on the line's, where the caret and the text typed stand.
-func hintTop(s *surfaceLayout, lay *ui.TextLayout) float32 {
+func hintTop(s *surfaceLayout, lay *textLayout) float32 {
 	line, ok := lineAt(s, s.caretRect(0))
 	hint := lay.Lines()
 	if !ok || len(hint) == 0 {
@@ -437,16 +450,16 @@ func hintTop(s *surfaceLayout, lay *ui.TextLayout) float32 {
 // captionOpening is where a figure's closed caption opens, in page
 // coordinates: the band under the picture, at the caption's caret, and the
 // caption's alignment.
-func (el *Element) captionOpening(u *unitLayout) (ui.Rect, ui.Align) {
+func (el *Element) captionOpening(u *unitLayout) (text.Rect, text.Align) {
 	s := u.surfaces[0]
-	align := ui.Start
+	align := text.Start
 	switch u.figure.Align {
 	case profile.AlignCenter:
-		align = ui.Center
+		align = text.Center
 	case profile.AlignEnd:
-		align = ui.End
+		align = text.End
 	}
-	return ui.Rect{X: u.x + s.x + s.caretRect(0).X, Y: u.y + u.box.Y + u.box.H, H: el.Editor.metrics.Gap}, align
+	return text.Rect{X: u.x + s.x + s.caretRect(0).X, Y: u.y + u.box.Y + u.box.H, H: el.Editor.metrics.Gap}, align
 }
 
 // hinted reports whether a figure's caption shows its hint: it is empty
@@ -458,8 +471,8 @@ func (el *Element) hinted(u *unitLayout) bool {
 
 // paintResizeLabel names the span a resize previews, on a chip at the top
 // of the picture.
-func (el *Element) paintResizeLabel(p *ui.Painter, box ui.Rect, label string) {
-	el.paintChip(p, label, func(chip ui.Rect) (ui.Rect, bool) {
+func (el *Element) paintResizeLabel(p *paint.Painter, box text.Rect, label string) {
+	el.paintChip(p, label, func(chip text.Rect) (text.Rect, bool) {
 		chip.X, chip.Y = box.X+(box.W-chip.W)/2, box.Y+chip.H*0.75
 		return chip, chip.W <= box.W && chip.H*2 <= box.H
 	})
@@ -467,17 +480,20 @@ func (el *Element) paintResizeLabel(p *ui.Painter, box ui.Rect, label string) {
 
 // paintChip names what a drag sets on a chip, which place puts where it
 // goes, or nowhere.
-func (el *Element) paintChip(p *ui.Painter, label string, place func(chip ui.Rect) (ui.Rect, bool)) {
+func (el *Element) paintChip(p *paint.Painter, label string, place func(chip text.Rect) (text.Rect, bool)) {
 	size := el.Editor.metrics.Body * 0.8
-	span := ui.Span{Text: label, Size: size, Color: el.Theme.Text.Default}
-	w, h := p.MeasureText(0, span)
+	laid := el.textSys().Layout(text.Params{
+		Text:  label,
+		Style: text.Style{Family: theme.UIFontFamily, Size: size, Weight: 400},
+	})
+	w, h := laid.Width, laid.Height
 	padX, padY := size*0.75, size*0.3
-	chip, ok := place(ui.Rect{W: w + 2*padX, H: h + 2*padY})
+	chip, ok := place(text.Rect{W: w + 2*padX, H: h + 2*padY})
 	if !ok {
 		return
 	}
-	p.Fill(chip, el.Theme.Surface.Elevated.Alpha(0.94), chip.H/2)
-	p.RichText(chip.X+padX, chip.Y+padY, 0, span)
+	fillRect(p, chip, el.Theme.Surface.Elevated.WithAlpha(0.94), chip.H/2)
+	p.Text(paint.PtF{X: chip.X + padX, Y: chip.Y + padY}, laid, el.Theme.Text.Default.Paint())
 }
 
 // While pictures are dragged over the page, a line between its blocks
@@ -499,27 +515,33 @@ type dropLine struct {
 }
 
 // takeDrops makes the page take pictures dragged onto it.
-func (el *Element) takeDrops(box ui.Element) {
+func (el *Element) takeDrops(box ui.Handle) {
 	if el.Editor.Keep == nil {
 		return
 	}
-	options := transfer.DropOptions{Formats: pictureFormats}
-	_, over := ui.DataDragOver(box, options)
-	el.drop.showing = false
-	if over {
-		if x, y, inside := box.PointerPosition(); inside {
-			px, py := el.toPage(x, y)
+	box.DropTarget(ui.DropTarget{
+		AcceptFormats: pictureFormats,
+		OnDragOver: func(de *ui.DragEvent) transfer.Operation {
+			px, py := el.toPage(de.LocalX, de.LocalY)
 			if at, line, ok := el.dropPlace(px, py); ok {
 				el.dropAt, el.drop.target, el.drop.showing = &at, line, true
+				return transfer.Copy
 			}
-		}
-	}
-	if drop, ok := ui.DropData(box, options); ok {
-		el.drop.showing = false
-		if pictures := picturesOf(drop.Data, drop.Data.Formats()); len(pictures) > 0 {
-			el.Editor.PlacePictures(pictures, el.dropAt)
-		}
-	}
+			el.drop.showing = false
+			return transfer.None
+		},
+		OnDragLeave: func() {
+			el.drop.showing = false
+		},
+		OnDrop: func(de *ui.DragEvent) bool {
+			el.drop.showing = false
+			if pictures := picturesOf(de.Data, de.Formats, de.Files...); len(pictures) > 0 {
+				el.Editor.PlacePictures(pictures, el.dropAt)
+				return true
+			}
+			return false
+		},
+	})
 }
 
 // dropPlace is where pictures dropped at a page point go, and the page y
@@ -557,7 +579,7 @@ func (el *Element) dropPlace(x, y float32) (doc.Caret, float32, bool) {
 }
 
 // paintDrop draws the drop line, and reports whether it still moves.
-func (el *Element) paintDrop(p *ui.Painter, ox, oy float32, m Metrics, now time.Time, animate bool) bool {
+func (el *Element) paintDrop(p *paint.Painter, ox, oy float32, m Metrics, now time.Time, animate bool) bool {
 	d := &el.drop
 	if !d.known || !animate || d.shown.Gone() && d.showing {
 		d.y = motion.NewSpring(d.target, now)
@@ -569,7 +591,7 @@ func (el *Element) paintDrop(p *ui.Painter, ox, oy float32, m Metrics, now time.
 	a := d.shown.Step(d.showing, now, animate)
 	if a > 0.001 {
 		y := oy + d.y.Value() - dropWeight/2
-		p.Fill(ui.Rect{X: ox, Y: y, W: m.Width, H: dropWeight}, el.Theme.Accent.Foreground.Alpha(a), dropWeight/2)
+		fillRect(p, text.Rect{X: ox, Y: y, W: m.Width, H: dropWeight}, el.Theme.Accent.Foreground.WithAlpha(a), dropWeight/2)
 	}
 	return animate && (d.y.Moving() || d.shown.Moving())
 }

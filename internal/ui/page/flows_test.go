@@ -6,7 +6,6 @@ import (
 
 	"github.com/caelyreth/incipit/internal/editor/doc"
 	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/egoist/mygo/ui"
 )
 
 // A flow told one thing more, one thing less and its order changed brings
@@ -56,7 +55,7 @@ func TestAFlowEntersLeavesAndGlides(t *testing.T) {
 func TestATableMadeCrossesWithItsLine(t *testing.T) {
 	el := newElement(t)
 	typeText(el, "| a | b |")
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	tt.Advance(time.Second)
 	line := el.Editor.layout.units[0].h
 	el.Editor.Do(vocab.Break{}, time.Now())

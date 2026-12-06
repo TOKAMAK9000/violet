@@ -12,7 +12,8 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/doc"
 	"github.com/caelyreth/incipit/internal/editor/profile"
 	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // figurePage is "above", a figure of a 400×300 picture, and "below", in
@@ -233,7 +234,7 @@ func TestMenusOfferWhatIsSelected(t *testing.T) {
 // take the caret out are gone as it arrives where they pointed.
 func TestAnEmptyCaptionsHintsStandWhereTheyAct(t *testing.T) {
 	el, _ := figurePage(t)
-	tt := ui.NewTester(el.View, 700, 520)
+	tt := newTester(t, el.View, 700, 520)
 	el.Focus()
 	el.Editor.Do(vocab.Move{Unit: vocab.ToSlotEdge, Dir: vocab.Backward}, time.Unix(300, 0))
 	tt.Frame()
@@ -248,18 +249,18 @@ func TestAnEmptyCaptionsHintsStandWhereTheyAct(t *testing.T) {
 	if into == nil {
 		t.Fatal("no guide marks where the caption opens")
 	}
-	if bottom := u.y + u.box.Y + u.box.H; into.to.Y != bottom || into.to.X != u.x+u.box.X+u.box.W/2 || into.align != ui.Center {
+	if bottom := u.y + u.box.Y + u.box.H; into.to.Y != bottom || into.to.X != u.x+u.box.X+u.box.W/2 || into.align != text.Center {
 		t.Fatalf("guide at %v (%v), want under the picture's middle at %v", into.to, into.align, bottom)
 	}
 
-	tt.Key(ui.Shift, ui.KeyTab)
+	tt.Key(input.ModShift, input.KeyTab)
 	tt.Advance(time.Second)
 	u = el.Editor.layout.units[1]
 	s := u.surfaces[0]
 	if !el.hinted(u) {
 		t.Fatal("the caret is not in the empty caption")
 	}
-	lay, _ := hintOf(u, el.Editor.theme, el.Editor.metrics)
+	lay, _ := el.hintOf(u, el.Editor.theme, el.Editor.metrics)
 	line, _ := lineAt(s, s.caretRect(0))
 	if got := hintTop(s, lay) + lay.Lines()[0].Baseline; got != line.Baseline {
 		t.Fatalf("hint's baseline %v, line's %v", got, line.Baseline)
@@ -274,7 +275,7 @@ func TestAnEmptyCaptionsHintsStandWhereTheyAct(t *testing.T) {
 		t.Fatal("no guide out of the caption")
 	}
 
-	tt.Key(0, ui.KeyTab)
+	tt.Key(0, input.KeyTab)
 	tt.Frame()
 	if a := el.springs.value(guideKey(out, "shown", shareValue)); a != 0 {
 		t.Fatalf("the guide out still shows at %v where the caret arrived", a)

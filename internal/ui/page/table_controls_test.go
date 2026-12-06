@@ -8,7 +8,8 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/profile"
 	"github.com/caelyreth/incipit/internal/editor/vocab"
 	"github.com/caelyreth/incipit/internal/ui/page/table"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // chromePage is a table page shown in a tester, as the window shows it.
@@ -16,13 +17,13 @@ type chromePage struct {
 	t     *testing.T
 	el    *Element
 	table func() *unitLayout
-	tt    *ui.Tester
+	tt    *pageTester
 }
 
 func newChromePage(t *testing.T, rows, columns int, cells ...string) *chromePage {
 	t.Helper()
 	el, table := tablePage(t, rows, columns, cells...)
-	tt := ui.NewTester(el.View, 900, 600)
+	tt := newTester(t, el.View, 900, 600)
 	tt.Frame()
 	tt.Advance(time.Second)
 	return &chromePage{t: t, el: el, table: table, tt: tt}
@@ -62,7 +63,7 @@ func (c *chromePage) drag(x0, y0, x1, y1 float32) {
 }
 
 // center is a rectangle's middle.
-func center(r ui.Rect) (float32, float32) { return r.X + r.W/2, r.Y + r.H/2 }
+func center(r text.Rect) (float32, float32) { return r.X + r.W/2, r.Y + r.H/2 }
 
 // cellPoint is the middle of a cell, in the page.
 func (c *chromePage) cellPoint(cc doc.CellCoord) (float32, float32) {
@@ -190,7 +191,7 @@ func TestTheCornerResizesTheTable(t *testing.T) {
 	c.press(x, y)
 	c.move(x+w, y+h)
 	wx, wy := c.at(x+w, y+h)
-	c.tt.Key(0, ui.KeyEscape)
+	c.tt.Key(0, input.KeyEscape)
 	c.tt.Release(wx, wy)
 	c.tt.Advance(time.Second)
 	if r, cols := c.grid().Size(); r != 2 || cols != 2 {
@@ -211,7 +212,7 @@ func TestAColumnsBorderSetsItsWidth(t *testing.T) {
 	r := u.table.CellRect(doc.CellCoord{Column: 0})
 	x, y := u.x+r.X+r.W, u.y+r.Y+r.H/2
 	c.move(x, y)
-	if cursor, ok := c.el.cursorAt(x, y); !ok || cursor != ui.CursorResizeEW {
+	if cursor, ok := c.el.cursorAt(x, y); !ok || cursor != input.CursorResizeEW {
 		t.Fatal("a column's border does not show it resizes")
 	}
 	c.drag(x, y, x-60, y)

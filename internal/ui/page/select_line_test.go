@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/egoist/mygo/ui"
 )
 
 // Select Line takes the caret's whole line as laid out, and pressed again
@@ -27,7 +26,7 @@ func TestSelectLineTakesTheLineThenTheNext(t *testing.T) {
 	selectLine := func() (int, int) {
 		t.Helper()
 		clock++
-		if !el.run(vocab.SelectLine{}, ui.Services{}, time.Unix(clock, 0)) {
+		if !el.run(vocab.SelectLine{}, time.Unix(clock, 0)) {
 			t.Fatal("Select Line did not run")
 		}
 		el.relayout()

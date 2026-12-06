@@ -8,7 +8,8 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/doc"
 	"github.com/caelyreth/incipit/internal/editor/profile"
 	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // tablePage is a page with a paragraph over a table of rows by columns,
@@ -183,8 +184,7 @@ func TestAWideTableScrollsAcross(t *testing.T) {
 	}
 	u = table()
 	cellX := u.surfaces[0].x
-	el.pointer = ui.Point{X: el.column + u.box.X + 20, Y: el.Top + u.y + 10}
-	el.handle(ui.InputEvent{Kind: ui.InputScroll, DX: 150, Precise: true, Time: time.Unix(9100, 0)}, ui.Services{})
+	sendScroll(el, el.column+u.box.X+20, el.Top+u.y+10, 150, 0, true, time.Unix(9100, 0))
 	if s := table().table.Scroll(); s != 150 {
 		t.Fatalf("a sideways scroll moved the table to %v", s)
 	}
@@ -207,7 +207,7 @@ func TestACellRangeFillsItsCells(t *testing.T) {
 		t.Fatalf("selection %+v, want a cell range", s)
 	}
 	u = table()
-	var boxes []ui.Rect
+	var boxes []text.Rect
 	for _, pt := range el.Editor.deco.Paints {
 		if pt.Group != vocab.GroupSelection {
 			continue
@@ -239,7 +239,7 @@ func TestWideTableKeyboardCellSelectionRevealsHeadColumn(t *testing.T) {
 		cells = append(cells, "Superlongwordthatneverbreaks")
 	}
 	el, tbl := tablePage(t, 1, 10, cells...)
-	tt := ui.NewTester(el.View, 900, 420)
+	tt := newTester(t, el.View, 900, 420)
 	el.Focus()
 	tt.Frame()
 	tt.Advance(time.Second)
@@ -250,7 +250,7 @@ func TestWideTableKeyboardCellSelectionRevealsHeadColumn(t *testing.T) {
 		t.Fatalf("initial table scroll = %v, want > 0", initial)
 	}
 	for range 36 {
-		el.handle(ui.InputEvent{Kind: ui.InputKeyDown, Key: ui.KeyLeft, Mods: ui.Shift, Time: tt.Now()}, ui.Services{})
+		sendKey(el, input.ModShift, input.KeyLeft, tt.Now())
 		tt.Frame()
 		tt.Advance(30 * time.Millisecond)
 	}
@@ -276,7 +276,7 @@ func TestWideTableDragSelectionPastEdgeScrollsAcross(t *testing.T) {
 		cells = append(cells, "Superlongwordthatneverbreaks")
 	}
 	el, tbl := tablePage(t, 1, 10, cells...)
-	tt := ui.NewTester(el.View, 900, 420)
+	tt := newTester(t, el.View, 900, 420)
 	el.Focus()
 	tt.Frame()
 	tt.Advance(time.Second)
@@ -291,13 +291,13 @@ func TestWideTableDragSelectionPastEdgeScrollsAcross(t *testing.T) {
 	xRight := el.column + u.x + u.box.X + u.box.W - 30
 	xPastLeft := el.column + u.x + u.box.X - 60
 
-	el.handle(ui.InputEvent{Kind: ui.InputPointerDown, Button: 0, X: xRight, Y: yCell, Clicks: 1, Time: tt.Now()}, ui.Services{})
-	el.handle(ui.InputEvent{Kind: ui.InputPointerMove, X: xPastLeft, Y: yCell, Time: tt.Now()}, ui.Services{})
+	sendPointer(el, input.PointerDown, 0, xRight, yCell, 1, 0, tt.Now())
+	sendPointer(el, input.PointerMove, 0, xPastLeft, yCell, 0, 0, tt.Now())
 	tt.Frame()
 	for range 80 {
 		tt.Advance(25 * time.Millisecond)
 	}
-	el.handle(ui.InputEvent{Kind: ui.InputPointerUp, Button: 0, X: xPastLeft, Y: yCell, Time: tt.Now()}, ui.Services{})
+	sendPointer(el, input.PointerUp, 0, xPastLeft, yCell, 0, 0, tt.Now())
 	tt.Frame()
 	tt.Advance(time.Second)
 	tt.Frame()

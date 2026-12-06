@@ -6,7 +6,7 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/motion"
 	"github.com/caelyreth/incipit/internal/ui/page/table"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // A code block keeps its lines whole: a line wider than its panel runs
@@ -85,13 +85,13 @@ func (el *Element) panCode(u *unitLayout, dx float32) bool {
 // wheelCode scrolls a code block wider than its panel across by dx, by
 // hand, with the pointer over it: a notch of a mouse wheel glides it, a
 // touchpad's precise gesture moves it as it comes.
-func (el *Element) wheelCode(u *unitLayout, x, y float32, ev ui.InputEvent, dx float32) bool {
+func (el *Element) wheelCode(u *unitLayout, x, y float32, ev input.SurfaceEvent, dx float32) bool {
 	if u.across <= 0 || y < u.y || y >= u.bottom() || x < u.x+u.view.X || x >= u.x+u.view.X+u.view.W {
 		return false
 	}
 	sc := el.codeScroll(u, true)
 	sc.Glide.Cancel()
-	sc.X = components.OverscrollPanel.Scroll(&sc.Wheel, &sc.Over, sc.X, dx, 0, u.across, u.view.W, el.UIFontSize, ev)
+	sc.X = components.OverscrollPanel.ScrollAt(&sc.Wheel, &sc.Over, sc.X, dx, 0, u.across, u.view.W, el.UIFontSize, ev, el.eventTime())
 	placeAcross(u, sc.X-sc.Over.Offset())
 	el.acrossDirty = true
 	return true

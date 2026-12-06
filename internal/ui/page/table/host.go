@@ -13,7 +13,9 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/motion"
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/paint"
+	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // Metrics are the page's prose and margin measures needed to lay out a table.
@@ -24,10 +26,17 @@ type Metrics struct {
 // Line is a single prose line height.
 func (m Metrics) Line() float32 { return m.Body * m.Spacing }
 
+// TextShape configures wrapping and alignment when laying out a table cell.
+type TextShape struct {
+	Width        float32
+	NoBreakWords bool
+	Align        text.Align
+}
+
 // CellLayout is the measured layout of one table cell surface.
 type CellLayout struct {
-	W, H   float32
-	Layout *ui.TextLayout
+	W, H  float32
+	Lines []text.Line
 }
 
 // Surface is the page's view of one laid-out cell surface.
@@ -37,15 +46,15 @@ type Surface struct {
 	X, Y      float32
 	W, H      float32
 	Shown     bool
-	Paint     func(p *ui.Painter, sx, sy float32)
+	Paint     func(p *paint.Painter, sx, sy float32)
 	SetPos    func(x, y float32)
-	CaretRect func(u int) ui.Rect
+	CaretRect func(u int) text.Rect
 }
 
 // Unit is the page's view of a laid-out table unit.
 type Unit struct {
 	Pres     *present.Presentation
-	Box      ui.Rect
+	Box      text.Rect
 	X, Y, H  float32
 	Fade     float32
 	Frame    float32
@@ -69,8 +78,8 @@ type ControlKey struct {
 // Control is a pointer target offered by a table.
 type Control struct {
 	Key    ControlKey
-	Rect   ui.Rect
-	Cursor ui.Cursor
+	Rect   text.Rect
+	Cursor input.Cursor
 	Press  func(x, y float32, clicks int, extend bool, at time.Time) Drag
 	Menu   func(x, y float32, at time.Time)
 }
@@ -80,7 +89,7 @@ type Drag interface {
 	Key() ControlKey
 	Move(x, y float32, at time.Time)
 	Finish(canceled bool, at time.Time)
-	Cursor() ui.Cursor
+	Cursor() input.Cursor
 	Ask() (doc.ID, In, bool)
 }
 
@@ -133,7 +142,7 @@ type Flow interface {
 
 // Layouter lays out individual cell surfaces for a table.
 type Layouter interface {
-	LayCell(index int, s present.Surface, p *present.Presentation, comp *policy.Composition, th present.Theme, m Metrics, shape ui.TextShape, keep, shown bool) (Surface, CellLayout)
+	LayCell(index int, s present.Surface, p *present.Presentation, comp *policy.Composition, th present.Theme, m Metrics, shape TextShape, keep, shown bool) (Surface, CellLayout)
 	ObjectRadius(m Metrics) float32
 }
 
@@ -189,9 +198,9 @@ type Host interface {
 	Column() float32
 	Near() doc.ID
 	HotKey() ControlKey
-	Pointer() ui.Point
+	Pointer() paint.PtF
 	PointerIn() bool
-	Viewport() ui.Rect
+	Viewport() text.Rect
 	ToPage(x, y float32) (float32, float32)
 	Now() time.Time
 	Animate() bool
@@ -214,8 +223,9 @@ type Host interface {
 	ChromeScale() float32
 	ControlMetrics() ControlMetrics
 	ObjectRadius(m Metrics) float32
-	PaintChip(p *ui.Painter, text string, place func(ui.Rect) (ui.Rect, bool))
-	CursorAt(x, y float32) (ui.Cursor, bool)
+	TextSystem() *text.System
+	PaintChip(p *paint.Painter, text string, place func(text.Rect) (text.Rect, bool))
+	CursorAt(x, y float32) (input.Cursor, bool)
 	PlaceForMenu(x, y float32, at time.Time)
 }
 
@@ -230,12 +240,12 @@ var (
 
 func settleFrequency(d time.Duration) float32 { return float32(2 * math.Pi / d.Seconds()) }
 
-func contains(r ui.Rect, x, y float32) bool {
+func contains(r text.Rect, x, y float32) bool {
 	return x >= r.X && x <= r.X+r.W && y >= r.Y && y <= r.Y+r.H
 }
 
-func grown(r ui.Rect, dx, dy float32) ui.Rect {
-	return ui.Rect{X: r.X - dx, Y: r.Y - dy, W: r.W + 2*dx, H: r.H + 2*dy}
+func grown(r text.Rect, dx, dy float32) text.Rect {
+	return text.Rect{X: r.X - dx, Y: r.Y - dy, W: r.W + 2*dx, H: r.H + 2*dy}
 }
 
 func abs32(v float32) float32 {
