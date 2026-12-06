@@ -1,8 +1,8 @@
-// Package pdf writes what a view painted (ui.Drawing) as a PDF: its fills,
-// paths and pictures as vectors and images, its text as glyphs that keep
-// what they spell, so a reader selects, searches and copies it. It is its
-// own writer, not the window's renderer: the renderer rasterizes glyphs
-// and paths into an atlas, and a printed page needs them as curves.
+// Package pdf writes what a view painted (paint.Recorder) as a PDF: its
+// fills, paths and pictures as vectors and images, its text as glyphs that
+// keep what they spell, so a reader selects, searches and copies it. It is its
+// own writer, not the window's renderer: the renderer rasterizes glyphs and
+// paths into an atlas, and a printed page needs them as curves.
 //
 // The drawing is one long column; Write cuts it into pages between lines,
 // never through a line of text or a picture that fits on a page.
@@ -26,8 +26,52 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/geom"
+	"github.com/ekesti/etch/gfx/gpu"
+	"github.com/ekesti/etch/gfx/paint"
+	"github.com/ekesti/etch/gfx/text"
 )
+
+// ImageData holds CPU-side premultiplied RGBA8 pixels for embedding into a PDF.
+type ImageData struct {
+	ID     uint64
+	W, H   int
+	Stride int
+	Pix    []byte
+}
+
+// Drawing is a vector recording paired with its canvas extent and optional
+// image resolver.
+type Drawing struct {
+	Width, Height float32
+	Recorder      *paint.Recorder
+	Cache         *gpu.ImageCache
+	LookupImage   func(gpu.ImageHandle) (*ImageData, bool)
+}
+
+func (dr *Drawing) resolveImage(h gpu.ImageHandle) (*ImageData, bool) {
+	if dr == nil || h.ID == 0 {
+		return nil, false
+	}
+	if dr.LookupImage != nil {
+		if img, ok := dr.LookupImage(h); ok && img != nil && img.W > 0 && img.H > 0 {
+			return img, true
+		}
+	}
+	if dr.Cache != nil {
+		if entry, ok := dr.Cache.Get(h.ID, 0); ok && entry.Width > 0 && entry.Height > 0 && len(entry.Pix) > 0 {
+			id := uint64(h.ID)<<32 | entry.Generation
+			return &ImageData{
+				ID:     id,
+				W:      entry.Width,
+				H:      entry.Height,
+				Stride: entry.Stride,
+				Pix:    entry.Pix,
+			}, true
+		}
+	}
+	return nil, false
+}
 
 // Page is the paper and its margins, in points.
 type Page struct {
@@ -65,17 +109,16 @@ type Options struct {
 
 // Write writes d as a PDF of pages o.Page, its width fitted between the
 // margins, and says how many pages it took.
-func Write(w io.Writer, d *ui.Drawing, o Options) (pages int, err error) {
+func Write(w io.Writer, d *Drawing, o Options) (pages int, err error) {
 	if o.Page.Width <= 0 {
 		o.Page = A4
 	}
-	if d == nil || d.Width <= 0 {
+	if d == nil || d.Recorder == nil || d.Width <= 0 {
 		return 0, fmt.Errorf("pdf: nothing drawn")
 	}
 	scale := (o.Page.Width - 2*o.Page.Margin) / d.Width
 	tall := (o.Page.Height - 2*o.Page.Margin) / scale
 	doc := newDocument(o.Title)
-	doc.drawing = d
 	for _, cut := range pagesOf(d, tall) {
 		doc.page(d, cut, scale, o.Page)
 	}
@@ -88,26 +131,28 @@ type span struct{ top, bottom float32 }
 // pagesOf cuts the drawing into stretches at most tall DIPs high, each
 // ending between lines: the lowest place in its last half that no line
 // of text, picture or small mark stands across, else where it is full.
-func pagesOf(d *ui.Drawing, tall float32) []span {
+func pagesOf(d *Drawing, tall float32) []span {
 	var keep []span
 	end := float32(0)
-	for _, it := range d.Items {
-		b, ok := bounds(it)
-		if !ok {
-			continue
-		}
-		end = max(end, b.Y+b.H)
-		switch it.Kind {
-		case ui.DrawGlyphs, ui.DrawImage, ui.DrawPath:
-		case ui.DrawFill:
-			if b.H > 24 {
-				continue // a panel or a bar, which may run on
+	if d != nil && d.Recorder != nil {
+		for _, op := range d.Recorder.Ops() {
+			b, ok := bounds(d.Recorder, op)
+			if !ok {
+				continue
 			}
-		default:
-			continue
-		}
-		if b.H < tall {
-			keep = append(keep, span{b.Y, b.Y + b.H})
+			end = max(end, b.Y+b.H)
+			switch op.Kind {
+			case paint.OpText, paint.OpImage, paint.OpFillPath, paint.OpStrokePath:
+			case paint.OpFillRect, paint.OpOverlayFill:
+				if b.H > 24 {
+					continue // a panel or a bar, which may run on
+				}
+			default:
+				continue
+			}
+			if b.H < tall {
+				keep = append(keep, span{b.Y, b.Y + b.H})
+			}
 		}
 	}
 	sort.Slice(keep, func(i, j int) bool { return keep[i].top < keep[j].top })
@@ -142,46 +187,79 @@ func pagesOf(d *ui.Drawing, tall float32) []span {
 	return out
 }
 
-// bounds is where an item draws in the drawing.
-func bounds(it ui.DrawItem) (ui.Rect, bool) {
-	var r ui.Rect
-	switch it.Kind {
-	case ui.DrawFill, ui.DrawImage:
-		r = it.Rect
-	case ui.DrawPath:
-		minX, minY, maxX, maxY := float32(math.Inf(1)), float32(math.Inf(1)), float32(math.Inf(-1)), float32(math.Inf(-1))
-		it.Path.Each(func(_ ui.PathOp, pts [][2]float32) {
-			for _, p := range pts {
-				minX, minY, maxX, maxY = min(minX, p[0]), min(minY, p[1]), max(maxX, p[0]), max(maxY, p[1])
-			}
-		})
-		if minX > maxX {
+type rectF struct {
+	X, Y, W, H float32
+}
+
+// bounds is where an item draws in the drawing, in DIPs.
+func bounds(rec *paint.Recorder, op paint.RecordOp) (rectF, bool) {
+	var r rectF
+	switch op.Kind {
+	case paint.OpFillRect, paint.OpOverlayFill, paint.OpBorder, paint.OpImage:
+		r = rectF{X: float32(op.Rect.X), Y: float32(op.Rect.Y), W: float32(op.Rect.W), H: float32(op.Rect.H)}
+	case paint.OpFillPath, paint.OpStrokePath:
+		cmds := rec.OpPath(op)
+		if len(cmds) == 0 {
 			return r, false
 		}
-		r = ui.Rect{X: minX - it.Width, Y: minY - it.Width, W: maxX - minX + 2*it.Width, H: maxY - minY + 2*it.Width}
-	case ui.DrawGlyphs:
+		gb := paint.PathBounds(cmds)
+		if gb.W == 0 && gb.H == 0 && len(cmds) == 0 {
+			return r, false
+		}
+		pad := op.StrokeWidth
+		r = rectF{
+			X: float32(gb.X) - pad,
+			Y: float32(gb.Y) - pad,
+			W: float32(gb.W) + 2*pad,
+			H: float32(gb.H) + 2*pad,
+		}
+	case paint.OpText:
+		if op.TextLayout == nil || len(op.TextLayout.Lines) == 0 {
+			return r, false
+		}
 		top, bottom := float32(math.Inf(1)), float32(math.Inf(-1))
 		left, right := float32(math.Inf(1)), float32(math.Inf(-1))
-		for _, g := range it.Glyphs {
-			size := g.Font.Size()
-			// The ink of a line: an em's ascenders and descenders.
-			top, bottom = min(top, g.Y-size*0.8), max(bottom, g.Y+size*0.22)
-			left, right = min(left, g.X), max(right, g.X+size)
+		anyGlyph := false
+		for li := range op.TextLayout.Lines {
+			line := &op.TextLayout.Lines[li]
+			for gi := range line.Glyphs {
+				g := line.Glyphs[gi]
+				if g.Object {
+					continue
+				}
+				anyGlyph = true
+				size := g.Size
+				if size <= 0 {
+					size = op.TextLayout.Params.Style.FontSize()
+				}
+				gx := op.TextPos.X + g.X
+				gy := op.TextPos.Y + line.GlyphY(g)
+				// The ink of a line: an em's ascenders and descenders.
+				top, bottom = min(top, gy-size*0.8), max(bottom, gy+size*0.22)
+				left, right = min(left, gx), max(right, gx+max(g.Advance, size*0.5))
+			}
 		}
-		r = ui.Rect{X: left, Y: top, W: right - left, H: bottom - top}
+		if !anyGlyph {
+			r = rectF{
+				X: op.TextPos.X, Y: op.TextPos.Y,
+				W: op.TextLayout.Width, H: op.TextLayout.Height,
+			}
+		} else {
+			r = rectF{X: left, Y: top, W: right - left, H: bottom - top}
+		}
 	default:
 		return r, false
 	}
-	if it.Transform.Set {
-		t := it.Transform
+	if op.State.Transform != paint.Identity2D() {
+		t := op.State.Transform
 		xs := [4]float32{r.X, r.X + r.W, r.X, r.X + r.W}
 		ys := [4]float32{r.Y, r.Y, r.Y + r.H, r.Y + r.H}
 		minX, minY, maxX, maxY := float32(math.Inf(1)), float32(math.Inf(1)), float32(math.Inf(-1)), float32(math.Inf(-1))
 		for i := range 4 {
-			x, y := t.A*xs[i]+t.C*ys[i]+t.X, t.B*xs[i]+t.D*ys[i]+t.Y
+			x, y := paint.ApplyMat2D(t, xs[i], ys[i])
 			minX, minY, maxX, maxY = min(minX, x), min(minY, y), max(maxX, x), max(maxY, y)
 		}
-		r = ui.Rect{X: minX, Y: minY, W: maxX - minX, H: maxY - minY}
+		r = rectF{X: minX, Y: minY, W: maxX - minX, H: maxY - minY}
 	}
 	return r, true
 }
@@ -192,17 +270,19 @@ type document struct {
 	objects [][]byte
 	pages   []int
 	title   string
-	fonts   map[ui.GlyphFont]*fontSet
+	fonts   map[*text.Font]*fontSet
 	order   []*fontSet
 	images  map[uint64]int
 	alphas  map[uint8]string
-	// drawing is the drawing being written, which keeps its glyphs'
-	// outlines.
-	drawing *ui.Drawing
 }
 
 func newDocument(title string) *document {
-	d := &document{title: title, fonts: map[ui.GlyphFont]*fontSet{}, images: map[uint64]int{}, alphas: map[uint8]string{}}
+	d := &document{
+		title:  title,
+		fonts:  map[*text.Font]*fontSet{},
+		images: map[uint64]int{},
+		alphas: map[uint8]string{},
+	}
 	d.reserve() // 1: the catalog
 	d.reserve() // 2: the page tree
 	d.reserve() // 3: the opacities, every page's ExtGState
@@ -243,14 +323,13 @@ func (d *document) rawStream(dict string, data []byte) int {
 
 // fontSet is a font's glyphs, split into Type 3 fonts of 255 each.
 type fontSet struct {
-	font  ui.GlyphFont
+	font  *text.Font
 	codes map[uint32]glyphCode
 	subs  []*subFont
 }
 
 type subFont struct {
-	name string
-	// obj is the font's object, written once the pages are.
+	name   string
 	obj    int
 	glyphs []uint32 // by code - 1
 	texts  []string
@@ -262,26 +341,26 @@ type glyphCode struct {
 	code byte
 }
 
-func (d *document) glyph(g ui.DrawGlyph) (string, byte) {
-	fs := d.fonts[g.Font]
+func (d *document) glyph(font *text.Font, id uint32, advance float32, txt string) (string, byte) {
+	fs := d.fonts[font]
 	if fs == nil {
-		fs = &fontSet{font: g.Font, codes: map[uint32]glyphCode{}}
-		d.fonts[g.Font] = fs
+		fs = &fontSet{font: font, codes: map[uint32]glyphCode{}}
+		d.fonts[font] = fs
 		d.order = append(d.order, fs)
 	}
-	gc, ok := fs.codes[g.ID]
+	gc, ok := fs.codes[id]
 	if !ok {
 		if len(fs.subs) == 0 || len(fs.subs[len(fs.subs)-1].glyphs) == 255 {
 			fs.subs = append(fs.subs, &subFont{name: fmt.Sprintf("T%d", d.fontCount()+1), obj: d.reserve()})
 		}
 		sub := fs.subs[len(fs.subs)-1]
-		sub.glyphs = append(sub.glyphs, g.ID)
-		sub.texts = append(sub.texts, g.Text)
-		sub.widths = append(sub.widths, g.Advance)
+		sub.glyphs = append(sub.glyphs, id)
+		sub.texts = append(sub.texts, txt)
+		sub.widths = append(sub.widths, advance)
 		gc = glyphCode{sub: len(fs.subs) - 1, code: byte(len(sub.glyphs))}
-		fs.codes[g.ID] = gc
-	} else if sub := fs.subs[gc.sub]; sub.texts[gc.code-1] == "" && g.Text != "" {
-		sub.texts[gc.code-1] = g.Text
+		fs.codes[id] = gc
+	} else if sub := fs.subs[gc.sub]; sub.texts[gc.code-1] == "" && txt != "" {
+		sub.texts[gc.code-1] = txt
 	}
 	return fs.subs[gc.sub].name, gc.code
 }
@@ -337,17 +416,31 @@ func (c *content) restore() {
 	c.b.WriteString("Q\n")
 }
 
+func colorChannels(col paint.Color) (r, g, b, a uint8) {
+	clamp := func(v float32) uint8 {
+		if v <= 0 {
+			return 0
+		}
+		if v >= 1 {
+			return 255
+		}
+		return uint8(v*255 + 0.5)
+	}
+	return clamp(col.R), clamp(col.G), clamp(col.B), clamp(col.A)
+}
+
 // color sets the fill and stroke color and the opacity of what follows.
-func (c *content) color(d *document, col ui.Color) {
-	rgb := [3]uint8{col.R, col.G, col.B}
+func (c *content) color(d *document, col paint.Color) {
+	rc, gc, bc, ac := colorChannels(col)
+	rgb := [3]uint8{rc, gc, bc}
 	if !c.hasFill || c.fill != rgb {
-		r, g, b := float32(col.R)/255, float32(col.G)/255, float32(col.B)/255
+		r, g, b := float32(rc)/255, float32(gc)/255, float32(bc)/255
 		c.f("%s %s %s rg %s %s %s RG\n", num(r), num(g), num(b), num(r), num(g), num(b))
 		c.fill, c.hasFill = rgb, true
 	}
-	if c.alpha != col.A {
-		c.f("/%s gs\n", d.alpha(col.A))
-		c.alpha = col.A
+	if c.alpha != ac {
+		c.f("/%s gs\n", d.alpha(ac))
+		c.alpha = ac
 	}
 }
 
@@ -361,44 +454,45 @@ func num(v float32) string {
 }
 
 // page adds the page showing the stretch cut of the drawing.
-func (d *document) page(dr *ui.Drawing, cut span, scale float32, paper Page) {
+func (d *document) page(dr *Drawing, cut span, scale float32, paper Page) {
 	c := &content{alpha: 255, images: map[string]int{}}
 	// Points from the paper's bottom left, y up, to DIPs from the cut's
 	// top, y down.
 	c.f("%s 0 0 %s %s %s cm\n", num(scale), num(-scale), num(paper.Margin), num(paper.Height-paper.Margin+scale*cut.top))
 	c.f("0 %s %s %s re W n\n", num(cut.top), num(dr.Width), num(cut.bottom-cut.top))
 	fonts := map[string]bool{}
-	for _, it := range dr.Items {
-		switch it.Kind {
-		case ui.DrawPushClip:
-			c.save()
-			c.transform(it.Transform)
-			roundRect(c, it.Rect, it.Radii)
-			c.b.WriteString("W n\n")
-			continue
-		case ui.DrawPopClip:
-			c.restore()
-			continue
-		}
-		b, ok := bounds(it)
+	rec := dr.Recorder
+	for _, op := range rec.Ops() {
+		b, ok := bounds(rec, op)
 		if !ok || b.Y > cut.bottom || b.Y+b.H < cut.top {
 			continue
 		}
-		if it.Transform.Set {
+		hasClip := op.State.Clip.HasClip
+		hasXform := op.State.Transform != paint.Identity2D()
+		if hasClip || hasXform {
 			c.save()
-			c.transform(it.Transform)
+			if hasClip {
+				cr := op.State.Clip.Rect
+				roundRect(c, rectF{X: float32(cr.X), Y: float32(cr.Y), W: float32(cr.W), H: float32(cr.H)}, [4]float32{})
+				c.b.WriteString("W n\n")
+			}
+			if hasXform {
+				c.transform(op.State.Transform)
+			}
 		}
-		switch it.Kind {
-		case ui.DrawFill:
-			d.drawFill(c, it)
-		case ui.DrawPath:
-			d.drawPath(c, it)
-		case ui.DrawImage:
-			d.drawImage(c, it, scale)
-		case ui.DrawGlyphs:
-			d.drawGlyphs(c, it, fonts)
+		switch op.Kind {
+		case paint.OpFillRect, paint.OpOverlayFill:
+			d.drawFill(c, op)
+		case paint.OpBorder:
+			d.drawBorder(c, op)
+		case paint.OpFillPath, paint.OpStrokePath:
+			d.drawPath(c, rec, op)
+		case paint.OpImage:
+			d.drawImage(c, dr, op, scale)
+		case paint.OpText:
+			d.drawText(c, op, fonts)
 		}
-		if it.Transform.Set {
+		if hasClip || hasXform {
 			c.restore()
 		}
 	}
@@ -429,7 +523,6 @@ func (d *document) page(dr *ui.Drawing, cut span, scale float32, paper Page) {
 	d.pages = append(d.pages, n)
 }
 
-// fontObj is the object of the font a page names.
 func (d *document) fontObj(name string) int {
 	for _, fs := range d.order {
 		for _, sub := range fs.subs {
@@ -452,14 +545,13 @@ func sortedKeys[V any](m map[string]V) []string {
 	return keys
 }
 
-func (c *content) transform(t ui.DrawTransform) {
-	if t.Set {
-		c.f("%s %s %s %s %s %s cm\n", num(t.A), num(t.B), num(t.C), num(t.D), num(t.X), num(t.Y))
+func (c *content) transform(t paint.Mat2D) {
+	if t != paint.Identity2D() {
+		c.f("%s %s %s %s %s %s cm\n", num(t[0]), num(t[1]), num(t[2]), num(t[3]), num(t[4]), num(t[5]))
 	}
 }
 
-// roundRect adds r, its corners rounded by radii, as a path.
-func roundRect(c *content, r ui.Rect, radii [4]float32) {
+func roundRect(c *content, r rectF, radii [4]float32) {
 	for i := range radii {
 		radii[i] = min(abs(radii[i]), r.W/2, r.H/2)
 	}
@@ -488,22 +580,29 @@ func abs(v float32) float32 {
 	return v
 }
 
-func (d *document) drawFill(c *content, it ui.DrawItem) {
-	if it.Color.A > 0 {
-		c.color(d, it.Color)
-		roundRect(c, it.Rect, it.Radii)
-		c.b.WriteString("f\n")
-	}
-	w := it.Border
-	if it.BorderColor.A == 0 || w == [4]float32{} {
+func (d *document) drawFill(c *content, op paint.RecordOp) {
+	if op.Color.A <= 0 {
 		return
 	}
-	c.color(d, it.BorderColor)
-	roundRect(c, it.Rect, it.Radii)
-	inner := ui.Rect{X: it.Rect.X + w[3], Y: it.Rect.Y + w[0], W: it.Rect.W - w[1] - w[3], H: it.Rect.H - w[0] - w[2]}
+	c.color(d, op.Color)
+	r := rectF{X: float32(op.Rect.X), Y: float32(op.Rect.Y), W: float32(op.Rect.W), H: float32(op.Rect.H)}
+	roundRect(c, r, op.Radii)
+	c.b.WriteString("f\n")
+}
+
+func (d *document) drawBorder(c *content, op paint.RecordOp) {
+	bs := op.Border
+	if bs.Color.A <= 0 || bs.Width <= 0 {
+		return
+	}
+	c.color(d, bs.Color)
+	r := rectF{X: float32(op.Rect.X), Y: float32(op.Rect.Y), W: float32(op.Rect.W), H: float32(op.Rect.H)}
+	roundRect(c, r, bs.Radii)
+	w := bs.Width
+	inner := rectF{X: r.X + w, Y: r.Y + w, W: r.W - 2*w, H: r.H - 2*w}
 	var radii [4]float32
-	for i, side := range [4][2]int{{0, 3}, {0, 1}, {2, 1}, {2, 3}} {
-		radii[i] = max(abs(it.Radii[i])-max(w[side[0]], w[side[1]]), 0)
+	for i := range radii {
+		radii[i] = max(abs(bs.Radii[i])-w, 0)
 	}
 	if inner.W > 0 && inner.H > 0 {
 		roundRect(c, inner, radii)
@@ -511,123 +610,191 @@ func (d *document) drawFill(c *content, it ui.DrawItem) {
 	c.b.WriteString("f*\n")
 }
 
-// writePath adds p as a path; flip turns it upside down, as a y down
-// outline drawn in a y up glyph space.
-func writePath(c *content, p *ui.Path, flip bool) {
+func writePathCmds(c *content, cmds []paint.PathCmd) {
 	var at, from [2]float32
-	p.Each(func(op ui.PathOp, pts [][2]float32) {
-		if flip {
-			flipped := make([][2]float32, len(pts))
-			for i, q := range pts {
-				flipped[i] = [2]float32{q[0], -q[1]}
-			}
-			pts = flipped
+	for _, cmd := range cmds {
+		switch cmd.Op {
+		case paint.PathMove:
+			c.f("%s %s m\n", num(cmd.X0), num(cmd.Y0))
+			from = [2]float32{cmd.X0, cmd.Y0}
+			at = from
+		case paint.PathLine:
+			c.f("%s %s l\n", num(cmd.X0), num(cmd.Y0))
+			at = [2]float32{cmd.X0, cmd.Y0}
+		case paint.PathQuad:
+			qx, qy, ex, ey := cmd.X0, cmd.Y0, cmd.X1, cmd.Y1
+			c1x := at[0] + 2*(qx-at[0])/3
+			c1y := at[1] + 2*(qy-at[1])/3
+			c2x := ex + 2*(qx-ex)/3
+			c2y := ey + 2*(qy-ey)/3
+			c.f("%s %s %s %s %s %s c\n", num(c1x), num(c1y), num(c2x), num(c2y), num(ex), num(ey))
+			at = [2]float32{ex, ey}
+		case paint.PathCubic:
+			c.f("%s %s %s %s %s %s c\n", num(cmd.X0), num(cmd.Y0), num(cmd.X1), num(cmd.Y1), num(cmd.X2), num(cmd.Y2))
+			at = [2]float32{cmd.X2, cmd.Y2}
+		case paint.PathClose:
+			c.b.WriteString("h\n")
+			at = from
 		}
-		switch op {
-		case ui.PathMoveTo:
-			c.f("%s %s m\n", num(pts[0][0]), num(pts[0][1]))
-			from = pts[0]
-		case ui.PathLineTo:
-			c.f("%s %s l\n", num(pts[0][0]), num(pts[0][1]))
-		case ui.PathQuadTo:
-			// The quadratic as the cubic it is: its controls two thirds of
-			// the way from each end to the quadratic's.
-			q, e := pts[0], pts[1]
+	}
+}
+
+func writeGlyphSegs(c *content, segs []text.PathSeg) {
+	var at, from [2]float32
+	for _, s := range segs {
+		switch s.Op {
+		case text.PathMove:
+			c.f("%s %s m\n", num(s.Pts[0][0]), num(s.Pts[0][1]))
+			from = s.Pts[0]
+			at = from
+		case text.PathLine:
+			c.f("%s %s l\n", num(s.Pts[0][0]), num(s.Pts[0][1]))
+			at = s.Pts[0]
+		case text.PathQuad:
+			q, e := s.Pts[0], s.Pts[1]
 			c1 := [2]float32{at[0] + 2*(q[0]-at[0])/3, at[1] + 2*(q[1]-at[1])/3}
 			c2 := [2]float32{e[0] + 2*(q[0]-e[0])/3, e[1] + 2*(q[1]-e[1])/3}
 			c.f("%s %s %s %s %s %s c\n", num(c1[0]), num(c1[1]), num(c2[0]), num(c2[1]), num(e[0]), num(e[1]))
-		case ui.PathCubeTo:
-			c.f("%s %s %s %s %s %s c\n", num(pts[0][0]), num(pts[0][1]), num(pts[1][0]), num(pts[1][1]), num(pts[2][0]), num(pts[2][1]))
-		case ui.PathClose:
+			at = e
+		case text.PathCubic:
+			c.f("%s %s %s %s %s %s c\n", num(s.Pts[0][0]), num(s.Pts[0][1]), num(s.Pts[1][0]), num(s.Pts[1][1]), num(s.Pts[2][0]), num(s.Pts[2][1]))
+			at = s.Pts[2]
+		case text.PathClose:
 			c.b.WriteString("h\n")
 			at = from
-			return
 		}
-		at = pts[len(pts)-1]
-	})
+	}
 }
 
-func (d *document) drawPath(c *content, it ui.DrawItem) {
-	if it.Color.A == 0 {
+func (d *document) drawPath(c *content, rec *paint.Recorder, op paint.RecordOp) {
+	if op.Color.A <= 0 {
 		return
 	}
-	c.color(d, it.Color)
-	writePath(c, it.Path, false)
+	cmds := rec.OpPath(op)
+	if len(cmds) == 0 {
+		return
+	}
+	c.color(d, op.Color)
+	writePathCmds(c, cmds)
 	switch {
-	case it.Width > 0:
-		c.f("%s w 1 J 1 j S\n", num(it.Width))
-	case it.Path.EvenOdd():
+	case op.Kind == paint.OpStrokePath && op.StrokeWidth > 0:
+		c.f("%s w 1 J 1 j S\n", num(op.StrokeWidth))
+	case op.FillRule == paint.FillEvenOdd:
 		c.b.WriteString("f*\n")
 	default:
 		c.b.WriteString("f\n")
 	}
 }
 
-func (d *document) drawGlyphs(c *content, it ui.DrawItem, fonts map[string]bool) {
+func (d *document) drawText(c *content, op paint.RecordOp, fonts map[string]bool) {
+	lay := op.TextLayout
+	if lay == nil || len(lay.Lines) == 0 {
+		return
+	}
 	c.b.WriteString("BT\n")
 	current := ""
-	for _, g := range it.Glyphs {
-		name, code := d.glyph(g)
-		if name != current {
-			c.f("/%s 1 Tf\n", name)
-			current = name
-			fonts[name] = true
+	spans := op.TextColorSpans
+	for li := range lay.Lines {
+		line := &lay.Lines[li]
+		for gi := range line.Glyphs {
+			g := line.Glyphs[gi]
+			if g.Object || g.Font == nil {
+				continue
+			}
+			cl := line.GlyphCluster(g)
+			txt := ""
+			if cl >= 0 && cl < len(lay.Runes) && g.Runes > 0 {
+				end := min(cl+g.Runes, len(lay.Runes))
+				txt = string(lay.Runes[cl:end])
+			}
+			col := op.Color
+			for _, sp := range spans {
+				if cl >= sp.Start && cl < sp.End {
+					col = sp.Color
+					break
+				}
+				if sp.Start > cl {
+					break
+				}
+			}
+			if col.A <= 0 {
+				continue
+			}
+			name, code := d.glyph(g.Font, g.ID, g.Advance, txt)
+			if name != current {
+				c.f("/%s 1 Tf\n", name)
+				current = name
+				fonts[name] = true
+			}
+			c.color(d, col)
+			gx := op.TextPos.X + g.X
+			gy := op.TextPos.Y + line.GlyphY(g)
+			// The text space upright, y up as text is, its origin on the
+			// glyph's baseline.
+			c.f("1 0 0 -1 %s %s Tm <%02x> Tj\n", num(gx), num(gy), code)
 		}
-		c.color(d, g.Color)
-		// The text space upright, y up as text is, its origin on the
-		// glyph's baseline.
-		c.f("1 0 0 -1 %s %s Tm <%02x> Tj\n", num(g.X), num(g.Y), code)
 	}
 	c.b.WriteString("ET\n")
 }
 
 // drawImage draws a picture, its pixels kept no finer than print needs:
 // 300 dots an inch at the size it stands.
-func (d *document) drawImage(c *content, it ui.DrawItem, scale float32) {
-	img := it.Image
-	src := it.Src
-	if src.W == 0 || src.H == 0 {
-		src = ui.Rect{W: float32(img.W), H: float32(img.H)}
+func (d *document) drawImage(c *content, dr *Drawing, op paint.RecordOp, scale float32) {
+	img, ok := dr.resolveImage(op.Image)
+	if !ok {
+		return
 	}
+	src := geom.RectF{X: op.UV.X * float64(img.W), Y: op.UV.Y * float64(img.H), W: op.UV.W * float64(img.W), H: op.UV.H * float64(img.H)}
+	if src.W <= 0 || src.H <= 0 {
+		src = geom.RectF{W: float64(img.W), H: float64(img.H)}
+	}
+	r := rectF{X: float32(op.Rect.X), Y: float32(op.Rect.Y), W: float32(op.Rect.W), H: float32(op.Rect.H)}
 	n, ok := d.images[img.ID]
 	if !ok {
-		n = d.addImage(img, max(it.Rect.W, it.Rect.H)*scale*300/72)
+		n = d.addImage(img, max(r.W, r.H)*scale*300/72)
 		d.images[img.ID] = n
 	}
 	name := fmt.Sprintf("I%d", n)
 	c.images[name] = n
 	c.save()
-	if it.Color.A < 255 {
-		c.f("/%s gs\n", d.alpha(it.Color.A))
+	_, _, _, ac := colorChannels(op.Color)
+	if ac < 255 {
+		c.f("/%s gs\n", d.alpha(ac))
 	}
-	r := it.Rect
 	// The image's unit square onto r, its first row on top; Src as the
 	// part of it r shows.
 	c.f("%s %s %s %s re W n\n", num(r.X), num(r.Y), num(r.W), num(r.H))
-	sx, sy := r.W/src.W, r.H/src.H
+	sx, sy := r.W/float32(src.W), r.H/float32(src.H)
 	fw, fh := float32(img.W)*sx, float32(img.H)*sy
-	c.f("%s 0 0 %s %s %s cm /%s Do\n", num(fw), num(-fh), num(r.X-src.X*sx), num(r.Y-src.Y*sy+fh), name)
+	c.f("%s 0 0 %s %s %s cm /%s Do\n", num(fw), num(-fh), num(r.X-float32(src.X)*sx), num(r.Y-float32(src.Y)*sy+fh), name)
 	c.restore()
 }
 
-func (d *document) addImage(img *ui.DrawImageData, side float32) int {
-	w, h, pix := img.W, img.H, img.Pix
+func (d *document) addImage(img *ImageData, side float32) int {
+	w, h, stride, pix := img.W, img.H, img.Stride, img.Pix
+	if stride <= 0 {
+		stride = w * 4
+	}
 	if long := max(w, h); side > 0 && float32(long) > side*1.25 {
-		w, h, pix = shrink(img, side/float32(long))
+		w, h, pix = shrink(img, stride, side/float32(long))
+		stride = w * 4
 	}
 	rgb := make([]byte, 0, w*h*3)
 	alpha := make([]byte, 0, w*h)
 	opaque := true
-	for i := 0; i < w*h; i++ {
-		r, g, b, a := pix[4*i], pix[4*i+1], pix[4*i+2], pix[4*i+3]
-		if a < 255 {
-			opaque = false
-			if a > 0 {
-				r, g, b = byte(int(r)*255/int(a)), byte(int(g)*255/int(a)), byte(int(b)*255/int(a))
+	for y := 0; y < h; y++ {
+		row := pix[y*stride:]
+		for x := 0; x < w; x++ {
+			r, g, b, a := row[4*x], row[4*x+1], row[4*x+2], row[4*x+3]
+			if a < 255 {
+				opaque = false
+				if a > 0 {
+					r, g, b = byte(int(r)*255/int(a)), byte(int(g)*255/int(a)), byte(int(b)*255/int(a))
+				}
 			}
+			rgb = append(rgb, r, g, b)
+			alpha = append(alpha, a)
 		}
-		rgb = append(rgb, r, g, b)
-		alpha = append(alpha, a)
 	}
 	dict := fmt.Sprintf("/Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8", w, h)
 	if opaque {
@@ -651,7 +818,7 @@ func (d *document) addImage(img *ui.DrawImageData, side float32) int {
 
 // shrink scales premultiplied pixels down by f, averaging the pixels
 // each new one covers.
-func shrink(img *ui.DrawImageData, f float32) (int, int, []byte) {
+func shrink(img *ImageData, stride int, f float32) (int, int, []byte) {
 	w, h := max(int(float32(img.W)*f), 1), max(int(float32(img.H)*f), 1)
 	out := make([]byte, 4*w*h)
 	for y := range h {
@@ -660,7 +827,7 @@ func shrink(img *ui.DrawImageData, f float32) (int, int, []byte) {
 			x0, x1 := x*img.W/w, max((x+1)*img.W/w, x*img.W/w+1)
 			var sum [4]int
 			for sy := y0; sy < y1; sy++ {
-				row := img.Pix[4*sy*img.W:]
+				row := img.Pix[sy*stride:]
 				for sx := x0; sx < x1; sx++ {
 					for k := range 4 {
 						sum[k] += int(row[4*sx+k])
@@ -729,28 +896,38 @@ func sortedAlphas(m map[uint8]string) []uint8 {
 
 // setFont writes the Type 3 font of sub's glyphs, drawn from their
 // outlines, and the text each spells.
-func (d *document) setFont(font ui.GlyphFont, sub *subFont) {
+func (d *document) setFont(font *text.Font, sub *subFont) {
 	var procs strings.Builder
 	var diffs strings.Builder
 	minX, minY, maxX, maxY := float32(0), float32(0), float32(0), float32(0)
 	for i, id := range sub.glyphs {
 		c := &content{}
-		path := d.drawing.Outline(font, id)
+		segs := text.GlyphPath(font, id)
 		gx0, gy0, gx1, gy1 := float32(0), float32(0), float32(0), float32(0)
-		if path != nil {
+		if len(segs) > 0 {
 			first := true
-			path.Each(func(_ ui.PathOp, pts [][2]float32) {
-				for _, p := range pts {
-					if first {
-						gx0, gy0, gx1, gy1, first = p[0], -p[1], p[0], -p[1], false
-					}
-					gx0, gy0, gx1, gy1 = min(gx0, p[0]), min(gy0, -p[1]), max(gx1, p[0]), max(gy1, -p[1])
+			for _, seg := range segs {
+				var count int
+				switch seg.Op {
+				case text.PathMove, text.PathLine:
+					count = 1
+				case text.PathQuad:
+					count = 2
+				case text.PathCubic:
+					count = 3
 				}
-			})
+				for k := 0; k < count; k++ {
+					pt := seg.Pts[k]
+					if first {
+						gx0, gy0, gx1, gy1, first = pt[0], pt[1], pt[0], pt[1], false
+					}
+					gx0, gy0, gx1, gy1 = min(gx0, pt[0]), min(gy0, pt[1]), max(gx1, pt[0]), max(gy1, pt[1])
+				}
+			}
 		}
 		c.f("%s 0 %s %s %s %s d1\n", num(sub.widths[i]), num(gx0), num(gy0), num(gx1), num(gy1))
-		if path != nil {
-			writePath(c, path, true)
+		if len(segs) > 0 {
+			writeGlyphSegs(c, segs)
 			c.b.WriteString("f\n")
 		}
 		n := d.stream("", []byte(c.b.String()))

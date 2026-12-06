@@ -6,23 +6,33 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/geom"
+	"github.com/ekesti/etch/gfx/paint"
+	"github.com/ekesti/etch/gfx/text"
 )
 
-func lines(n int) func(c *ui.Context) {
-	return func(c *ui.Context) {
-		ui.Column(c).Fill().Background(ui.Color{R: 255, G: 255, B: 255, A: 255}).Padding(8, 8, 8, 8).Children(func() {
-			for i := range n {
-				ui.Text(c, strings.Repeat("Tide and moon ", 1+i%3))
-			}
+func recordLines(n int, width float32) *Drawing {
+	sys := text.New()
+	rec := paint.NewRecorder(paint.RecorderOptions{})
+	p := paint.NewPainter(rec)
+	y := float32(8)
+	p.FillRect(geom.RectF{X: 0, Y: 0, W: float64(width), H: float64(n*24 + 16)}, paint.White)
+	for i := range n {
+		lay := sys.Layout(text.Params{
+			Text:  strings.Repeat("Tide and moon ", 1+i%3),
+			Style: text.Style{Size: 16},
+			Width: width - 16,
 		})
+		p.Text(paint.PtF{X: 8, Y: y}, lay, paint.Black)
+		y += max(lay.Height, 20)
 	}
+	return &Drawing{Width: width, Height: y + 8, Recorder: rec}
 }
 
 // A drawing writes as a PDF whose text is glyphs that spell it.
 func TestADrawingWritesAsAPDFOfItsText(t *testing.T) {
 	var out bytes.Buffer
-	if _, err := Write(&out, ui.Record(lines(3), 400, 200), Options{Title: "Tide"}); err != nil {
+	if _, err := Write(&out, recordLines(3, 400), Options{Title: "Tide"}); err != nil {
 		t.Fatal(err)
 	}
 	pdf := out.String()
@@ -39,16 +49,16 @@ func TestADrawingWritesAsAPDFOfItsText(t *testing.T) {
 // A long drawing goes on as many pages as it needs, each cut between
 // lines.
 func TestALongDrawingIsCutBetweenLines(t *testing.T) {
-	d := ui.Record(lines(120), 400, 120*24)
+	d := recordLines(120, 400)
 	cuts := pagesOf(d, 300)
 	if len(cuts) < 5 {
 		t.Fatalf("%d pages", len(cuts))
 	}
-	for _, it := range d.Items {
-		if it.Kind != ui.DrawGlyphs {
+	for _, op := range d.Recorder.Ops() {
+		if op.Kind != paint.OpText {
 			continue
 		}
-		b, _ := bounds(it)
+		b, _ := bounds(d.Recorder, op)
 		for _, c := range cuts[:len(cuts)-1] {
 			if b.Y < c.bottom && b.Y+b.H > c.bottom {
 				t.Fatalf("a line at %v is cut at %v", b, c.bottom)
