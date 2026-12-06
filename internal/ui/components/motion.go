@@ -134,6 +134,33 @@ func Follow(c *ui.Ctx, key any, target float32, settle time.Duration, animate bo
 	return ui.AnimateFloatSnap(c.Key(key), target, !animate, Glide(settle))
 }
 
+// FollowSpec returns a reactive scope-bound float animated with spec to target.
+func FollowSpec(c *ui.Ctx, key any, target float32, spec rtmotion.SpringSpec, animate bool) float32 {
+	if c == nil {
+		return target
+	}
+	return ui.AnimateFloatSnap(c.Key(key), target, !animate, spec)
+}
+
+// FollowFrom returns a reactive scope-bound float seeded at initial when mounted.
+func FollowFrom(c *ui.Ctx, key any, initial, target float32, settle time.Duration, animate bool) float32 {
+	if c == nil {
+		return target
+	}
+	if !animate {
+		return ui.AnimateFloatSnap(c.Key(key), target, true, Glide(settle))
+	}
+	return ui.AnimateFloatFrom(c.Key(key), initial, target, Glide(settle))
+}
+
+// Jump snaps a scope-bound spring track immediately to value.
+func Jump(c *ui.Ctx, key any, value float32) {
+	if c == nil {
+		return
+	}
+	ui.AnimateFloatSnap(c.Key(key), value, true, Glide(MotionNormal))
+}
+
 // Blend composites overlay over base at amount [0..1] in straight-alpha sRGB,
 // matching Incipit's hover/press color layer blends.
 func Blend(base, overlay ui.Color, amount float32) ui.Color {

@@ -1,8 +1,13 @@
 package components
 
 import (
+	"runtime"
+	"strings"
+
+	"github.com/caelyreth/incipit/internal/app/keymap"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/ekesti/etch/kit/overlay"
+	"github.com/ekesti/etch/sys/input"
 	"github.com/ekesti/etch/ui"
 )
 
@@ -39,12 +44,18 @@ type Menu struct {
 	items []*MenuEntry
 }
 
-// MenuEntry describes a single item, checkbox, separator, or submenu in a Menu.
+// MenuEntry describes a single item, checkbox, radio, swatch palette, separator, or submenu in a Menu.
 type MenuEntry struct {
+	id          string
 	label       string
 	accelerator string
 	disabled    bool
 	checked     bool
+	radio       bool
+	danger      bool
+	palette     bool
+	hasSwatch   bool
+	swatch      ui.Color
 	isSep       bool
 	icon        *MenuIcon
 	onSelect    func()
@@ -54,6 +65,26 @@ type MenuEntry struct {
 // Item appends a clickable menu entry and returns it for optional configuration.
 func (m *Menu) Item(label string, onSelect func()) *MenuEntry {
 	e := &MenuEntry{label: label, onSelect: onSelect}
+	m.items = append(m.items, e)
+	return e
+}
+
+// Submenu appends a cascading submenu entry populated by build.
+func (m *Menu) Submenu(label string, build func(*Menu)) *MenuEntry {
+	e := &MenuEntry{label: label}
+	e.Submenu(build)
+	m.items = append(m.items, e)
+	return e
+}
+
+// Palette appends a horizontal row of clickable swatch entries populated by build.
+func (m *Menu) Palette(label string, build func(*Menu)) *MenuEntry {
+	e := &MenuEntry{label: label, palette: true}
+	if build != nil {
+		sub := &Menu{}
+		build(sub)
+		e.submenu = sub
+	}
 	m.items = append(m.items, e)
 	return e
 }
@@ -70,9 +101,36 @@ func (m *Menu) EditItems(enabled func(cmd string) bool, run func(cmd string)) {
 	}
 }
 
+func (e *MenuEntry) ID(id string) *MenuEntry         { e.id = id; return e }
 func (e *MenuEntry) Disabled(v bool) *MenuEntry       { e.disabled = v; return e }
 func (e *MenuEntry) Checked(v bool) *MenuEntry        { e.checked = v; return e }
-func (e *MenuEntry) Accelerator(a string) *MenuEntry  { e.accelerator = a; return e }
+func (e *MenuEntry) Radio(v bool) *MenuEntry          { e.radio = true; e.checked = v; return e }
+func (e *MenuEntry) Danger() *MenuEntry               { e.danger = true; return e }
+func (e *MenuEntry) Swatch(col ui.Color) *MenuEntry  { e.hasSwatch = true; e.swatch = col; return e }
+func (e *MenuEntry) Accelerator(a string) *MenuEntry { e.accelerator = a; return e }
+
+// Shortcut formats mods and key according to Incipit's platform keymap conventions.
+func (e *MenuEntry) Shortcut(mods input.Modifiers, key input.Key) *MenuEntry {
+	nm := keymap.NormalizeModifiers(mods, keymap.PlatformCurrent)
+	if key != 0 {
+		if name, ok := key.Name(); ok {
+			e.accelerator = keymap.Spell(keymap.NewChord(name, nm), keymap.PlatformCurrent)
+		}
+		return e
+	}
+	if nm != 0 {
+		caps := keymap.Keycaps(keymap.NewChord("", nm), keymap.PlatformCurrent)
+		if len(caps) > 1 {
+			modsOnly := caps[:len(caps)-1]
+			if runtime.GOOS == "darwin" {
+				e.accelerator = strings.Join(modsOnly, "")
+			} else {
+				e.accelerator = strings.Join(modsOnly, "+")
+			}
+		}
+	}
+	return e
+}
 func (e *MenuEntry) Icon(ic *MenuIcon) *MenuEntry     { e.icon = ic; return e }
 func (e *MenuEntry) Submenu(build func(*Menu)) *MenuEntry {
 	if build != nil {
@@ -81,6 +139,11 @@ func (e *MenuEntry) Submenu(build func(*Menu)) *MenuEntry {
 		e.submenu = sub
 	}
 	return e
+}
+
+// MenuItem attaches icon n to entry and returns it for fluent chaining.
+func MenuItem(e *MenuEntry, n IconName) *MenuEntry {
+	return AssignMenuIcon(e, n)
 }
 
 func (m *Menu) overlayItems() []overlay.MenuItem {
@@ -94,6 +157,7 @@ func (m *Menu) overlayItems() []overlay.MenuItem {
 			continue
 		}
 		item := overlay.MenuItem{
+			ID:       e.id,
 			Label:    e.label,
 			Shortcut: e.accelerator,
 			Disabled: e.disabled,
@@ -101,9 +165,14 @@ func (m *Menu) overlayItems() []overlay.MenuItem {
 			Data:     e,
 			OnSelect: e.onSelect,
 		}
-		if e.submenu != nil {
+		if e.palette {
+			item.Kind = overlay.MenuGroup
+			item.GroupLabel = e.label
+		} else if e.submenu != nil {
 			item.Kind = overlay.MenuSubmenu
 			item.Children = e.submenu.overlayItems()
+		} else if e.radio {
+			item.Kind = overlay.MenuRadio
 		} else if e.checked {
 			item.Kind = overlay.MenuCheckbox
 		}
@@ -125,7 +194,7 @@ func renderIncipitMenuContainer(c *ui.Ctx, h ui.Handle, st ui.PresenceState, sem
 		Opacity(st.Progress)
 }
 
-func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overlay.MenuRenderItemState, semantic theme.Theme, scale float32) {
+func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overlay.MenuRenderItemState, semantic theme.Theme, scale float32, onClose func()) {
 	controls := theme.DefaultControls.Scaled(scale)
 	inset := theme.Space04.DIPs(scale) + 1
 	size := menuText * scale / theme.DefaultUIFontSize
@@ -140,6 +209,54 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 		h.H(ui.Px(1)).W(ui.Pct(1)).PadXY(0, padY).Bg(rule)
 		return
 	}
+	var entry *MenuEntry
+	if e, ok := it.Data.(*MenuEntry); ok {
+		entry = e
+	}
+	if it.Kind == overlay.MenuGroup && entry != nil && entry.palette && entry.submenu != nil {
+		swatchSz := 16 * scale / theme.DefaultUIFontSize
+		ringSz := swatchSz + 4*scale/theme.DefaultUIFontSize
+		gap := 6 * scale / theme.DefaultUIFontSize
+		h.PadXY(padX, padY).Align(ui.AlignStart, ui.AlignCenter).Gap(gap).Body(func() {
+			for i, sw := range entry.submenu.items {
+				sw := sw
+				var swStates input.AccessStates
+				swStates |= input.AccessFocusable
+				if sw.checked {
+					swStates |= input.AccessChecked
+				}
+				outer := ui.Box(c.KeyInt(i)).Size(ui.Px(ringSz), ui.Px(ringSz)).Radius(ringSz / 2).
+					Align(ui.AlignCenter, ui.AlignCenter).Cursor(input.CursorPointer).
+					Access(ui.Access{
+						Role:    input.RoleRadio,
+						Label:   sw.label,
+						States:  swStates,
+						Actions: input.ActionPress,
+					}).
+					OnClick(func(*ui.InputEvent) {
+						if sw.onSelect != nil {
+							sw.onSelect()
+						}
+						if onClose != nil {
+							onClose()
+						}
+					})
+				if sw.checked {
+					outer.Border(ui.Border{Width: 1.5, Color: semantic.Accent.Foreground})
+				} else {
+					outer.HoverBg(wash)
+				}
+				outer.Body(func() {
+					ui.Box(c.KeyStr("dot")).Size(ui.Px(swatchSz), ui.Px(swatchSz)).Radius(swatchSz / 2).
+						Bg(sw.swatch).PassThrough()
+				})
+			}
+		})
+		return
+	}
+	if entry != nil && entry.danger {
+		ink = semantic.Status.Danger.Foreground
+	}
 	h = h.Radius(controls.PanelRadius - inset).PadXY(padX, padY).
 		Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space06.DIPs(scale)).
 		LookTransition(LookSpec(true))
@@ -152,14 +269,13 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 			h = h.HoverBg(wash)
 		}
 	}
-	var entry *MenuEntry
-	if e, ok := it.Data.(*MenuEntry); ok {
-		entry = e
-	}
 	h.Body(func() {
 		iconSize := 14 * scale / theme.DefaultUIFontSize
 		if entry != nil && entry.icon != nil {
 			col := semantic.Icon.Default
+			if entry.danger {
+				col = semantic.Status.Danger.Foreground
+			}
 			if entry.icon.HasInk {
 				col = entry.icon.Ink
 			}
@@ -186,8 +302,13 @@ type contextMenuSlot struct {
 	items []overlay.MenuItem
 }
 
+// ContextMenuOpts configures AttachContextMenu.
+type ContextMenuOpts struct {
+	Focusable *bool
+}
+
 // AttachContextMenu renders target wrapped in an overlay.ContextMenu built lazily via build.
-func AttachContextMenu(c *ui.Ctx, semantic theme.Theme, label string, build func(*Menu), renderTarget func(c *ui.Ctx, h ui.Handle)) {
+func AttachContextMenu(c *ui.Ctx, semantic theme.Theme, label string, build func(*Menu), renderTarget func(c *ui.Ctx, h ui.Handle), opts ...ContextMenuOpts) {
 	scale := UIFontSize(c)
 	slot := ui.Use(c, func() *contextMenuSlot {
 		return &contextMenuSlot{open: ui.NewState(false)}
@@ -199,12 +320,18 @@ func AttachContextMenu(c *ui.Ctx, semantic theme.Theme, label string, build func
 		}
 		slot.items = m.overlayItems()
 	}
+	var focusable *bool
+	if len(opts) > 0 && opts[0].Focusable != nil {
+		focusable = opts[0].Focusable
+	}
+	closeMenu := func() { slot.open.Set(false) }
 	overlay.ContextMenu(c, slot.items, renderTarget,
 		func(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overlay.MenuRenderItemState) {
-			renderIncipitMenuItem(c, h, it, st, semantic, scale)
+			renderIncipitMenuItem(c, h, it, st, semantic, scale, closeMenu)
 		},
 		overlay.ContextMenuOpts{
 			Open:       slot.open,
+			Focusable:  focusable,
 			Label:      label,
 			ZOrder:     240,
 			Transition: PopoverTransition(scale, true),

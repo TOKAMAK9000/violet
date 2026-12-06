@@ -41,7 +41,7 @@ func (d *DecodedImage) Size() (int, int) {
 	return d.W, d.H
 }
 
-func (d *DecodedImage) handleFor(cache *gpu.ImageCache) (gpu.ImageHandle, bool) {
+func (d *DecodedImage) HandleFor(cache *gpu.ImageCache) (gpu.ImageHandle, bool) {
 	if d == nil || cache == nil || d.W <= 0 || d.H <= 0 || len(d.RGBA) < d.W*d.H*4 {
 		return gpu.ImageHandle{}, false
 	}

@@ -353,7 +353,7 @@ func (el *Element) paintFigure(p *paint.Painter, u *unitLayout, ux, uy float32, 
 			// A long picture shows its top, its region kept in proportion.
 			uv.H = float64(u.crop)
 		}
-		if h, ok := bitmap.handleFor(el.images); ok {
+		if h, ok := bitmap.HandleFor(el.images); ok {
 			clipRect(p, box, radius, func() {
 				p.Image(rectF(box), paint.Radii(radius), h, uv, paint.White.WithAlpha(alpha))
 			})

@@ -103,7 +103,7 @@ func (b MenuButton) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 			_ = h
 		},
 		func(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overlay.MenuRenderItemState) {
-			renderIncipitMenuItem(c, h, it, st, semantic, scale)
+			renderIncipitMenuItem(c, h, it, st, semantic, scale, func() { open.Set(false) })
 		},
 		overlay.MenuOpts{
 			Label:      b.Label,
