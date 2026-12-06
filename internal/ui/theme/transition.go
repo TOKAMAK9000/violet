@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/caelyreth/incipit/internal/ui/motion"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/ui"
 )
 
 // ThemeTransition is about how long a theme or accent change takes to
@@ -80,9 +80,9 @@ func (t *Transition) At(settings Settings, now time.Time) (Theme, bool) {
 	colors := colorsOf(&result)
 	for index, color := range colors {
 		*color = ui.RGBA(
-			channel(t.channels[4*index]),
-			channel(t.channels[4*index+1]),
-			channel(t.channels[4*index+2]),
+			float32(channel(t.channels[4*index]))/255,
+			float32(channel(t.channels[4*index+1]))/255,
+			float32(channel(t.channels[4*index+2]))/255,
 			float32(channel(t.channels[4*index+3]))/255,
 		)
 	}
@@ -118,12 +118,13 @@ func channel(spring motion.Spring) uint8 {
 	return uint8(max(0, min(255, math.Round(float64(spring.Value())))))
 }
 
-// channelsOf lists theme's colors as RGBA channels in field order.
+// channelsOf lists theme's colors as straight RGBA [0..255] channels in field order.
 func channelsOf(theme Theme) []float32 {
 	colors := colorsOf(&theme)
 	values := make([]float32, 0, 4*len(colors))
 	for _, color := range colors {
-		values = append(values, float32(color.R), float32(color.G), float32(color.B), float32(color.A))
+		p := color.Paint()
+		values = append(values, p.R*255, p.G*255, p.B*255, p.A*255)
 	}
 	return values
 }

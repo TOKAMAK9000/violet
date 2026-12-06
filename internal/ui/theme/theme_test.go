@@ -1,6 +1,10 @@
 package theme
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/ekesti/etch/ui"
+)
 
 func TestProseMetricsKeepReferenceProportionsAndClamp(t *testing.T) {
 	t.Parallel()
@@ -27,20 +31,7 @@ func TestMathFontEmbedded(t *testing.T) {
 	}
 }
 
-func TestMyGoThemeCarriesSemanticMaterial(t *testing.T) {
-	t.Parallel()
-	settings := DefaultSettings()
-	semantic := settings.Semantic()
-	native := settings.MyGoTheme()
-	if semantic.Text.Default != native.Text || semantic.Surface.Background != native.Background {
-		t.Fatalf("semantic theme did not reach MyGo")
-	}
-	if native.FontSize != 16 || native.Spacing != 4 || native.Radius != 8 {
-		t.Fatalf("metrics = font %v spacing %v radius %v", native.FontSize, native.Spacing, native.Radius)
-	}
-}
-
-func TestMyGoThemeTurnsDarkHalfwayThroughABlend(t *testing.T) {
+func TestThemeContextAndLuminanceTurnDarkHalfwayThroughABlend(t *testing.T) {
 	t.Parallel()
 	light := DefaultSettings()
 	light.Appearance = Daybreak
@@ -50,12 +41,12 @@ func TestMyGoThemeTurnsDarkHalfwayThroughABlend(t *testing.T) {
 	// Starfield: still dark.
 	blend := light.Semantic()
 	from, to := dark.Semantic().Surface.Background, light.Semantic().Surface.Background
-	blend.Surface.Background = from.Mix(to, 0.3)
-	if !light.MyGoThemeFor(blend).Dark {
+	blend.Surface.Background = ui.Mix(nil, from, to, ui.F(0.3))
+	if !DarkFor(blend) {
 		t.Error("a third of the way to Daybreak, the controls turned light")
 	}
-	blend.Surface.Background = from.Mix(to, 0.7)
-	if dark.MyGoThemeFor(blend).Dark {
+	blend.Surface.Background = ui.Mix(nil, from, to, ui.F(0.7))
+	if DarkFor(blend) {
 		t.Error("most of the way to Daybreak, the controls stayed dark")
 	}
 }
