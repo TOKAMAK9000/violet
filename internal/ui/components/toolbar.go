@@ -108,8 +108,11 @@ func (b ToolBar) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 		tools, settleWait = b.Settle.settled(tools, c.Now())
 	}
 	if settleWait > 0 {
+		v := c.View()
 		ui.After(c.KeyStr("tb-settle-"+b.Key), true, settleWait, func() {
-			c.RequestFrame()
+			if v != nil {
+				v.RequestFrame()
+			}
 		})
 	}
 	if b.Size == 0 {

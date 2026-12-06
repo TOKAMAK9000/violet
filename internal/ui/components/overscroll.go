@@ -67,7 +67,22 @@ func (s OverscrollStyle) Scroll(
 	position, delta, low, high, viewport, uiFontSize float32,
 	event input.SurfaceEvent,
 ) float32 {
-	evTime := motion.EventTime(event.Timestamp)
+	return s.ScrollAt(wheel, elastic, position, delta, low, high, viewport, uiFontSize, event, motion.EventTime(event.Timestamp))
+}
+
+// ScrollAt is Scroll using an explicit wall/clock timestamp so tests and live
+// views share the same clock between input events and Step calls.
+func (s OverscrollStyle) ScrollAt(
+	wheel *motion.Wheel,
+	elastic *motion.Elastic,
+	position, delta, low, high, viewport, uiFontSize float32,
+	event input.SurfaceEvent,
+	now time.Time,
+) float32 {
+	evTime := now
+	if evTime.IsZero() {
+		evTime = motion.EventTime(event.Timestamp)
+	}
 	phase := motion.Phase(event.Precise, event.Momentum)
 	if phase == motion.Direct && event.DX == 0 && event.DY == 0 {
 		// An empty direct event: the fingers lifted.

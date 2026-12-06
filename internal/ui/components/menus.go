@@ -63,6 +63,13 @@ func (m *Menu) Separator() {
 	m.items = append(m.items, &MenuEntry{isSep: true})
 }
 
+// EditItems appends standard Cut, Copy, Paste, and Select All entries backed by overlay.EditMenuItems.
+func (m *Menu) EditItems(enabled func(cmd string) bool, run func(cmd string)) {
+	for _, it := range overlay.EditMenuItems(enabled, run) {
+		m.Item(it.Label, it.OnSelect).Disabled(it.Disabled).Accelerator(it.Shortcut)
+	}
+}
+
 func (e *MenuEntry) Disabled(v bool) *MenuEntry       { e.disabled = v; return e }
 func (e *MenuEntry) Checked(v bool) *MenuEntry        { e.checked = v; return e }
 func (e *MenuEntry) Accelerator(a string) *MenuEntry  { e.accelerator = a; return e }
@@ -174,18 +181,30 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 	})
 }
 
+type contextMenuSlot struct {
+	open  *ui.State[bool]
+	items []overlay.MenuItem
+}
+
 // AttachContextMenu renders target wrapped in an overlay.ContextMenu built lazily via build.
 func AttachContextMenu(c *ui.Ctx, semantic theme.Theme, label string, build func(*Menu), renderTarget func(c *ui.Ctx, h ui.Handle)) {
 	scale := UIFontSize(c)
-	var m Menu
-	if build != nil {
-		build(&m)
+	slot := ui.Use(c, func() *contextMenuSlot {
+		return &contextMenuSlot{open: ui.NewState(false)}
+	})
+	if slot.open.Get(c) {
+		var m Menu
+		if build != nil {
+			build(&m)
+		}
+		slot.items = m.overlayItems()
 	}
-	overlay.ContextMenu(c, m.overlayItems(), renderTarget,
+	overlay.ContextMenu(c, slot.items, renderTarget,
 		func(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overlay.MenuRenderItemState) {
 			renderIncipitMenuItem(c, h, it, st, semantic, scale)
 		},
 		overlay.ContextMenuOpts{
+			Open:       slot.open,
 			Label:      label,
 			ZOrder:     240,
 			Transition: PopoverTransition(scale, true),

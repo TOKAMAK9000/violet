@@ -67,6 +67,7 @@ func (w *WheelSpring) Turn(delta float32, now time.Time) {
 	w.lastTurn = now
 	rem := w.target - w.pos
 	if rem*delta < 0 {
+		w.handed = w.pos
 		w.target = w.pos + delta
 		w.vel = 0
 	} else {
