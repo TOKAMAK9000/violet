@@ -3,8 +3,25 @@ package motion
 import (
 	"time"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
+
+// ScrollState mirrors a scrollable host container's mutable offsets and bounds
+// for edge-physics calculation.
+type ScrollState struct {
+	X, Y       float32
+	MaxX, MaxY float32
+}
+
+// EventTime converts a SurfaceEvent monotonic Timestamp duration into a time.Time,
+// preserving zero when Timestamp is zero.
+func EventTime(ts time.Duration) time.Time {
+	if ts == 0 {
+		return time.Time{}
+	}
+	return time.Unix(0, 0).Add(ts)
+}
 
 // Axis says which ways a surface scrolls.
 type Axis uint8
@@ -25,42 +42,43 @@ type Overscroll struct {
 // travel at once. Pulling back from a stretched edge returns to the
 // content whatever passes through the edge.
 func (o *Overscroll) Handle(
-	event ui.InputEvent,
-	state *ui.ScrollState,
+	event input.SurfaceEvent,
+	state *ScrollState,
 	axis Axis,
 	limit float32,
 	profile Profile,
 ) bool {
-	if o == nil || state == nil || event.Kind != ui.InputScroll {
+	if o == nil || state == nil || event.Kind != input.PointerScroll {
 		return false
 	}
-	dx, dy := event.DX, event.DY
-	if event.Mods&ui.Shift != 0 && dx == 0 {
+	dx, dy := float32(event.DX), float32(event.DY)
+	if event.Mods&input.ModShift != 0 && dx == 0 {
 		dx, dy = dy, 0
 	}
-	input := Phase(event.Precise, event.Momentum)
-	if input == Direct && dx == 0 && dy == 0 {
+	in := Phase(event.Precise, event.Momentum)
+	if in == Direct && dx == 0 && dy == 0 {
 		// An empty direct event: the fingers lifted.
 		o.x.Lift()
 		o.y.Lift()
 		return false
 	}
+	evTime := EventTime(event.Timestamp)
 	handled := false
 	if axis&Horizontal != 0 && dx != 0 {
-		if position, ok := pull(&o.x, dx, state.X, state.MaxX, input, event.Time, limit, profile); ok {
+		if position, ok := pull(&o.x, dx, state.X, state.MaxX, in, evTime, limit, profile); ok {
 			state.X = position
 			handled = true
 		}
 	} else {
-		o.x.Observe(0, input, event.Time)
+		o.x.Observe(0, in, evTime)
 	}
 	if axis&Vertical != 0 && dy != 0 {
-		if position, ok := pull(&o.y, dy, state.Y, state.MaxY, input, event.Time, limit, profile); ok {
+		if position, ok := pull(&o.y, dy, state.Y, state.MaxY, in, evTime, limit, profile); ok {
 			state.Y = position
 			handled = true
 		}
 	} else {
-		o.y.Observe(0, input, event.Time)
+		o.y.Observe(0, in, evTime)
 	}
 	return handled
 }
@@ -84,17 +102,20 @@ func (o *Overscroll) Offset() (x, y float32) {
 }
 
 // Apply moves content by the current physical edge displacement.
-func (o *Overscroll) Apply(c *ui.Context, content ui.Element, animate bool) {
+func (o *Overscroll) Apply(c *ui.Ctx, content ui.Handle, animate bool) ui.Handle {
 	if o == nil || c == nil {
-		return
+		return content
 	}
-	x, y, moving := o.Step(c.Now(), animate)
+	x, y, moving := o.Step(time.Now(), animate)
 	if moving {
-		c.AnimationFrame()
+		if surf := c.Surface(); surf != nil {
+			surf.MarkDirty(input.DirtyTree)
+		}
 	}
 	if x != 0 || y != 0 {
-		content.Translate(x, y)
+		content = content.Translate(ui.F(x), ui.F(y))
 	}
+	return content
 }
 
 // Reset returns the surface to rest at its edge.

@@ -4,14 +4,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
 const frame = 16 * time.Millisecond
 
-var epoch = time.Unix(1_700_000_000, 0)
+var epoch = time.Unix(0, 0)
 
-func at(frames int) time.Time { return epoch.Add(time.Duration(frames) * frame) }
+func at(frames int) time.Time    { return epoch.Add(ts(frames)) }
+func ts(frames int) time.Duration { return time.Second + time.Duration(frames)*frame }
 
 func TestScrollPhase(t *testing.T) {
 	for _, test := range []struct {
@@ -118,13 +119,13 @@ func TestPullingBackRetracesAndHandsTheRestToTheContent(t *testing.T) {
 }
 
 func TestOverscrollOnlyTakesInputBeyondAnEdge(t *testing.T) {
-	var state ui.ScrollState
+	var state ScrollState
 	state.MaxY = 100
 	state.Y = 40
 	var over Overscroll
 	over.Step(at(0), true)
-	direct := func(dy float32) ui.InputEvent {
-		return ui.InputEvent{Kind: ui.InputScroll, DY: dy, Precise: true}
+	direct := func(dy float64) input.SurfaceEvent {
+		return input.SurfaceEvent{Kind: input.PointerScroll, DY: dy, Precise: true}
 	}
 	if over.Handle(direct(20), &state, Vertical, 64, DefaultProfile) {
 		t.Fatal("scroll with room was taken from the container")
@@ -154,13 +155,13 @@ func TestOverscrollOnlyTakesInputBeyondAnEdge(t *testing.T) {
 
 // Scroll events need not carry a time: the hold must come from the frames.
 func TestAGestureWithoutTimesHoldsTheEdge(t *testing.T) {
-	var state ui.ScrollState
+	var state ScrollState
 	state.MaxY, state.Y = 100, 100
 	var over Overscroll
 	over.Step(at(0), true)
 	previous := float32(0)
 	for n := 1; n <= 20; n++ {
-		over.Handle(ui.InputEvent{Kind: ui.InputScroll, DY: 6, Precise: true}, &state, Vertical, 64, DefaultProfile)
+		over.Handle(input.SurfaceEvent{Kind: input.PointerScroll, DY: 6, Precise: true}, &state, Vertical, 64, DefaultProfile)
 		_, y, _ := over.Step(at(n), true)
 		if y > previous {
 			t.Fatalf("frame %d sprang back under the fingers: %v after %v", n, y, previous)
@@ -171,11 +172,11 @@ func TestAGestureWithoutTimesHoldsTheEdge(t *testing.T) {
 
 // A run of wheel notches at an edge swings it smoothly: no frame jumps.
 func TestWheelNotchesSwingWithoutJumping(t *testing.T) {
-	var state ui.ScrollState
+	var state ScrollState
 	state.MaxY, state.Y = 100, 100
 	var over Overscroll
 	over.Step(at(0), true)
-	notch := ui.InputEvent{Kind: ui.InputScroll, DY: 40}
+	notch := input.SurfaceEvent{Kind: input.PointerScroll, DY: 40}
 	if !over.Handle(notch, &state, Vertical, 64, DefaultProfile) {
 		t.Fatal("a notch at the end was not taken")
 	}
@@ -206,11 +207,11 @@ func TestWheelNotchesSwingWithoutJumping(t *testing.T) {
 }
 
 func TestPreciseScrollSplitsAtTheEdge(t *testing.T) {
-	var state ui.ScrollState
+	var state ScrollState
 	state.Y = 90
 	state.MaxY = 100
 	var over Overscroll
-	event := ui.InputEvent{Kind: ui.InputScroll, DY: 20, Precise: true}
+	event := input.SurfaceEvent{Kind: input.PointerScroll, DY: 20, Precise: true}
 	if !over.Handle(event, &state, Vertical, 64, DefaultProfile) {
 		t.Fatal("precise overshoot was not taken")
 	}
@@ -223,16 +224,16 @@ func TestPreciseScrollSplitsAtTheEdge(t *testing.T) {
 }
 
 func TestMomentumPushesOncePerGesture(t *testing.T) {
-	var state ui.ScrollState
+	var state ScrollState
 	state.MaxY, state.Y = 100, 100
 	var over Overscroll
 	over.Step(at(0), true)
 	// Inertia at 30 DIPs a frame comes in at about 1900 DIPs a second.
-	momentum := ui.InputEvent{Kind: ui.InputScroll, DY: 30, Precise: true, Momentum: true, Time: at(0)}
+	momentum := input.SurfaceEvent{Kind: input.PointerScroll, DY: 30, Precise: true, Momentum: true, Timestamp: ts(0)}
 	over.Handle(momentum, &state, Vertical, 64, DefaultProfile)
 	deepest := float32(0)
 	for n := 1; n <= 60; n++ {
-		momentum.Time = at(n)
+		momentum.Timestamp = ts(n)
 		over.Handle(momentum, &state, Vertical, 64, DefaultProfile)
 		_, y, _ := over.Step(at(n), true)
 		deepest = min(deepest, y)
@@ -245,9 +246,9 @@ func TestMomentumPushesOncePerGesture(t *testing.T) {
 	}
 	// A new gesture, though it starts inside the content, pushes again.
 	state.Y = 60
-	over.Handle(ui.InputEvent{Kind: ui.InputScroll, DY: 10, Precise: true}, &state, Vertical, 64, DefaultProfile)
+	over.Handle(input.SurfaceEvent{Kind: input.PointerScroll, DY: 10, Precise: true}, &state, Vertical, 64, DefaultProfile)
 	state.Y = 100
-	momentum.Time = at(61)
+	momentum.Timestamp = ts(61)
 	over.Handle(momentum, &state, Vertical, 64, DefaultProfile)
 	if _, y, _ := over.Step(at(62), true); y >= 0 {
 		t.Fatalf("a new gesture's inertia did not push the edge: %v", y)
@@ -255,15 +256,15 @@ func TestMomentumPushesOncePerGesture(t *testing.T) {
 }
 
 func TestMomentumReleasesAHeldEdge(t *testing.T) {
-	var state ui.ScrollState
+	var state ScrollState
 	state.MaxY, state.Y = 100, 100
 	var over Overscroll
 	over.Step(at(0), true)
-	over.Handle(ui.InputEvent{Kind: ui.InputScroll, DY: 20, Precise: true}, &state, Vertical, 64, DefaultProfile)
+	over.Handle(input.SurfaceEvent{Kind: input.PointerScroll, DY: 20, Precise: true}, &state, Vertical, 64, DefaultProfile)
 	if !over.y.held {
 		t.Fatal("direct gesture did not hold the edge")
 	}
-	over.Handle(ui.InputEvent{Kind: ui.InputScroll, DY: 4, Precise: true, Momentum: true}, &state, Vertical, 64, DefaultProfile)
+	over.Handle(input.SurfaceEvent{Kind: input.PointerScroll, DY: 4, Precise: true, Momentum: true}, &state, Vertical, 64, DefaultProfile)
 	if over.y.held {
 		t.Fatal("momentum kept the edge pinned after the gesture ended")
 	}
