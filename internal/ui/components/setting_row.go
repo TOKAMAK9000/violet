@@ -28,14 +28,14 @@ func (r SettingRow) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 	inset := theme.Space16.DIPs(scale)
 	lead := inset + r.Indent
 	return ui.Col(c).Shrink(0).W(ui.Pct(1)).MinW(ui.Px(0)).Body(func() {
-		ui.Wrap(c).W(ui.Pct(1)).MinW(ui.Px(0)).
+		ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).
 			MinH(ui.Px(theme.DefaultControls.Scaled(scale).Row+theme.Space12.DIPs(scale))).
 			Align(ui.AlignSpaceBetween, ui.AlignCenter).
-			RowColGap(theme.Space16.DIPs(scale), theme.Space16.DIPs(scale)).
+			Gap(theme.Space16.DIPs(scale)).
 			Pad(ui.PadTRBL(theme.Space12.DIPs(scale), inset, theme.Space12.DIPs(scale), lead)).
 			Body(func() {
-				ui.Col(c).W(ui.Flex(1)).MinW(ui.Px(180*scale/theme.DefaultUIFontSize)).
-					MaxW(ui.Pct(1)).Gap(theme.Space02.DIPs(scale)).Body(func() {
+				ui.Col(c).W(ui.Flex(1)).MinW(ui.Px(0)).
+					Gap(theme.Space02.DIPs(scale)).Body(func() {
 					ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space04.DIPs(scale)).Body(func() {
 						if r.LabelText != nil {
 							r.LabelText()

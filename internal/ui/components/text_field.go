@@ -63,6 +63,7 @@ func (f TextField) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 
 	borderCol := semantic.Border.Variant
 	field := ui.Row(c.KeyStr("tf-row-"+f.Key)).
+		W(ui.Pct(1)).
 		H(ui.Px(height)).
 		MinW(ui.Px(0)).
 		Pad(ui.PadTRBL(0, theme.Space04.DIPs(scale), 0, theme.Space08.DIPs(scale))).
@@ -79,7 +80,7 @@ func (f TextField) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 		}
 		phCol := semantic.Text.Muted
 		fgCol := semantic.Text.Default
-		edit.TextInput(c.KeyStr(f.Key), nil, edit.TextInputOpts{
+		ti := edit.TextInput(c.KeyStr(f.Key), nil, edit.TextInputOpts{
 			Buffer:           slot.buf,
 			Placeholder:      f.Placeholder,
 			Style:            style,
@@ -100,11 +101,8 @@ func (f TextField) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 					f.Submit()
 				}
 			},
-			Render: func(c *ui.Ctx, st edit.TextInputRenderState) {
-				inputKey = st.Handle.Key()
-				st.Handle.W(ui.Flex(1)).MinW(ui.Px(0))
-			},
-		})
+		}).W(ui.Flex(1)).MinW(ui.Px(0)).Clip(ui.ClipRect)
+		inputKey = ti.Key()
 		curVal := slot.buf.Text()
 		if f.Value != nil && *f.Value != "" {
 			curVal = *f.Value
