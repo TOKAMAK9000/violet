@@ -6,7 +6,7 @@ require (
 	github.com/blevesearch/bleve/v2 v2.6.3
 	github.com/caelyreth/untie v0.5.1
 	github.com/clipperhouse/uax29/v2 v2.7.0
-	github.com/egoist/mygo v0.10.0
+	github.com/ekesti/etch v0.0.0
 	github.com/ekesti/limn v0.5.0
 	github.com/yuin/goldmark v1.8.7
 	golang.org/x/image v0.47.0
@@ -67,9 +67,7 @@ tool (
 	github.com/caelyreth/incipit/tools/fetch
 	github.com/caelyreth/incipit/tools/fonts
 	github.com/caelyreth/incipit/tools/icon
-	github.com/caelyreth/incipit/tools/locales
 	github.com/caelyreth/incipit/tools/release
-	github.com/egoist/mygo/cmd/mygo
 )
 
-replace github.com/egoist/mygo => github.com/caelyreth/evil-mygo v0.0.0-20261203153137-3edeca7a1fa6
+replace github.com/ekesti/etch => /Users/caelyreth/Craftbench/TideBook/etch

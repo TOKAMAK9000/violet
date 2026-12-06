@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/i18n"
 )
 
 // Describe says a key's value in words, as a filter shows it: 7d as "in
@@ -30,25 +29,9 @@ func Describe(k *Key, v string) string {
 	return v
 }
 
-// datePresets are the named dates as CLDR says them: this one, or the one
-// before, of a unit.
-var datePresets = map[string]struct {
-	ago  float64
-	unit i18n.RelativeTimeUnit
-}{
-	"today": {0, i18n.RelativeDay}, "yesterday": {-1, i18n.RelativeDay},
-	"this-week": {0, i18n.RelativeWeek}, "last-week": {-1, i18n.RelativeWeek},
-	"this-month": {0, i18n.RelativeMonth}, "last-month": {-1, i18n.RelativeMonth},
-	"this-year": {0, i18n.RelativeYear}, "last-year": {-1, i18n.RelativeYear},
-}
-
 // datePresetWords is the named date v in words, false if v names none.
 func datePresetWords(v string) (string, bool) {
-	p, ok := datePresets[v]
-	if !ok {
-		return "", false
-	}
-	return i18n.FormatRelativeTime(i18n.Locale(), p.ago, p.unit, i18n.RelativeTimeOptions{Auto: true}), true
+	return locales.DatePresetWords(v)
 }
 
 func describeDates(v string) string {
@@ -87,7 +70,7 @@ func describeDates(v string) string {
 	case "<=":
 		return locales.UpTo(point)
 	}
-	if _, named := datePresets[v]; named {
+	if _, named := datePresetWords(v); named {
 		return point
 	}
 	if len(v) == len("2006-01-02") {

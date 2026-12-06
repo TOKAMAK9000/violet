@@ -16,13 +16,12 @@ import (
 	"strings"
 
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/i18n"
 )
 
 // Text is a key's words, or the key itself when it has none.
 func Text(key string) string {
 	name := catalogKey(key)
-	m, _, ok := locales.Catalog.Message(i18n.Locale(), name)
+	m, _, ok := locales.Catalog.Message("en", name)
 	if !ok {
 		return key
 	}
@@ -33,12 +32,12 @@ func Text(key string) string {
 			args[arg.Name] = "{" + strings.ReplaceAll(arg.Name, "_", ".") + "}"
 		}
 	}
-	return locales.Catalog.Format(i18n.Locale(), name, args)
+	return locales.Catalog.Format("en", name, args)
 }
 
 // Has reports whether a key has words.
 func Has(key string) bool {
-	_, _, ok := locales.Catalog.Message(i18n.Locale(), catalogKey(key))
+	_, _, ok := locales.Catalog.Message("en", catalogKey(key))
 	return ok
 }
 
