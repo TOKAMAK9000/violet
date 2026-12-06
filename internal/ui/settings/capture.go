@@ -5,7 +5,8 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // captureLine is the one control that takes a shortcut, in place of a
@@ -44,14 +45,15 @@ const (
 	captureReserved  = "reserved"
 )
 
-// captureSwap crosses one state's words over to the next in place.
-var captureSwap = ui.ElementTransition{
-	Animation: &keySpring,
-	Enter:     &ui.Motion{Y: 3, Opacity: 0},
-	Exit:      &ui.Motion{Y: -3, Opacity: 0},
+type captureSlot struct {
+	wasLive   bool
+	live      bool
+	canceling bool
+	cancel    func()
+	line      captureLine
 }
 
-func (s *State) captureLine(c *ui.Context, semantic theme.Theme, line captureLine) {
+func (s *State) captureLine(c *ui.Ctx, semantic theme.Theme, line captureLine) {
 	scale := s.Theme.UIFontSize
 	metrics := theme.DefaultControls.Scaled(scale)
 	animate := s.motion(c)
@@ -72,38 +74,90 @@ func (s *State) captureLine(c *ui.Context, semantic theme.Theme, line captureLin
 	case !line.Compact:
 		height += theme.Space08.DIPs(scale)
 	}
-	capture := ui.Row(c).Key(line.Key).Role(ui.RoleTextField).Label(message).
-		Height(height).WidthPercent(100).MinWidth(0).AlignItems(ui.Center).
-		Padding(0, theme.Space06.DIPs(scale), 0, theme.Space12.DIPs(scale)).Radius(metrics.Radius).
-		Background(semantic.Surface.Inset).Clip()
-	if animate {
-		edge = capture.AnimateColor("edge", edge, components.Glide(components.MotionNormal))
+	isWarn := state != captureRecording
+	warnFrac := float32(0)
+	if isWarn {
+		warnFrac = 1
 	}
-	capture.Border(1, edge)
-	// The same line may close and open again before its fold shuts: each
-	// recording tracks the keyboard afresh.
-	wasLive := ui.Local(capture, "live", func() bool { return false })
-	if line.Live {
-		s.holdKeyboard(capture, !*wasLive, line)
-	}
-	*wasLive = line.Live
+	t := components.Follow(c, "capture-edge-"+line.Key, warnFrac, components.MotionNormal, animate)
+	edgeCol := mixColor(semantic.Border.Focused, semantic.Status.Warning.Foreground, t)
 
-	capture.Children(func() {
-		// The words of each state, and of each chord found taken, are their
-		// own element, so a change crosses over rather than cutting.
-		content := ui.Row(c).Key(state + message).Grow(1).Shrink(1).MinWidth(0).
-			AlignItems(ui.Center).Gap(theme.Space06.DIPs(scale))
-		if animate {
-			content.Transition(captureSwap)
+	slot := ui.Use(c.KeyStr("cap-slot-"+line.Key), func() *captureSlot { return &captureSlot{} })
+	slot.line = line
+	slot.live = line.Live
+	slot.canceling = false
+	slot.cancel = line.Cancel
+	v := c.View()
+
+	capH := ui.Row(c.KeyStr(line.Key)).
+		Access(ui.Access{Role: input.RoleTextField, Label: message}).
+		H(ui.Px(height)).W(ui.Pct(1)).MinW(ui.Px(0)).Align(ui.AlignStart, ui.AlignCenter).
+		Pad(ui.PadTRBL(0, theme.Space06.DIPs(scale), 0, theme.Space12.DIPs(scale))).
+		Radius(metrics.Radius).
+		Bg(semantic.Surface.Inset).
+		Border(ui.Border{Width: 1, Color: edgeCol}).
+		Clip(ui.ClipRounded)
+
+	if line.Live {
+		capH = capH.FocusNode(ui.FocusNode{
+			CaptureShortcuts: true,
+			OnBlur: func() {
+				if slot.live && !slot.canceling && slot.cancel != nil {
+					slot.canceling = true
+					slot.cancel()
+					v.RequestFrame()
+				}
+			},
+		}).Input(ui.Input{
+			OnCommand: func(ev *ui.InputEvent) {
+				ev.StopPropagation()
+			},
+			OnKeyDown: func(ev *ui.InputEvent) {
+				cur := slot.line
+				switch {
+				case ev.Mods == 0 && ev.Key == input.KeyEscape:
+					slot.canceling = true
+					if cur.Cancel != nil {
+						cur.Cancel()
+					}
+				case ev.Mods == 0 && ev.Key == input.KeyEnter && cur.Conflict != nil &&
+					!cur.Conflict.Reserved && cur.Replace != nil:
+					slot.canceling = true
+					cur.Replace()
+				case ev.Mods == 0 && cur.Clear != nil &&
+					(ev.Key == input.KeyBackspace || ev.Key == input.KeyDelete):
+					slot.canceling = true
+					cur.Clear()
+				default:
+					raw := input.SurfaceEvent{
+						Kind: ev.Kind, Key: ev.Key, PhysicalKey: ev.PhysicalKey,
+						Code: ev.Code, Mods: ev.Mods, Repeat: ev.Repeat, Text: ev.Text,
+					}
+					if chords := keymap.EventChords(raw, keymap.PlatformCurrent); len(chords) > 0 && cur.Chosen != nil {
+						cur.Chosen(chords[0])
+					}
+				}
+				ev.StopPropagation()
+				v.RequestFrame()
+			},
+		})
+		if !slot.wasLive || !c.IsFocused(capH.Key()) {
+			c.Focus(capH.Key(), ui.FocusOpts{Quiet: true, PreventScroll: true})
 		}
-		content.Children(func() {
+	}
+	slot.wasLive = line.Live
+	_ = edge
+
+	capH.Body(func() {
+		ui.Row(c.KeyStr(state+message)).W(ui.Flex(1)).Shrink(1).MinW(ui.Px(0)).
+			Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space06.DIPs(scale)).Body(func() {
 			icon, tint := components.IconKeyboard, semantic.Icon.Accent
 			if state != captureRecording {
 				icon, tint = components.IconWarning, semantic.Status.Warning.Foreground
 			}
-			ui.Icon(c, icon.SVG()).FontSize(16 * scale / theme.DefaultUIFontSize).TextColor(tint)
+			components.Icon(c, icon.SVG(), 16*scale/theme.DefaultUIFontSize, tint)
 			components.CenteredLabel(c, message, theme.TextSmall, semantic.Text.Default).
-				Grow(1).Shrink(1).MinWidth(0)
+				W(ui.Flex(1)).Shrink(1).MinW(ui.Px(0))
 			s.captureTrailing(c, semantic, state, line)
 		})
 	})
@@ -111,12 +165,13 @@ func (s *State) captureLine(c *ui.Context, semantic theme.Theme, line captureLin
 
 // captureTrailing is the end of the line: what the keys can do now, and the
 // buttons that do the rest.
-func (s *State) captureTrailing(c *ui.Context, semantic theme.Theme, state string, line captureLine) {
+func (s *State) captureTrailing(c *ui.Ctx, semantic theme.Theme, state string, line captureLine) {
+	v := c.View()
 	// The end keeps its size; the message before it is what gives way.
 	hint := func(text string) {
 		// Set in from the edge as far as a button's words are.
 		components.CenteredLabel(c, text, theme.TextXSmall, semantic.Text.Muted).Shrink(0).
-			Padding(0, theme.Space06.DIPs(s.Theme.UIFontSize), 0, 0)
+			Pad(ui.PadTRBL(0, theme.Space06.DIPs(s.Theme.UIFontSize), 0, 0))
 	}
 	// Pressed, a button leaves the keyboard with the line, which would
 	// otherwise take its losing the focus for giving up.
@@ -127,9 +182,10 @@ func (s *State) captureTrailing(c *ui.Context, semantic theme.Theme, state strin
 			Action: func() {
 				if line.Live && action != nil {
 					action()
+					v.RequestFrame()
 				}
 			},
-		}.View(c, semantic).KeepFocus().Shrink(0)
+		}.View(c, semantic).PreserveFocus().Shrink(0)
 	}
 	switch state {
 	case captureTaken:
@@ -149,54 +205,4 @@ func (s *State) captureTrailing(c *ui.Context, semantic theme.Theme, state strin
 			button("capture-reset", locales.UseDefault(), components.SubtleButton, line.Reset)
 		}
 	}
-}
-
-// holdKeyboard keeps the keyboard with a live line and takes the next chord.
-// It keeps the focus every frame, not only as it appears: the key or
-// keycaps pressed to start recording take the focus as they are clicked, and
-// a line that let them keep it would leave Tab to move the focus and other
-// chords to whatever holds it. A press elsewhere, which leaves the focus
-// where it is when it lands on a button (as a Mac's do), or the focus moved
-// away, ends the recording.
-//
-// The host stands its menu down meanwhile, so chords such as ⌘N reach the
-// line as keys. A menu role's command arriving meanwhile is taken and
-// dropped, so it never acts while a key is being recorded.
-func (s *State) holdKeyboard(capture ui.Element, fresh bool, line captureLine) {
-	held := ui.Local(capture, "held", func() bool { return false })
-	if fresh {
-		*held = false
-	}
-	if *held && (!capture.Focused() || capture.PressedOutside()) {
-		*held = false
-		line.Cancel()
-		return
-	}
-	capture.Focusable().FocusRing(false).Focus()
-	*held = capture.Focused()
-	capture.HandleInput(func(event ui.InputEvent) bool {
-		switch event.Kind {
-		case ui.InputCommand:
-			return true
-		case ui.InputKeyDown:
-		default:
-			return false
-		}
-		switch {
-		case event.Mods == 0 && event.Key == ui.KeyEscape:
-			line.Cancel()
-		case event.Mods == 0 && event.Key == ui.KeyEnter && line.Conflict != nil &&
-			!line.Conflict.Reserved && line.Replace != nil:
-			line.Replace()
-		case event.Mods == 0 && line.Clear != nil &&
-			(event.Key == ui.KeyBackspace || event.Key == ui.KeyDelete):
-			line.Clear()
-		default:
-			// A bare modifier waits for the key it modifies.
-			if chords := keymap.EventChords(event, keymap.PlatformCurrent); len(chords) > 0 {
-				line.Chosen(chords[0])
-			}
-		}
-		return true
-	})
 }

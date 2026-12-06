@@ -7,11 +7,17 @@ import (
 	"github.com/caelyreth/incipit/internal/app/keymap"
 	appsettings "github.com/caelyreth/incipit/internal/app/settings"
 	"github.com/caelyreth/incipit/internal/app/themes"
-	appupdater "github.com/caelyreth/incipit/internal/app/updater"
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/ui"
 )
+
+// FontFamily describes one installed or bundled font family available to pick.
+type FontFamily struct {
+	Name       string
+	Registered bool
+	Monospaced bool
+}
 
 type State struct {
 	// Query is the words the sections are found by, as last drawn.
@@ -50,27 +56,7 @@ type State struct {
 	// prose font picker.
 	Fonts       []FontRow
 	Font        func(id string, act FontAct)
-	SystemFonts []ui.FontFamily
-
-	// Languages are those the app is written in, its own first; Language
-	// is the one chosen, "" while the app follows the system's, and
-	// SetLanguage chooses one, "" for the system's.
-	Languages   []string
-	Language    string
-	SetLanguage func(tag string)
-
-	// Updates holds the current updater state and callbacks wired to the
-	// background updater service.
-	Updates                appupdater.Snapshot
-	UpdateCheck            func()
-	UpdateDownload         func()
-	UpdateCancel           func()
-	UpdateSkip             func()
-	UpdateRestart          func()
-	UpdateSetAutoChecks    func(bool)
-	UpdateSetAutoDownloads func(bool)
-	UpdateSetChannel       func(string)
-	UpdateOpenURL          func(string)
+	SystemFonts []FontFamily
 
 	// Notebook holds the active notebook location, verified backups, and
 	// user actions for revealing, relocating, or restoring a backup.
@@ -123,6 +109,16 @@ func (s *State) apply(change appsettings.Change) {
 	}
 }
 
-func (s *State) motion(c *ui.Context) bool {
+func (s *State) motion(c *ui.Ctx) bool {
 	return s != nil && components.MotionEnabled(c, s.Animate)
+}
+
+func mixColor(a, b ui.Color, t float32) ui.Color {
+	t = max(0, min(t, 1))
+	return ui.RGBA(
+		a.R+(b.R-a.R)*t,
+		a.G+(b.G-a.G)*t,
+		a.B+(b.B-a.B)*t,
+		a.A+(b.A-a.A)*t,
+	)
 }

@@ -6,8 +6,10 @@ import (
 
 	appsettings "github.com/caelyreth/incipit/internal/app/settings"
 	"github.com/caelyreth/incipit/internal/app/themes"
+	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 func TestThemeModeAndColorSchemePicker(t *testing.T) {
@@ -35,7 +37,7 @@ func TestThemeModeAndColorSchemePicker(t *testing.T) {
 	}
 	sync()
 
-	tester := ui.NewTester(state.cards(appsettings.Appearance), 640, 1400)
+	tester := newTester(t, state.cards(appsettings.Appearance), 640, 1400)
 	tester.Frame()
 
 	// Both Dark and Light color scheme rows are always visible, showing Starfield and Daybreak by default.
@@ -92,7 +94,7 @@ func TestCustomThemesRowShowsLoadIssues(t *testing.T) {
 	state.ThemeIssues = []themes.LoadIssue{
 		{Name: "broken.json", Err: errors.New("bad hex")},
 	}
-	tester := ui.NewTester(state.cards(appsettings.Appearance), 640, 1400)
+	tester := newTester(t, state.cards(appsettings.Appearance), 640, 1400)
 	tester.Frame()
 	if !tester.HasText(locales.ThemeLoadIssues(1)) {
 		t.Fatalf("missing load issue warning in %#v", tester.Texts())
@@ -119,12 +121,13 @@ func TestThemePickerSearchKeyboardAndNarrowLayout(t *testing.T) {
 
 	// Render the Interface card directly at a narrow width (360px) to verify wrapped custom theme controls stay inside bounds.
 	const cardWidth = float32(360)
-	tester := ui.NewTester(func(c *ui.Context) {
-		c.SetTheme(state.Theme.MyGoTheme())
+	tester := newTester(t, func(c *ui.Ctx) {
 		semantic := state.Theme.Semantic()
-		ui.Column(c).Fill().Padding(16).Children(func() {
-			ui.Column(c).Width(cardWidth).Children(func() {
-				state.SectionView(c, semantic, appsettings.Appearance.Key()+"/"+interfaceKey, "")
+		theme.Provide(c, state.Theme, semantic, func() {
+			ui.Col(c).Fill().PadAll(16).Body(func() {
+				ui.Col(c).W(ui.Px(cardWidth)).Body(func() {
+					state.SectionView(c, semantic, appsettings.Appearance.Key()+"/"+interfaceKey, "")
+				})
 			})
 		})
 	}, 420, 1400)
@@ -137,7 +140,7 @@ func TestThemePickerSearchKeyboardAndNarrowLayout(t *testing.T) {
 		if !ok {
 			t.Fatalf("missing %q in narrow layout", label)
 		}
-		if rect.X+rect.W > 16+cardWidth+1 {
+		if rect.X+rect.W > 16+float64(cardWidth)+1 {
 			t.Fatalf("%q overflowed narrow card: rect=%+v", label, rect)
 		}
 	}
@@ -152,7 +155,7 @@ func TestThemePickerSearchKeyboardAndNarrowLayout(t *testing.T) {
 	if !tester.HasText("Nord") || tester.HasText("Everforest Dark") {
 		t.Fatalf("search filter mismatch: %#v", tester.Texts())
 	}
-	tester.Key(0, ui.KeyEnter)
+	tester.Key(0, input.KeyEnter)
 	tester.Frame()
 	if product.Appearance.DarkTheme != "nord" {
 		t.Fatalf("Enter did not select Nord: DarkTheme=%q", product.Appearance.DarkTheme)

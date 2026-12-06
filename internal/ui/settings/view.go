@@ -7,7 +7,7 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/ui"
 )
 
 // The settings stand in the field as cards (field-and-desk.md §4.4.1):
@@ -63,8 +63,6 @@ func (s *State) appendSections(out []Section, category appsettings.Category, que
 		}
 	case appsettings.Notebook:
 		s.notebookSections(add, only, query)
-	case appsettings.Updates:
-		s.updatesSections(add, only, query)
 	case appsettings.Keymap:
 		if len(s.customized()) > 0 && s.Key == "" {
 			add(changedKey, locales.ResetKeys(), locales.ResetKeysDescription(), func() bool {
@@ -80,7 +78,7 @@ func (s *State) appendSections(out []Section, category appsettings.Category, que
 
 // SectionView draws the section id as the words find it: its category
 // and title over its rows, or nothing where the words no longer find it.
-func (s *State) SectionView(c *ui.Context, semantic theme.Theme, id, words string) {
+func (s *State) SectionView(c *ui.Ctx, semantic theme.Theme, id, words string) {
 	// A recording begun or ended while building, as a capture that lost
 	// the keyboard, is told before the frame ends.
 	defer s.reportRecording()
@@ -93,9 +91,9 @@ func (s *State) SectionView(c *ui.Context, semantic theme.Theme, id, words strin
 		}
 		for _, sec := range s.appendSections(nil, category, query, key) {
 			scale := s.Theme.UIFontSize
-			ui.Column(c).Key("settings-section-" + id).WidthPercent(100).MinWidth(0).Gap(theme.Space08.DIPs(scale)).Children(func() {
+			ui.Col(c.KeyStr("settings-section-"+id)).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(theme.Space08.DIPs(scale)).Body(func() {
 				components.Label(c, sec.Category.Title(), theme.TextXSmall, semantic.Text.Muted).
-					PaddingX(theme.Space04.DIPs(scale))
+					PadXY(theme.Space04.DIPs(scale), 0)
 				switch sec.Category {
 				case appsettings.Appearance:
 					s.appearanceSection(c, semantic, sec)
@@ -103,8 +101,6 @@ func (s *State) SectionView(c *ui.Context, semantic theme.Theme, id, words strin
 					s.editorSection(c, semantic, sec.Key, query)
 				case appsettings.Notebook:
 					s.notebookSection(c, semantic, sec)
-				case appsettings.Updates:
-					s.updatesSection(c, semantic, sec)
 				case appsettings.Keymap:
 					s.keymapSection(c, semantic, sec, query)
 				}
@@ -115,7 +111,7 @@ func (s *State) SectionView(c *ui.Context, semantic theme.Theme, id, words strin
 }
 
 // section draws a section's title and description over a card of its rows.
-func (s *State) section(c *ui.Context, semantic theme.Theme, sec Section, rows func()) {
+func (s *State) section(c *ui.Ctx, semantic theme.Theme, sec Section, rows func()) {
 	components.SectionHeader{Label: sec.Title, Description: sec.Description}.View(c, semantic)
 	components.SettingGroup{
 		Key: "settings-group-" + sec.Key, Label: sec.Title, Children: rows,

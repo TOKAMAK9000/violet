@@ -6,7 +6,6 @@ import (
 
 	appsettings "github.com/caelyreth/incipit/internal/app/settings"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 // TestMenusOnMacOnly offers the system's menus or the app's own in the
@@ -18,7 +17,7 @@ func TestMenusOnMacOnly(t *testing.T) {
 	state.Query = "interface"
 	var asked []appsettings.Change
 	state.Apply = func(change appsettings.Change) { asked = append(asked, change) }
-	tester := ui.NewTester(state.cards(appsettings.Appearance), 600, 1600)
+	tester := newTester(t, state.cards(appsettings.Appearance), 600, 1600)
 	tester.Frame()
 	if runtime.GOOS != "darwin" {
 		if _, offered := tester.Find(locales.Menus()); offered || tester.HasText(locales.MenusDescription()) || tester.HasText(locales.MenusNative()) {

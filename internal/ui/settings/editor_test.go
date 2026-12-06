@@ -5,7 +5,7 @@ import (
 	"time"
 
 	appsettings "github.com/caelyreth/incipit/internal/app/settings"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // The Editor page is the program's catalog: turning a policy off is a
@@ -20,7 +20,7 @@ func TestEditorPageTurnsAPolicyOff(t *testing.T) {
 		}
 		state.Data = product.Data()
 	}
-	tester := ui.NewTester(state.cards(appsettings.Editor), 600, 1400)
+	tester := newTester(t, state.cards(appsettings.Editor), 600, 1400)
 	tester.Frame()
 	tester.Advance(2600 * time.Millisecond)
 	for _, text := range []string{"Markdown", "Notation", "Asterisks for emphasis", "Mark notation"} {
@@ -28,11 +28,12 @@ func TestEditorPageTurnsAPolicyOff(t *testing.T) {
 			t.Fatalf("no %q in %#v", text, tester.Texts())
 		}
 	}
-	toggle, ok := tester.AccessByRole(ui.RoleSwitch, "Markdown")
+	toggle, ok := tester.AccessByRole(input.RoleSwitch, "Markdown")
 	if !ok {
 		t.Fatal("no Markdown switch")
 	}
-	tester.ClickAt(toggle.Bounds.X+toggle.Bounds.W/2, toggle.Bounds.Y+toggle.Bounds.H/2)
+	tester.ClickAt(float32(toggle.Bounds.X+toggle.Bounds.W/2), float32(toggle.Bounds.Y+toggle.Bounds.H/2))
+	tester.Frame()
 	tester.Advance(time.Second)
 	if product.Policy["markdown.enabled"] != false {
 		t.Fatalf("policy values %v", product.Policy)
@@ -53,14 +54,16 @@ func TestEditorPageOffersNearbyContentSelection(test *testing.T) {
 		}
 		state.Data = product.Data()
 	}
-	tester := ui.NewTester(state.cards(appsettings.Editor), 600, 800)
+	tester := newTester(test, state.cards(appsettings.Editor), 600, 800)
+	tester.Frame()
 	tester.Advance(time.Second)
-	toggle, ok := tester.AccessByRole(ui.RoleSwitch, state.Query)
+	toggle, ok := tester.AccessByRole(input.RoleSwitch, state.Query)
 	if !ok {
 		test.Fatal("no nearby-content switch")
 	}
 	before := product.Program
-	tester.ClickAt(toggle.Bounds.X+toggle.Bounds.W/2, toggle.Bounds.Y+toggle.Bounds.H/2)
+	tester.ClickAt(float32(toggle.Bounds.X+toggle.Bounds.W/2), float32(toggle.Bounds.Y+toggle.Bounds.H/2))
+	tester.Frame()
 	if product.Policy["words.nearbyContent"] != true || product.Program == before {
 		test.Fatal("the nearby-content switch did not recompile the words policy")
 	}

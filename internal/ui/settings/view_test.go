@@ -7,7 +7,8 @@ import (
 	appsettings "github.com/caelyreth/incipit/internal/app/settings"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // Found by no words, the settings are all their sections, Appearance's
@@ -22,7 +23,7 @@ func TestTheSectionsStandInOrder(t *testing.T) {
 		sections[len(sections)-1].Category != appsettings.Keymap {
 		t.Fatalf("sections = %#v", sections)
 	}
-	tester := ui.NewTester(state.cards(appsettings.Appearance), 600, 1200)
+	tester := newTester(t, state.cards(appsettings.Appearance), 600, 1200)
 	tester.Frame()
 	for _, text := range []string{"Typewriter mode", "Theme", "Animations", "Appearance"} {
 		if !tester.HasText(text) {
@@ -45,7 +46,7 @@ func TestWordsFindSectionsAndRows(t *testing.T) {
 	if !slices.Contains(titles, "Pages") || slices.Contains(titles, "Window") {
 		t.Fatalf("sections = %v", titles)
 	}
-	tester := ui.NewTester(state.cards(), 600, 1200)
+	tester := newTester(t, state.cards(), 600, 1200)
 	tester.Frame()
 	if !tester.HasText("Close sheet") || tester.HasText("Toggle Typewriter mode") {
 		t.Fatalf("texts = %#v", tester.Texts())
@@ -66,7 +67,7 @@ func TestNotebookSectionAndBackupsPopover(t *testing.T) {
 	state.ChangeNotebook = func() { changed = true }
 	state.RestoreBackup = func(opt BackupOption) { restored = opt }
 
-	tester := ui.NewTester(state.cards(appsettings.Notebook), 640, 2000)
+	tester := newTester(t, state.cards(appsettings.Notebook), 640, 2000)
 	tester.Frame()
 	for _, want := range []string{locales.NotebookLocation(), state.NotebookRoot, locales.NotebookBackups(), locales.NotebookBackupsCount(1)} {
 		if !tester.HasText(want) {
@@ -89,12 +90,13 @@ func TestNotebookSectionAndBackupsPopover(t *testing.T) {
 	if err := tester.Click("Nov 26, 2026, 9:00 AM"); err != nil {
 		t.Fatal(err)
 	}
+	tester.Frame()
 	if restored.Path != "/tmp/b1.db" {
 		t.Fatalf("restored = %+v, want /tmp/b1.db", restored)
 	}
 
 	state.PendingRoot = "/Users/example/Archive/Incipit"
-	pendingTester := ui.NewTester(state.cards(appsettings.Notebook), 640, 2000)
+	pendingTester := newTester(t, state.cards(appsettings.Notebook), 640, 2000)
 	pendingTester.Frame()
 	if !pendingTester.HasText(state.PendingRoot) || !pendingTester.HasText(locales.NotebookChangedDescription()) {
 		t.Fatalf("missing pending relocation feedback: %#v", pendingTester.Texts())
@@ -109,13 +111,14 @@ func TestNotebookFolderPathInsetsAndBounds(t *testing.T) {
 	state.NotebookRoot = "/Users/example/Documents/Incipit"
 	state.PendingRoot = longPath
 
-	renderAt := func(cardWidth float32) *ui.Tester {
-		tester := ui.NewTester(func(c *ui.Context) {
-			c.SetTheme(state.Theme.MyGoTheme())
+	renderAt := func(cardWidth float32) *settingsTester {
+		tester := newTester(t, func(c *ui.Ctx) {
 			semantic := state.Theme.Semantic()
-			ui.Column(c).Fill().Padding(16).Children(func() {
-				ui.Column(c).Width(cardWidth).Children(func() {
-					state.SectionView(c, semantic, appsettings.Notebook.Key()+"/"+notebookStorageKey, "")
+			theme.Provide(c, state.Theme, semantic, func() {
+				ui.Col(c).Fill().PadAll(16).Body(func() {
+					ui.Col(c).W(ui.Px(cardWidth)).Body(func() {
+						state.SectionView(c, semantic, appsettings.Notebook.Key()+"/"+notebookStorageKey, "")
+					})
 				})
 			})
 		}, int(cardWidth)+64, 900)
@@ -123,10 +126,10 @@ func TestNotebookFolderPathInsetsAndBounds(t *testing.T) {
 		return tester
 	}
 
-	inset := theme.Space16.DIPs(state.Theme.UIFontSize)
+	inset := float64(theme.Space16.DIPs(state.Theme.UIFontSize))
 	for _, w := range []float32{560, 400} {
 		tester := renderAt(w)
-		card, ok := tester.AccessByRole(ui.RoleGroup, locales.NotebookStorageSection())
+		card, ok := tester.AccessByRole(input.RoleGroup, locales.NotebookStorageSection())
 		if !ok {
 			t.Fatalf("width %v: missing Notebook group", w)
 		}
@@ -151,7 +154,7 @@ func TestNotebookFolderPathInsetsAndBounds(t *testing.T) {
 		if !ok {
 			t.Fatalf("width %v: missing backups label", w)
 		}
-		if noticeRect.Y+noticeRect.H > backupsLabel.Y-theme.Space12.DIPs(state.Theme.UIFontSize) {
+		if noticeRect.Y+noticeRect.H > backupsLabel.Y-float64(theme.Space12.DIPs(state.Theme.UIFontSize)) {
 			t.Fatalf("width %v: pending notice %+v cramped against backups row %+v", w, noticeRect, backupsLabel)
 		}
 	}

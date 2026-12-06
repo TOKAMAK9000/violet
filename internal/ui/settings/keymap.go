@@ -9,7 +9,8 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // The keymap lists every action by what it acts on: the pages, the
@@ -56,7 +57,7 @@ func (s *State) shortcutGroups(query, only string) []shortcutGroup {
 }
 
 // keymapSection draws the keymap's section sec, as query finds it.
-func (s *State) keymapSection(c *ui.Context, semantic theme.Theme, sec Section, query string) {
+func (s *State) keymapSection(c *ui.Ctx, semantic theme.Theme, sec Section, query string) {
 	if sec.Key == changedKey {
 		s.section(c, semantic, sec, func() { s.changedKeys(c, semantic) })
 		return
@@ -131,14 +132,15 @@ func (s *State) customized() []keymap.CommandID {
 }
 
 // changedKeys puts every changed key back as it was.
-func (s *State) changedKeys(c *ui.Context, semantic theme.Theme) {
+func (s *State) changedKeys(c *ui.Ctx, semantic theme.Theme) {
 	scale := s.Theme.UIFontSize
 	inset := theme.Space16.DIPs(scale)
 	changed := s.customized()
-	ui.Row(c).WidthPercent(100).MinWidth(0).AlignItems(ui.Center).Wrap().Gap(theme.Space08.DIPs(scale)).
-		Padding(theme.Space12.DIPs(scale), inset, theme.Space12.DIPs(scale), inset).Children(func() {
+	v := c.View()
+	ui.Wrap(c).W(ui.Pct(1)).MinW(ui.Px(0)).Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space08.DIPs(scale)).
+		Pad(ui.PadTRBL(theme.Space12.DIPs(scale), inset, theme.Space12.DIPs(scale), inset)).Body(func() {
 		components.Label(c, locales.ResetKeysDescription(), theme.TextSmall, semantic.Text.Muted).
-			Grow(1).MinWidth(180 * scale / theme.DefaultUIFontSize).MaxWidthPercent(100)
+			W(ui.Flex(1)).MinW(ui.Px(180 * scale / theme.DefaultUIFontSize)).MaxW(ui.Pct(1))
 		components.Button{
 			Key: "keymap-reset-all", Label: locales.ResetAll(),
 			Style: components.OutlinedButton, Animate: s.motion(c),
@@ -146,6 +148,7 @@ func (s *State) changedKeys(c *ui.Context, semantic theme.Theme) {
 				for _, command := range changed {
 					s.apply(appsettings.ResetBinding(command))
 				}
+				v.RequestFrame()
 			},
 		}.View(c, semantic)
 	})
@@ -157,7 +160,7 @@ func (s *State) changedKeys(c *ui.Context, semantic theme.Theme) {
 // so nothing under it moves, and a key another action holds is answered
 // there.
 func (s *State) shortcutRow(
-	c *ui.Context,
+	c *ui.Ctx,
 	semantic theme.Theme,
 	shortcut appsettings.Shortcut,
 	last bool,
@@ -169,33 +172,42 @@ func (s *State) shortcutRow(
 	start := inset + indent
 	host := "row-" + string(shortcut.Command)
 	recording := s.keyEditing == shortcut.Command && s.keyHost == host
-	block := ui.Column(c).Key("shortcut-" + string(shortcut.Command)).
-		Shrink(0).WidthPercent(100).MinWidth(0)
-	hover := components.HoverAmount(block, block.Hovered() && !recording, animate)
+	v := c.View()
+	hovered := ui.Use(c.KeyStr("sc-hov-"+string(shortcut.Command)), func() *bool { return new(bool) })
+	hoverTarget := float32(0)
+	if *hovered && !recording {
+		hoverTarget = 1
+	}
+	hover := components.Follow(c, "sc-hov-f-"+string(shortcut.Command), hoverTarget, components.MotionQuick, animate)
+	block := ui.Col(c.KeyStr("shortcut-" + string(shortcut.Command))).
+		Shrink(0).W(ui.Pct(1)).MinW(ui.Px(0)).
+		OnHover(func(entered bool) {
+			*hovered = entered
+			v.RequestFrame()
+		})
+
 	swap := func(key string, grow float32, content func()) {
-		// The keys keep their width; the capture line takes the room the
-		// name leaves it.
-		part := ui.Row(c).Key(key).AlignItems(ui.Center).Gap(theme.Space12.DIPs(scale))
+		part := ui.Row(c.KeyStr(key)).Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space12.DIPs(scale))
 		if grow > 0 {
-			part.Grow(grow).MinWidth(0)
+			part = part.W(ui.Flex(grow)).MinW(ui.Px(0))
 		} else {
-			part.Shrink(0)
+			part = part.Shrink(0)
 		}
 		if animate {
-			part.Transition(keySwap)
+			part = part.LayoutTransition(components.Settle(components.MotionNormal))
 		}
-		part.Children(content)
+		part.Body(content)
 	}
-	block.Children(func() {
-		ui.Row(c).WidthPercent(100).MinWidth(0).AlignItems(ui.Center).
-			MinHeight(theme.DefaultControls.Scaled(scale).Row+theme.Space08.DIPs(scale)).
+	block.Body(func() {
+		ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).Align(ui.AlignStart, ui.AlignCenter).
+			MinH(ui.Px(theme.DefaultControls.Scaled(scale).Row+theme.Space08.DIPs(scale))).
 			Gap(theme.Space12.DIPs(scale)).
-			Padding(theme.Space08.DIPs(scale), inset, theme.Space08.DIPs(scale), start).
-			Children(func() {
-				ui.Row(c).Grow(1).MinWidth(0).AlignItems(ui.Center).
-					Gap(theme.Space08.DIPs(scale)).Children(func() {
+			Pad(ui.PadTRBL(theme.Space08.DIPs(scale), inset, theme.Space08.DIPs(scale), start)).
+			Body(func() {
+				ui.Row(c).W(ui.Flex(1)).MinW(ui.Px(0)).Align(ui.AlignStart, ui.AlignCenter).
+					Gap(theme.Space08.DIPs(scale)).Body(func() {
 					components.Label(c, shortcut.Label, theme.TextDefault, semantic.Text.Default).
-						MinWidth(0).SingleLine()
+						MinW(ui.Px(0)).MaxLines(1).Truncate(ui.TruncateEnd)
 					if shortcut.Overridden {
 						s.tag(c, semantic, locales.Custom())
 					}
@@ -218,7 +230,7 @@ func (s *State) shortcutRow(
 				})
 			})
 		if !last {
-			ui.Row(c).WidthPercent(100).PaddingStart(start).Children(func() {
+			ui.Row(c).W(ui.Pct(1)).PadStart(start).Body(func() {
 				components.HorizontalDivider(c, semantic, components.VariantDivider)
 			})
 		}
@@ -228,22 +240,26 @@ func (s *State) shortcutRow(
 // shortcutActions resets a customized shortcut, always shown while it
 // differs from the default, and clears one, shown as the row is hovered.
 func (s *State) shortcutActions(
-	c *ui.Context,
+	c *ui.Ctx,
 	semantic theme.Theme,
 	shortcut appsettings.Shortcut,
 	hover float32,
 ) {
 	animate := s.motion(c)
 	command := shortcut.Command
-	ui.Row(c).AlignItems(ui.Center).Gap(theme.Space02.DIPs(s.Theme.UIFontSize)).Children(func() {
+	v := c.View()
+	ui.Row(c).Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space02.DIPs(s.Theme.UIFontSize)).Body(func() {
 		if len(shortcut.Bindings) > 0 {
 			components.IconButton{
 				Key: "clear-" + string(command), Label: locales.ClearShortcut(),
 				Icon: components.IconClose.SVG(), Style: components.SubtleButton,
 				Size: components.CompactButton, Animate: animate,
 				IconColor: semantic.Icon.Muted,
-				Action:    func() { s.apply(appsettings.Unbind(command)) },
-			}.View(c, semantic).Opacity(hover)
+				Action: func() {
+					s.apply(appsettings.Unbind(command))
+					v.RequestFrame()
+				},
+			}.View(c, semantic).Opacity(ui.F(hover))
 		}
 		if shortcut.Overridden {
 			components.IconButton{
@@ -251,7 +267,10 @@ func (s *State) shortcutActions(
 				Icon: components.IconUndo.SVG(), Style: components.SubtleButton,
 				Size: components.CompactButton, Animate: animate,
 				IconColor: semantic.Icon.Muted,
-				Action:    func() { s.apply(appsettings.ResetBinding(command)) },
+				Action: func() {
+					s.apply(appsettings.ResetBinding(command))
+					v.RequestFrame()
+				},
 			}.View(c, semantic)
 		}
 	})
@@ -259,49 +278,73 @@ func (s *State) shortcutActions(
 
 // shortcutKeys shows the bindings as keycaps; clicking them records anew,
 // in their place (shortcutRow).
-func (s *State) shortcutKeys(c *ui.Context, semantic theme.Theme, shortcut appsettings.Shortcut, host string) {
+func (s *State) shortcutKeys(c *ui.Ctx, semantic theme.Theme, shortcut appsettings.Shortcut, host string) {
 	scale := s.Theme.UIFontSize
 	metrics := theme.DefaultControls.Scaled(scale)
-	button := ui.ButtonBase(c.Key("keys-" + string(shortcut.Command))).
-		Label(shortcutLabel(shortcut, shortcut.Command)).
-		FocusRing(false).
-		Height(keysHeight(scale)).
-		AlignItems(ui.Center).Gap(theme.Space06.DIPs(scale)).
-		PaddingX(theme.Space04.DIPs(scale)).Radius(metrics.Radius)
+	animate := s.motion(c)
+	v := c.View()
+	tkey := triggerKey(host, shortcut.Command)
+	nodeKey := c.KeyStrID("keys-" + string(shortcut.Command))
 	// The keys draw their own ring, the one a key in a sentence draws, for
 	// a focus the keyboard brought; given back after recording, quietly.
-	ring := s.keyRing(button, triggerKey(host, shortcut.Command), false, s.motion(c))
-	button.Border(1, semantic.Border.Focused.Alpha(ring))
-	hover := components.HoverAmount(button, button.Hovered(), s.motion(c))
-	button.Background(semantic.GhostElement.Hover.Alpha(hover))
-	animate := s.motion(c)
+	ring := s.keyRing(c, nodeKey, tkey, false, animate)
+
+	activate := func() {
+		s.startRecording(shortcut.Command, host)
+		v.RequestFrame()
+	}
+
+	button := ui.Row(c.KeyStr("keys-" + string(shortcut.Command))).
+		Focusable().
+		Cursor(input.CursorPointer).
+		Access(ui.Access{
+			Role:    input.RoleButton,
+			Label:   shortcutLabel(shortcut, shortcut.Command),
+			States:  input.AccessFocusable,
+			Actions: input.ActionPress,
+			OnAction: func(kind input.AccessActionKind, _ input.SurfaceEvent) bool {
+				if kind == input.AccessPress {
+					activate()
+					return true
+				}
+				return false
+			},
+		}).
+		H(ui.Px(keysHeight(scale))).
+		Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space06.DIPs(scale)).
+		PadXY(theme.Space04.DIPs(scale), 0).
+		Radius(metrics.Radius).
+		Border(ui.Border{Width: 1, Color: semantic.Border.Focused.WithAlpha(ring)}).
+		HoverBg(semantic.GhostElement.Hover).
+		PressBg(semantic.GhostElement.Selected).
+		LookTransition(components.LookSpec(animate)).
+		OnFocus(func(bool) { v.RequestFrame() }).
+		OnBlur(func() { v.RequestFrame() }).
+		OnClick(func(*ui.InputEvent) { activate() }).
+		OnKeyDown(func(ev *ui.InputEvent) {
+			if ev.Key == input.KeyEnter || ev.Key == input.KeySpace {
+				activate()
+				ev.StopPropagation()
+			}
+		})
 	if animate {
-		// The button eases to the width of what it shows while the old
-		// keys lift out and the new ones settle in.
-		button.Transition(keyTransition)
+		button = button.LayoutTransition(components.Settle(components.MotionNormal))
 	}
-	swap := func(key string, content func()) {
-		keys := ui.Row(c).Key(key).AlignItems(ui.Center)
-		if animate {
-			keys.Transition(keySwap)
-		}
-		keys.Children(content)
-	}
-	button.Children(func() {
+	button.Body(func() {
 		if len(shortcut.Bindings) == 0 {
-			swap("unbound", func() {
+			ui.Row(c.KeyStr("unbound")).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
 				components.CenteredLabel(c, locales.AddShortcut(), theme.TextSmall, semantic.Text.Muted)
 			})
 			return
 		}
 		for _, binding := range shortcut.Bindings {
-			swap(binding.String(), func() { s.keycaps(c, semantic, binding, false) })
+			binding := binding
+			ui.Row(c.KeyStr(binding.String())).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
+				s.keycaps(c, semantic, binding, false)
+			})
 		}
 	})
-	if button.Clicked() {
-		s.startRecording(shortcut.Command, host)
-	}
-	s.returnFocus(button, triggerKey(host, shortcut.Command))
+	s.returnFocus(c, button.Key(), tkey)
 }
 
 // keysHeight is how tall a row's keys stand, and the capture line that
@@ -311,48 +354,25 @@ func keysHeight(scale float32) float32 {
 }
 
 // keycaps draws one binding as a run of keys.
-func (s *State) keycaps(c *ui.Context, semantic theme.Theme, chord keymap.Chord, compact bool) {
+func (s *State) keycaps(c *ui.Ctx, semantic theme.Theme, chord keymap.Chord, compact bool) {
 	components.Keycaps(c,
 		components.KeycapStyle(semantic, s.Theme.UIFontSize, compact),
 		keymap.Keycaps(chord, keymap.PlatformCurrent),
 		keymap.Spell(chord, keymap.PlatformCurrent))
 }
 
-var (
-	keySpring = components.Settle(components.MotionNormal)
-	// keyTransition moves a run of keys to its new width; their ring eases
-	// on its own spring (keyRing).
-	keyTransition = ui.ElementTransition{Animation: &keySpring, Size: true}
-	// keySwap replaces one key with another: the old one lifts out as the
-	// new one rises into its place.
-	keySwap = ui.ElementTransition{
-		Animation: &keySpring,
-		Enter:     &ui.Motion{Y: 4, Opacity: 0},
-		Exit:      &ui.Motion{Y: -4, Opacity: 0},
-	}
-	// tagFade brings a state tag in and out in place.
-	tagFade = ui.ElementTransition{
-		Animation: &keySpring,
-		Enter:     &ui.Motion{Scale: 0.9, Opacity: 0},
-		Exit:      &ui.Motion{Scale: 0.9, Opacity: 0},
-	}
-)
-
-func (s *State) tag(c *ui.Context, semantic theme.Theme, text string) {
+func (s *State) tag(c *ui.Ctx, semantic theme.Theme, text string) {
 	scale := s.Theme.UIFontSize
-	tag := ui.Row(c).Key("tag-" + text)
-	if s.motion(c) {
-		tag.Transition(tagFade)
-	}
+	tag := ui.Row(c.KeyStr("tag-" + text))
 	components.BadgeFrame(tag, scale).
-		Background(semantic.Surface.Inset).Children(func() {
+		Bg(semantic.Surface.Inset).Body(func() {
 		components.CenteredLabel(c, text, theme.TextXSmall, semantic.Text.Muted)
 	})
 }
 
 // policyBadge names the policy declaring an editing command, and finds
 // its card.
-func (s *State) policyBadge(c *ui.Context, semantic theme.Theme, shortcut appsettings.Shortcut) {
+func (s *State) policyBadge(c *ui.Ctx, semantic theme.Theme, shortcut appsettings.Shortcut) {
 	title := ""
 	for _, card := range s.Data.Policies {
 		if card.ID == shortcut.Policy {
@@ -363,17 +383,40 @@ func (s *State) policyBadge(c *ui.Context, semantic theme.Theme, shortcut appset
 		return
 	}
 	scale := s.Theme.UIFontSize
-	badge := ui.Row(c).Key("policy-" + string(shortcut.Command)).
-		Role(ui.RoleButton).Label(locales.OpenPolicy(title)).
-		Focusable().FocusRing(false).Cursor(ui.CursorPointer)
-	hover := components.HoverAmount(badge, badge.Hovered(), s.motion(c))
-	components.BadgeFrame(badge, scale).
-		Background(components.Blend(semantic.Surface.Inset, semantic.Accent.Hint, hover)).Children(func() {
-		components.CenteredLabel(c, title, theme.TextXSmall, semantic.Text.Muted.Mix(semantic.Accent.Foreground, hover))
-	})
-	if badge.Clicked() && s.Find != nil {
-		s.Find(title)
+	animate := s.motion(c)
+	activate := func() {
+		if s.Find != nil {
+			s.Find(title)
+		}
 	}
+	badge := ui.Row(c.KeyStr("policy-" + string(shortcut.Command))).
+		Access(ui.Access{
+			Role:    input.RoleButton,
+			Label:   locales.OpenPolicy(title),
+			States:  input.AccessFocusable,
+			Actions: input.ActionPress,
+			OnAction: func(kind input.AccessActionKind, _ input.SurfaceEvent) bool {
+				if kind == input.AccessPress {
+					activate()
+					return true
+				}
+				return false
+			},
+		}).
+		Focusable().Cursor(input.CursorPointer).
+		Bg(semantic.Surface.Inset).
+		HoverBg(components.Blend(semantic.Surface.Inset, semantic.Accent.Hint, 1)).
+		LookTransition(components.LookSpec(animate)).
+		OnClick(func(*ui.InputEvent) { activate() }).
+		OnKeyDown(func(ev *ui.InputEvent) {
+			if ev.Key == input.KeyEnter || ev.Key == input.KeySpace {
+				activate()
+				ev.StopPropagation()
+			}
+		})
+	components.BadgeFrame(badge, scale).Body(func() {
+		components.CenteredLabel(c, title, theme.TextXSmall, semantic.Text.Muted)
+	})
 }
 
 // recordShortcut assigns chord to command, unless another action holds it
