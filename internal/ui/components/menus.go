@@ -2,63 +2,196 @@ package components
 
 import (
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/kit/overlay"
+	"github.com/ekesti/etch/ui"
 )
 
-// Menus has the window show its popup menus as Incipit does on its
-// platform (menuPresentation): the system's on macOS unless drawn is
-// chosen there, elsewhere drawn in flyouts of the window, as macOS's
-// stand: the raised surface over the system's material, letting a little
-// of it through (menuOverMaterial), a faint light rim, the row under the
-// pointer washed in the words' ink.
-func Menus(c *ui.Context, semantic theme.Theme, drawn bool) {
+const (
+	menuOverMaterial = 0.85
+	menuText         = 13
+)
+
+type menuStyleConfig struct {
+	presentation MenuPresentation
+	semantic     theme.Theme
+	scale        float32
+}
+
+// Menus binds Incipit's popup menu presentation and theme styling onto c for
+// descendant flyout and context menus within body (or updates the active view config).
+func Menus(c *ui.Ctx, semantic theme.Theme, drawn bool, body ...func()) {
 	presentation := menuPresentation
 	if drawn {
-		presentation = ui.FlyoutMenus
+		presentation = FlyoutMenus
 	}
-	c.SetMenuPresentation(presentation)
-	if presentation == ui.SystemMenus {
+	cfg := menuStyleConfig{
+		presentation: presentation,
+		semantic:     semantic,
+		scale:        UIFontSize(c),
+	}
+	if len(body) > 0 && body[0] != nil {
+		ui.Provide(c, menuStyleKey, cfg, body[0])
+	}
+}
+
+// Menu collects items and separators to present in an Incipit flyout or context menu.
+type Menu struct {
+	items []*MenuEntry
+}
+
+// MenuEntry describes a single item, checkbox, separator, or submenu in a Menu.
+type MenuEntry struct {
+	label       string
+	accelerator string
+	disabled    bool
+	checked     bool
+	isSep       bool
+	icon        *MenuIcon
+	onSelect    func()
+	submenu     *Menu
+}
+
+// Item appends a clickable menu entry and returns it for optional configuration.
+func (m *Menu) Item(label string, onSelect func()) *MenuEntry {
+	e := &MenuEntry{label: label, onSelect: onSelect}
+	m.items = append(m.items, e)
+	return e
+}
+
+// Separator appends a visual separator rule to the menu.
+func (m *Menu) Separator() {
+	m.items = append(m.items, &MenuEntry{isSep: true})
+}
+
+func (e *MenuEntry) Disabled(v bool) *MenuEntry       { e.disabled = v; return e }
+func (e *MenuEntry) Checked(v bool) *MenuEntry        { e.checked = v; return e }
+func (e *MenuEntry) Accelerator(a string) *MenuEntry  { e.accelerator = a; return e }
+func (e *MenuEntry) Icon(ic *MenuIcon) *MenuEntry     { e.icon = ic; return e }
+func (e *MenuEntry) Submenu(build func(*Menu)) *MenuEntry {
+	if build != nil {
+		sub := &Menu{}
+		build(sub)
+		e.submenu = sub
+	}
+	return e
+}
+
+func (m *Menu) overlayItems() []overlay.MenuItem {
+	if m == nil {
+		return nil
+	}
+	out := make([]overlay.MenuItem, 0, len(m.items))
+	for _, e := range m.items {
+		if e.isSep {
+			out = append(out, overlay.MenuItem{Kind: overlay.MenuSeparator})
+			continue
+		}
+		item := overlay.MenuItem{
+			Label:    e.label,
+			Shortcut: e.accelerator,
+			Disabled: e.disabled,
+			Checked:  e.checked,
+			Data:     e,
+			OnSelect: e.onSelect,
+		}
+		if e.submenu != nil {
+			item.Kind = overlay.MenuSubmenu
+			item.Children = e.submenu.overlayItems()
+		} else if e.checked {
+			item.Kind = overlay.MenuCheckbox
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
+func renderIncipitMenuContainer(c *ui.Ctx, h ui.Handle, st ui.PresenceState, semantic theme.Theme, scale float32) {
+	controls := theme.DefaultControls.Scaled(scale)
+	inset := theme.Space04.DIPs(scale) + 1
+	ink := semantic.Text.Default
+	rim := ink.WithAlpha(0.1)
+	ElevatedSurface(h, semantic, scale, PopoverElevation).
+		Radius(controls.PanelRadius).
+		PadAll(inset).
+		Border(ui.Border{Width: Rim, Color: rim}).
+		Shadow(ui.Shadow{OffsetY: 4 * scale / theme.DefaultUIFontSize, Blur: 14 * scale / theme.DefaultUIFontSize, Color: ui.RGBA(0, 0, 0, 0.2)}).
+		Opacity(st.Progress)
+}
+
+func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overlay.MenuRenderItemState, semantic theme.Theme, scale float32) {
+	controls := theme.DefaultControls.Scaled(scale)
+	inset := theme.Space04.DIPs(scale) + 1
+	size := menuText * scale / theme.DefaultUIFontSize
+	line := theme.RowTitle.LineHeight(scale)
+	padY := theme.Space02.DIPs(scale)
+	padX := 8 * scale / theme.DefaultUIFontSize
+	ink := semantic.Text.Default
+	rule := ink.WithAlpha(0.12)
+	wash := ink.WithAlpha(0.10)
+
+	if it.Kind == overlay.MenuSeparator {
+		h.H(ui.Px(1)).W(ui.Pct(1)).PadXY(0, padY).Bg(rule)
 		return
 	}
-	scale := UIFontSize(c)
-	controls := theme.DefaultControls.Scaled(scale)
-	// The words a step under a row's, as a menu's are under a list's; the
-	// rows a line high and a little more, rounded within the panel's
-	// corners, a few points in from them. Across, the theme's padding,
-	// which a palette's swatches line up by.
-	size, line := menuText*scale/theme.DefaultUIFontSize, theme.RowTitle.LineHeight(scale)
-	inset := theme.Space04.DIPs(scale) + 1
-	pad := theme.Space02.DIPs(scale)
-	across := 2 * c.Theme().Spacing
-	// The rim, the lines between groups and the wash are the words' ink,
-	// faint: light on a dark menu, dark on a light one, as the system's.
-	ink := semantic.Text.Default
-	rim, rule, wash := ink.Alpha(0.1), ink.Alpha(0.12), ink.Alpha(0.1)
-	c.SetMenuStyle(ui.PopoverMenuOptions{
-		Panel: func(panel ui.Element) {
-			ElevatedSurface(panel, semantic, scale, PopoverElevation).Padding(inset).Border(Rim, rim)
-		},
-		Item: func(item ui.Element) {
-			item.Radius(controls.PanelRadius-inset).FontSize(size).FixedLineHeight(line).Padding(pad, across)
-			if item.Highlighted() {
-				item.Background(wash)
+	h = h.Radius(controls.PanelRadius - inset).PadXY(padX, padY).
+		Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space06.DIPs(scale)).
+		LookTransition(LookSpec(true))
+	if st.Disabled {
+		h = h.Opacity(ui.F(DisabledOpacity))
+	} else {
+		if st.Highlighted || st.Focused {
+			h = h.Bg(wash)
+		} else {
+			h = h.HoverBg(wash)
+		}
+	}
+	var entry *MenuEntry
+	if e, ok := it.Data.(*MenuEntry); ok {
+		entry = e
+	}
+	h.Body(func() {
+		iconSize := 14 * scale / theme.DefaultUIFontSize
+		if entry != nil && entry.icon != nil {
+			col := semantic.Icon.Default
+			if entry.icon.HasInk {
+				col = entry.icon.Ink
 			}
-		},
-		Highlight:    ui.SurfaceHighlight,
-		Radius:       controls.PanelRadius,
-		Separator:    rule,
-		OverMaterial: menuOverMaterial,
+			Icon(c, entry.icon.Name.SVG(), iconSize, col)
+		} else if it.Checked {
+			Icon(c, IconCheck.SVG(), iconSize, semantic.Accent.Foreground)
+		}
+		ui.Text(c, it.Label, ui.TextStyle{
+			Family:     theme.UIFontFamily,
+			Size:       size,
+			LineHeight: line / max(size, 1),
+		}).Fg(ink).W(ui.Flex(1))
+		if it.Shortcut != "" {
+			CenteredLabel(c, it.Shortcut, theme.TextXSmall, semantic.Text.Muted)
+		}
+		if it.Kind == overlay.MenuSubmenu {
+			Icon(c, IconChevronRight.SVG(), 12*scale/theme.DefaultUIFontSize, semantic.Icon.Muted)
+		}
 	})
 }
 
-// menuOverMaterial is how much of the raised surface a menu stands on over
-// the system's material behind its flyout: most of it. The material blurs
-// what is behind, which over a dark page of text is a flat grey streaked
-// with its lines; let through by half, as by default, the menu reads as
-// that grey, lighter than what is raised and smudged. A little of it keeps
-// the frost over the desktop and the field's colors.
-const menuOverMaterial = 0.85
-
-// menuText is the size of a menu's words at the default UI size, as
-// macOS's menus set theirs.
-const menuText = 13
+// AttachContextMenu renders target wrapped in an overlay.ContextMenu built lazily via build.
+func AttachContextMenu(c *ui.Ctx, semantic theme.Theme, label string, build func(*Menu), renderTarget func(c *ui.Ctx, h ui.Handle)) {
+	scale := UIFontSize(c)
+	var m Menu
+	if build != nil {
+		build(&m)
+	}
+	overlay.ContextMenu(c, m.overlayItems(), renderTarget,
+		func(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overlay.MenuRenderItemState) {
+			renderIncipitMenuItem(c, h, it, st, semantic, scale)
+		},
+		overlay.ContextMenuOpts{
+			Label:      label,
+			ZOrder:     240,
+			Transition: PopoverTransition(scale, true),
+			RenderContainer: func(c *ui.Ctx, h ui.Handle, st ui.PresenceState) {
+				renderIncipitMenuContainer(c, h, st, semantic, scale)
+			},
+		},
+	)
+}

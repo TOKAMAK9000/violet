@@ -2,21 +2,26 @@ package components
 
 import (
 	"math"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/geom"
+	"github.com/ekesti/etch/gfx/paint"
+	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/ui"
 )
+
+var defaultKeycapTextSys = sync.OnceValue(func() *text.System { return text.New() })
 
 // Keycap is how one key shows wherever keys are named: a cap of the UI
 // face's small text, square for a single glyph and widened for a word.
-// Keycaps puts a run of caps in a view; a painted surface draws them with
-// Paint. Both are one drawing.
 type Keycap struct {
 	Height, Radius, Gap, PadX float32
 	Face, Border, Ink         ui.Color
 	Text                      theme.TextSize
 	scale                     float32
+	sys                       *text.System
 }
 
 // KeycapStyle is a key's cap at the UI size scale. Compact caps sit inside
@@ -35,6 +40,19 @@ func KeycapStyle(semantic theme.Theme, scale float32, compact bool) Keycap {
 	return style
 }
 
+// WithTextSystem binds the host *text.System so standalone Paint calls share its glyph atlas.
+func (k Keycap) WithTextSystem(sys *text.System) Keycap {
+	k.sys = sys
+	return k
+}
+
+func (k Keycap) textSys() *text.System {
+	if k.sys != nil {
+		return k.sys
+	}
+	return defaultKeycapTextSys()
+}
+
 // glyphDrop is how far below its line's middle a key's glyph stands
 // centred, as a share of its size: the UI face draws ↩ a ninth of an em
 // above the middle that ⌘, the arrows and the letters share.
@@ -49,25 +67,37 @@ func glyphDrop(key string) float32 {
 func (k Keycap) Square(key string) bool { return utf8.RuneCountInString(key) == 1 }
 
 // Lift is how far a cap's glyphs rise to center optically.
-func (k Keycap) Lift() float32 { return UIOpticalLift(k.scale) }
+func (k Keycap) Lift() float32 { return capLift(nil, k.scale) }
 
 // Keycaps is a run of caps as an element, labelled for assistive
-// technology as label. It paints its caps as a painted surface does, so a
-// key looks the same in the Keymap and over a page.
-func Keycaps(c *ui.Context, style Keycap, keys []string, label string) ui.Element {
+// technology as label.
+func Keycaps(c *ui.Ctx, style Keycap, keys []string, label string) ui.Handle {
+	if c != nil && c.Runtime() != nil && c.Runtime().Text != nil {
+		style.sys = c.Runtime().Text
+	}
 	_, width := style.Widths(keys)
-	return ui.Box(c).Width(width).Height(style.Height).Label(label).
-		Draw(func(p *ui.Painter, rect ui.Rect) {
-			style.Paint(p, keys, rect.X, rect.Y, 1)
-		})
+	h := ui.Box(c).Size(ui.Px(width), ui.Px(style.Height))
+	if label != "" {
+		h = h.AccessLabel(0, label)
+	}
+	return h.Draw(func(p *paint.Painter, rect geom.RectF) {
+		style.Paint(p, keys, float32(rect.X), float32(rect.Y), 1)
+	})
 }
 
 // glyphs shapes key in the UI face, at the style's size and line height.
-func (k Keycap) glyphs(key string) *ui.TextLayout {
+func (k Keycap) glyphs(key string) *text.Layout {
 	size, line := k.Text.Size(k.scale), k.Text.LineHeight(k.scale)
-	return ui.ShapeText(key, ui.Font{
-		Family: theme.UIFontFamily, Size: size, LineHeight: line / size, Features: "tnum",
-	}, 0)
+	return k.textSys().Layout(text.Params{
+		Text: key,
+		Style: text.Style{
+			Family:     theme.UIFontFamily,
+			Size:       size,
+			LineHeight: line / max(size, 1),
+			Features:   "tnum",
+		},
+		NoWrap: true,
+	})
 }
 
 // Widths measures each key's cap and the run's whole width.
@@ -77,8 +107,8 @@ func (k Keycap) Widths(keys []string) ([]float32, float32) {
 	for index, key := range keys {
 		widths[index] = k.Height
 		if !k.Square(key) {
-			w, _ := k.glyphs(key).Size()
-			widths[index] = max(k.Height, float32(math.Ceil(float64(w)))+2*k.PadX)
+			l := k.glyphs(key)
+			widths[index] = max(k.Height, float32(math.Ceil(float64(l.Width)))+2*k.PadX)
 		}
 		total += widths[index]
 	}
@@ -94,38 +124,38 @@ func (k Keycap) CaptionedWidth(keys []string, caption string) float32 {
 	if caption == "" {
 		return width
 	}
-	w, _ := k.glyphs(caption).Size()
-	return width + 2*k.Gap + w
+	l := k.glyphs(caption)
+	return width + 2*k.Gap + l.Width
 }
 
 // PaintCaptioned draws keys as Paint does, caption after them in their
 // ink, on their line.
-func (k Keycap) PaintCaptioned(p *ui.Painter, keys []string, caption string, left, top, alpha float32) {
+func (k Keycap) PaintCaptioned(p *paint.Painter, keys []string, caption string, left, top, alpha float32) {
 	k.Paint(p, keys, left, top, alpha)
 	if caption == "" {
 		return
 	}
 	_, width := k.Widths(keys)
 	line := k.Text.LineHeight(k.scale)
-	p.TextLayout(k.glyphs(caption), left+width+2*k.Gap, top+(k.Height-line)/2-k.Lift(), k.Ink.Alpha(alpha))
+	p.Text(paint.PtF{X: left + width + 2*k.Gap, Y: top + (k.Height-line)/2 - k.Lift()}, k.glyphs(caption), k.Ink.WithAlpha(alpha).Paint())
 }
 
 // Paint draws keys as a run of caps from left, their tops at top, faded by
 // alpha.
-func (k Keycap) Paint(p *ui.Painter, keys []string, left, top, alpha float32) {
+func (k Keycap) Paint(p *paint.Painter, keys []string, left, top, alpha float32) {
 	widths, _ := k.Widths(keys)
 	line := k.Text.LineHeight(k.scale)
+	faceCol := k.Face.WithAlpha(alpha).Paint()
+	borderCol := k.Border.WithAlpha(alpha).Paint()
+	inkCol := k.Ink.WithAlpha(alpha).Paint()
 	for index, key := range keys {
-		box := ui.Rect{X: left, Y: top, W: widths[index], H: k.Height}
-		p.Fill(box, k.Face.Alpha(alpha), k.Radius)
-		p.Stroke(box, k.Border.Alpha(alpha), k.Radius, 1)
+		box := geom.RectF{X: float64(left), Y: float64(top), W: float64(widths[index]), H: float64(k.Height)}
+		p.FillRoundedRect(box, k.Radius, faceCol)
+		p.Border(box, paint.BorderStyle{Width: 1, Radii: paint.Radii(k.Radius), Color: borderCol})
 		glyphs := k.glyphs(key)
-		w, _ := glyphs.Size()
-		// Centered in the cap, its line box lifted as the face needs and
-		// its glyph dropped where the face sets it high.
-		x := box.X + (box.W-w)/2
-		y := box.Y + (box.H-line)/2 + glyphDrop(key)*k.Text.Size(k.scale)
-		p.TextLayout(glyphs, x, y-k.Lift(), k.Ink.Alpha(alpha))
+		x := float32(box.X) + (float32(box.W)-glyphs.Width)/2
+		y := float32(box.Y) + (float32(box.H)-line)/2 + glyphDrop(key)*k.Text.Size(k.scale)
+		p.Text(paint.PtF{X: x, Y: y - k.Lift()}, glyphs, inkCol)
 		left += widths[index] + k.Gap
 	}
 }

@@ -1,11 +1,13 @@
 package components
 
 import (
-	"math"
-
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/svg"
+	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/kit/edit"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 type TextField struct {
@@ -13,69 +15,136 @@ type TextField struct {
 	Label          string
 	Placeholder    string
 	Value          *string
-	Icon           *ui.SVG
-	ClearIcon      *ui.SVG
+	Icon           *svg.Doc
+	ClearIcon      *svg.Doc
 	Animate        bool
 	AutoFocus      bool
 	FocusRequested bool
 	Submit         func()
 	Changed        func()
-	// Prominent is the field a surface is for, as the command palette's
-	// query: a list row's height and the default text.
-	Prominent bool
+	Prominent      bool
 }
 
-func (f TextField) View(c *ui.Context, semantic theme.Theme) ui.Element {
+type textFieldSlot struct {
+	buf          *edit.TextBuffer
+	didAutoFocus bool
+	lastSynced   string
+}
+
+func (f TextField) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 	scale := UIFontSize(c)
 	metrics := theme.DefaultControls.Scaled(scale)
-	height, text, icon := metrics.Height, theme.TextSmall, 16*scale/theme.DefaultUIFontSize
+	height, ts, iconSize := metrics.Height, theme.TextSmall, 16*scale/theme.DefaultUIFontSize
 	if f.Prominent {
-		height, text, icon = metrics.Row, theme.TextDefault, metrics.Icon
+		height, ts, iconSize = metrics.Row, theme.TextDefault, metrics.Icon
 	}
-	var input ui.Element
-	field := ui.Row(c).Height(height).MinWidth(0).
-		PaddingStart(theme.Space08.DIPs(scale)).
-		PaddingEnd(theme.Space04.DIPs(scale)).
-		AlignItems(ui.Center).Gap(theme.Space06.DIPs(scale)).
-		Radius(metrics.Radius).Border(1, semantic.Border.Variant).
-		Background(semantic.Surface.Inset).Cursor(ui.CursorText)
-	field.Children(func() {
-		// A field without an icon starts its text at its edge.
+
+	slot := ui.Use(c.KeyStr("tf-"+f.Key), func() *textFieldSlot {
+		initVal := ""
+		if f.Value != nil {
+			initVal = *f.Value
+		}
+		b := edit.NewTextBuffer(initVal)
+		return &textFieldSlot{buf: b, lastSynced: initVal}
+	})
+	if f.Value != nil && *f.Value != slot.lastSynced && *f.Value != slot.buf.Text() {
+		slot.buf.SelectAll()
+		slot.buf.ReplaceText(nil, *f.Value)
+		slot.lastSynced = *f.Value
+	}
+
+	var inputKey ui.NodeKey
+	pt := ts.Size(scale)
+	style := text.Style{
+		Family:     theme.UIFontFamily,
+		Size:       pt,
+		LineHeight: ts.LineHeight(scale) / max(pt, 1),
+	}
+
+	borderCol := semantic.Border.Variant
+	field := ui.Row(c.KeyStr("tf-row-"+f.Key)).
+		H(ui.Px(height)).
+		MinW(ui.Px(0)).
+		Pad(ui.PadTRBL(0, theme.Space04.DIPs(scale), 0, theme.Space08.DIPs(scale))).
+		Align(ui.AlignStart, ui.AlignCenter).
+		Gap(theme.Space06.DIPs(scale)).
+		Radius(metrics.Radius).
+		Border(ui.Border{Width: 1, Color: borderCol}).
+		Bg(semantic.Surface.Inset).
+		Cursor(input.CursorText)
+
+	field.Body(func() {
 		if f.Icon != nil {
-			ui.Icon(c, f.Icon).FontSize(icon).
-				TextColor(semantic.Icon.Muted)
+			Icon(c, f.Icon, iconSize, semantic.Icon.Muted)
 		}
-		input = ui.TextInputBase(c.Key(f.Key), f.Value).
-			Grow(1).MinWidth(0).Font(theme.UIFontFamily).
-			FontSize(text.Size(scale)).
-			FixedLineHeight(text.LineHeight(scale)).
-			TextColor(semantic.Text.Default).
-			Placeholder(f.Placeholder).Label(f.Label)
-		if f.FocusRequested {
-			input.Focus()
+		phCol := semantic.Text.Muted
+		fgCol := semantic.Text.Default
+		edit.TextInput(c.KeyStr(f.Key), nil, edit.TextInputOpts{
+			Buffer:           slot.buf,
+			Placeholder:      f.Placeholder,
+			Style:            style,
+			TextColor:        &fgCol,
+			PlaceholderColor: &phCol,
+			Label:            f.Label,
+			OnChange: func(v string) {
+				slot.lastSynced = v
+				if f.Value != nil {
+					*f.Value = v
+				}
+				if f.Changed != nil {
+					f.Changed()
+				}
+			},
+			OnSubmit: func(_ string) {
+				if f.Submit != nil {
+					f.Submit()
+				}
+			},
+			Render: func(c *ui.Ctx, st edit.TextInputRenderState) {
+				inputKey = st.Handle.Key()
+				st.Handle.W(ui.Flex(1)).MinW(ui.Px(0))
+			},
+		})
+		curVal := slot.buf.Text()
+		if f.Value != nil && *f.Value != "" {
+			curVal = *f.Value
 		}
-		if input.Changed() && f.Changed != nil {
-			f.Changed()
-		}
-		if input.Submitted() && f.Submit != nil {
-			f.Submit()
-		}
-		if f.Value != nil && *f.Value != "" && f.ClearIcon != nil {
+		if curVal != "" && f.ClearIcon != nil {
 			IconButton{
-				Key: "clear", Label: locales.Clear(), Icon: f.ClearIcon,
-				Style: SubtleButton, Size: CompactButton,
-				IconColor: semantic.Icon.Muted, Animate: f.Animate,
+				Key:       f.Key + "-clear",
+				Label:     locales.Clear(),
+				Icon:      f.ClearIcon,
+				Style:     SubtleButton,
+				Size:      CompactButton,
+				IconColor: semantic.Icon.Muted,
+				Animate:   f.Animate,
 				Action: func() {
-					input.ReplaceText(0, math.MaxInt, "").Focus(ui.FocusOptions{PreventScroll: true})
+					slot.buf.SelectAll()
+					slot.buf.ReplaceText(nil, "")
+					v := slot.buf.Text()
+					slot.lastSynced = v
+					if f.Value != nil {
+						*f.Value = v
+					}
+					if f.Changed != nil {
+						f.Changed()
+					}
+					if inputKey != 0 {
+						c.Focus(inputKey, ui.FocusOpts{PreventScroll: true})
+					}
 				},
 			}.View(c, semantic)
 		}
 	})
-	if f.AutoFocus {
-		input.AutoFocus()
-	}
-	if input.Focused() {
-		field.Border(1, semantic.Border.Focused)
+
+	if inputKey != 0 {
+		if (f.AutoFocus && !slot.didAutoFocus) || f.FocusRequested {
+			slot.didAutoFocus = true
+			c.Focus(inputKey, ui.FocusOpts{PreventScroll: true})
+		}
+		if c.IsFocused(inputKey) {
+			field = field.Border(ui.Border{Width: 1, Color: semantic.Border.Focused})
+		}
 	}
 	return field
 }

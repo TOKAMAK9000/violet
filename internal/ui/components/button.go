@@ -2,8 +2,15 @@ package components
 
 import (
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/geom"
+	"github.com/ekesti/etch/gfx/svg"
+	"github.com/ekesti/etch/kit/control"
+	"github.com/ekesti/etch/kit/nav"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
+
+var toolbarScopeKey = ui.NewContext[*nav.ToolbarScope](nil)
 
 const DisabledOpacity = float32(0.4)
 
@@ -15,8 +22,6 @@ const (
 	DestructiveButton
 	SubtleButton
 	OutlinedButton
-	// WarningButton is a subtle button in the warning hue: its words carry
-	// the color, over no fill, and the hue's surface answers the pointer.
 	WarningButton
 )
 
@@ -44,26 +49,20 @@ type Button struct {
 	Disabled bool
 	Animate  bool
 	Fill     *ui.Color
-	// Shortcut, when set, is a key the button answers to wherever the
-	// window's keys go, its cap shown at the button's end.
 	Shortcut ButtonKey
 	Action   func()
 }
 
-// ButtonKey is a key a Button answers to (Shortcut): pressed while the button can
+// ButtonKey is a key a Button answers to: pressed while the button can
 // act, it acts as a click. Its cap shows after the label.
 type ButtonKey struct {
-	Mods ui.Modifiers
-	Key  ui.Key
-	// Cap is the key as its cap names it, as "↩" for Return.
-	Cap string
+	Mods input.Modifiers
+	Key  input.Key
+	Cap  string
 }
 
-func (b Button) View(c *ui.Context, semantic theme.Theme) ui.Element {
+func (b Button) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 	ink := buttonTextColor(semantic, b.Style, b.Selected)
-	if b.Shortcut.Key != 0 && !b.Disabled && b.Action != nil && c.Shortcut(b.Shortcut.Mods, b.Shortcut.Key) {
-		b.Action()
-	}
 	scale := UIFontSize(c)
 	el := buttonElement(c, semantic, buttonOptions{
 		key:      b.Key,
@@ -75,66 +74,50 @@ func (b Button) View(c *ui.Context, semantic theme.Theme) ui.Element {
 		animate:  b.Animate,
 		fill:     b.Fill,
 		action:   b.Action,
+		shortcut: b.Shortcut,
 		children: func() {
 			if b.Shortcut.Cap == "" {
-				b.label(c, ink)
+				b.labelView(c, ink)
 				return
 			}
-			ui.Row(c).AlignItems(ui.Center).Gap(theme.Space08.DIPs(scale)).Shrink(0).Children(func() {
-				b.label(c, ink)
-				Keycaps(c, buttonKeycap(semantic, scale, b.Style, b.Selected), []string{b.Shortcut.Cap}, "").Shrink(0).AccessHidden(true)
+			ui.Row(c).Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space08.DIPs(scale)).Shrink(0).Body(func() {
+				b.labelView(c, ink)
+				Keycaps(c, buttonKeycap(semantic, scale, b.Style, b.Selected), []string{b.Shortcut.Cap}, "")
 			})
 		},
-	}).PaddingX(theme.Space12.DIPs(scale)).MinWidth(0)
+	}).PadXY(theme.Space12.DIPs(scale), 0).MinW(ui.Px(0))
 	if b.Animate {
-		// While the button springs to new words' width (a caller's
-		// transition), they stand whole, clipped by its rim as they fade
-		// in, never cut short.
-		el.Clip()
-	}
-	if b.Shortcut.Key != 0 {
-		el.KeyShortcuts(b.Shortcut.Mods, b.Shortcut.Key)
+		el = el.Clip(ui.ClipRounded)
 	}
 	return el
 }
 
-// label is the button's words. Animated, words that change fade in over
-// those they replace, which go at once.
-func (b Button) label(c *ui.Context, ink ui.Color) ui.Element {
+func (b Button) labelView(c *ui.Ctx, ink ui.Color) ui.Handle {
 	if !b.Animate {
 		return CenteredLabel(c, b.Label, theme.TextSmall, ink)
 	}
-	return CenteredLabel(c.Key("label:"+b.Label), b.Label, theme.TextSmall, ink).Shrink(0).
-		Transition(ui.ElementTransition{Duration: MotionNormal, Colors: true, Enter: &ui.Motion{Opacity: 0}, ExitDuration: -1})
+	return CenteredLabel(c.KeyStr("label:"+b.Label), b.Label, theme.TextSmall, ink).Shrink(0)
 }
 
-// buttonKeycap is a key's cap inside a button: smaller than a row's, on
-// the button's own ground, under the pointer and pressed as well, drawn by
-// its rim and its glyph alone, in the label's ink, softer. It stands as
-// far in from the button's end as the label from its start.
 func buttonKeycap(semantic theme.Theme, scale float32, style ButtonStyle, selected bool) Keycap {
 	k := KeycapStyle(semantic, scale, true)
 	unit := scale / theme.DefaultUIFontSize
 	k.Height, k.Radius, k.PadX = 18*unit, 4*unit, theme.Space04.DIPs(scale)
 	label := buttonTextColor(semantic, style, selected)
-	k.Face, k.Border, k.Ink = ui.Transparent, label.Alpha(0.28), label.Alpha(0.72)
+	k.Face, k.Border, k.Ink = ui.Transparent, label.WithAlpha(0.28), label.WithAlpha(0.72)
 	return k
 }
 
 type IconButton struct {
-	Key   string
-	Label string
-	// Tooltip is what its hint says, its Label where empty; Binding its
-	// key, and HintSide where the hint stands.
-	Tooltip  string
-	Binding  string
-	HintSide HintSide
-	Icon     *ui.SVG
-	Style    ButtonStyle
-	Size     ButtonSize
-	IconSize float32
-	// IconColor is its glyph's ink, unset the icons' own, as it is
-	// selected the accent's.
+	Key       string
+	Label     string
+	Tooltip   string
+	Binding   string
+	HintSide  HintSide
+	Icon      *svg.Doc
+	Style     ButtonStyle
+	Size      ButtonSize
+	IconSize  float32
 	IconColor ui.Color
 	Selected  bool
 	Disabled  bool
@@ -142,7 +125,7 @@ type IconButton struct {
 	Action    func()
 }
 
-func (b IconButton) View(c *ui.Context, semantic theme.Theme) ui.Element {
+func (b IconButton) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 	scale := UIFontSize(c)
 	size := b.Size
 	if size == 0 {
@@ -180,13 +163,15 @@ func (b IconButton) View(c *ui.Context, semantic theme.Theme) ui.Element {
 		animate:  b.Animate,
 		action:   b.Action,
 		children: func() {
-			ui.Icon(c, b.Icon).FontSize(iconSize).TextColor(iconColor)
+			Icon(c, b.Icon, iconSize, iconColor)
 		},
-	}).Width(height)
+	}).W(ui.Px(height))
 }
 
 type buttonOptions struct {
-	key      string
+	handle    ui.Handle
+	hasHandle bool
+	key       string
 	label    string
 	tooltip  string
 	binding  string
@@ -197,15 +182,16 @@ type buttonOptions struct {
 	disabled bool
 	animate  bool
 	fill     *ui.Color
+	shortcut ButtonKey
 	action   func()
 	children func()
 }
 
 func buttonElement(
-	c *ui.Context,
+	c *ui.Ctx,
 	semantic theme.Theme,
 	options buttonOptions,
-) ui.Element {
+) ui.Handle {
 	if options.style == 0 {
 		options.style = FilledButton
 	}
@@ -217,45 +203,72 @@ func buttonElement(
 	rest, hover, border := buttonColors(semantic, options.style, options.selected)
 	if options.fill != nil {
 		rest = *options.fill
-		hover = blend(rest, semantic.Surface.Page, 0.15)
+		hover = Blend(rest, semantic.Surface.Page, 0.15)
 	}
 	inverse := rest == semantic.Surface.Inverse
+	pressBg := Blend(rest, semantic.GhostElement.Selected, 1)
+	if inverse {
+		pressBg = Blend(hover, semantic.Text.Muted, 0.35)
+	}
 
-	// A press leaves the keyboard where it is, as a Mac's buttons do: the
-	// pill or the page keeps it (only Tab moves it here).
-	button := ui.ButtonBase(c.Key(options.key)).Label(options.label).KeepFocus().
-		Height(height).Padding(0).Radius(theme.DefaultControls.Scaled(scale).Radius).
-		Border(1, border).Disabled(options.disabled)
-	// Only a button with no words of its own takes a hint.
-	if options.tooltip != "" {
-		Hint(c, semantic, button, options.tooltip, options.binding, options.side)
-	}
-	if options.disabled {
-		button.Opacity(DisabledOpacity)
-	}
-	hoverAmount := HoverAmount(button, !options.disabled && button.Hovered(), options.animate)
-	background := blend(rest, hover, hoverAmount)
-	if !options.disabled && button.Pressed() {
-		// A press is the ink laid over the ground, or, on the inverse, the
-		// ground let toward the muted ink.
-		if inverse {
-			background = blend(background, semantic.Text.Muted, 0.35)
-		} else {
-			background = blend(background, semantic.GhostElement.Selected, 1)
+	var btn ui.Handle
+	if options.hasHandle {
+		btn = options.handle.
+			Disabled(options.disabled).
+			PreserveFocus()
+	} else {
+		var keyShortcuts string
+		if options.shortcut.Key != 0 {
+			if name, ok := options.shortcut.Key.Name(); ok {
+				keyShortcuts = name
+			}
 		}
+
+		btn = control.Button(c.KeyStr(options.key), options.action, control.ButtonOpts{
+			Label:         options.label,
+			KeyShortcuts:  keyShortcuts,
+			Disabled:      options.disabled,
+			PreserveFocus: true,
+		})
 	}
-	button.Background(background)
-	button.Children(options.children)
-	if !options.disabled && button.Clicked() && options.action != nil {
-		options.action()
+	if tb := ui.Read(c, toolbarScopeKey); tb != nil {
+		btn = tb.Item(c, btn, options.disabled)
+	} else {
+		btn = btn.Focusable()
 	}
-	return button
+	btn = btn.
+		H(ui.Px(height)).
+		Align(ui.AlignCenter, ui.AlignCenter).
+		Radius(theme.DefaultControls.Scaled(scale).Radius).
+		Border(ui.Border{Width: 1, Color: border}).
+		Bg(rest).
+		LookTransition(LookSpec(options.animate))
+
+	if !options.disabled {
+		btn = btn.
+			HoverBg(hover).
+			PressBg(pressBg).
+			FocusBorder(ui.Border{Width: 1.5, Color: semantic.Border.Focused})
+	} else {
+		btn = btn.Opacity(ui.F(DisabledOpacity))
+	}
+	if options.shortcut.Key != 0 && !options.disabled && options.action != nil {
+		sc := options.shortcut
+		act := options.action
+		btn = btn.AddOnKeyDown(func(ev *ui.InputEvent) {
+			if ev.Key == sc.Key && (ev.Mods&(input.ModCtrl|input.ModAlt|input.ModShift|input.ModSuper)) == sc.Mods {
+				act()
+				ev.StopPropagation()
+			}
+		})
+	}
+	if options.tooltip != "" {
+		btn = Hint(c, semantic, btn, options.tooltip, options.binding, options.side)
+	}
+	btn.Body(options.children)
+	return btn
 }
 
-// buttonColors are a button's fills at rest and under the pointer, and its
-// rim. What is chosen, and the primary action, stand on the inverse, as
-// the chosen option of a segmented choice does: Moonveil's ink as ground,
-// a step softer under the pointer, and no rim.
 func buttonColors(
 	semantic theme.Theme,
 	style ButtonStyle,
@@ -291,26 +304,5 @@ func buttonTextColor(semantic theme.Theme, style ButtonStyle, selected bool) ui.
 	return semantic.Text.Default
 }
 
-// Blend lays overlay over base at amount, as a hover tint over a rest
-// color.
-func Blend(base, overlay ui.Color, amount float32) ui.Color { return blend(base, overlay, amount) }
-
-func blend(base, overlay ui.Color, amount float32) ui.Color {
-	amount = max(0, min(amount, 1))
-	baseAlpha := float32(base.A) / 255
-	overlayAlpha := float32(overlay.A) / 255 * amount
-	outAlpha := overlayAlpha + baseAlpha*(1-overlayAlpha)
-	if outAlpha <= 0 {
-		return ui.Transparent
-	}
-	mix := func(a, b uint8) uint8 {
-		value := (float32(b)*overlayAlpha + float32(a)*baseAlpha*(1-overlayAlpha)) / outAlpha
-		return uint8(max(0, min(value, 255)))
-	}
-	return ui.RGBA(
-		mix(base.R, overlay.R),
-		mix(base.G, overlay.G),
-		mix(base.B, overlay.B),
-		outAlpha,
-	)
-}
+// BlendRect is a tiny convenience unused outside components.
+var _ geom.RectF

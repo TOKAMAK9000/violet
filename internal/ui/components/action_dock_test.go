@@ -2,129 +2,187 @@ package components
 
 import (
 	"testing"
+	"time"
 
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/kit/edit"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
+	"github.com/ekesti/etch/ui/uitest"
 )
 
 func TestActionDockKeepsDocumentTextInputFocus(t *testing.T) {
+	settings := theme.DefaultSettings()
 	text := ""
+	buf := edit.NewTextBuffer(text)
 	clicked := false
-	tester := ui.NewTester(func(c *ui.Context) {
-		c.SetTheme(theme.DefaultSettings().MyGoTheme())
-		ui.Column(c).Fill().Padding(12).Children(func() {
-			ui.TextInputBase(c.Key("document"), &text).AutoFocus().Label("Document")
-			ActionDock{
-				Key: "actions", Label: "Writing actions",
-				Groups: []ActionGroup{{
-					Label: "Formatting",
-					Actions: []func(){
-						func() {
-							IconButton{
-								Key: "bold", Label: "Bold", Icon: IconBold.SVG(),
-								Style: SubtleButton, Size: MediumButton,
-								Action: func() { clicked = true },
-							}.View(c, theme.DefaultSettings().Semantic())
+	tv, err := uitest.NewTestView(func(c *ui.Ctx) {
+		semantic := settings.Semantic()
+		theme.Provide(c, settings, semantic, func() {
+			ui.Col(c).Fill().PadAll(12).Body(func() {
+				didFocus := ui.Use(c.KeyStr("doc-focus"), func() *bool { return new(bool) })
+				doc := edit.TextInput(c.KeyStr("document"), nil, edit.TextInputOpts{
+					Buffer:   buf,
+					Label:    "Document",
+					OnChange: func(v string) { text = v },
+				})
+				if !*didFocus {
+					*didFocus = true
+					c.Focus(doc.Key(), ui.FocusOpts{PreventScroll: true})
+				}
+				ActionDock{
+					Key: "actions", Label: "Writing actions",
+					Groups: []ActionGroup{{
+						Label: "Formatting",
+						Actions: []func(){
+							func() {
+								IconButton{
+									Key: "bold", Label: "Bold", Icon: IconBold.SVG(),
+									Style: SubtleButton, Size: MediumButton,
+									Action: func() { clicked = true },
+								}.View(c, semantic)
+							},
 						},
-					},
-				}},
-			}.View(c, theme.DefaultSettings().Semantic())
+					}},
+				}.View(c, semantic)
+			})
 		})
-	}, 500, 160)
-	tester.Frame()
-	if active, _ := tester.TextInputActive(); !active {
-		t.Fatal("document input was not active")
-	}
-	if err := tester.Click("Bold"); err != nil {
+	}, uitest.TestViewOptions{Width: 500, Height: 160, Scale: 1, Backend: "software"})
+	if err != nil {
 		t.Fatal(err)
 	}
+	defer tv.Close()
+
+	tv.StepFrame(16 * time.Millisecond)
+	if !tv.TextInputState().Active {
+		t.Fatal("document input was not active")
+	}
+	tv.Click(tv.MustFindByText(t, "Bold"))
 	if !clicked {
 		t.Fatal("dock action did not run")
 	}
-	if active, _ := tester.TextInputActive(); !active {
+	if !tv.TextInputState().Active {
 		t.Fatal("dock action removed document text-input focus")
 	}
 }
 
 func TestActionDockIsOneKeyboardFocusGroup(t *testing.T) {
-	semantic := theme.DefaultSettings().Semantic()
-	view := func(c *ui.Context) {
-		c.SetTheme(theme.DefaultSettings().MyGoTheme())
-		ui.Column(c).Fill().Padding(12).Children(func() {
-			Button{Key: "before", Label: "Before"}.View(c, semantic)
-			ActionDock{
-				Key: "actions", Label: "Writing actions",
-				Groups: []ActionGroup{{
-					Label: "Formatting",
-					Actions: []func(){
-						func() {
-							IconButton{Key: "bold", Label: "Bold", Icon: IconBold.SVG()}.
-								View(c, semantic)
+	settings := theme.DefaultSettings()
+	semantic := settings.Semantic()
+	tv, err := uitest.NewTestView(func(c *ui.Ctx) {
+		theme.Provide(c, settings, semantic, func() {
+			ui.Col(c).Fill().PadAll(12).Body(func() {
+				Button{Key: "before", Label: "Before"}.View(c, semantic)
+				ActionDock{
+					Key: "actions", Label: "Writing actions",
+					Groups: []ActionGroup{{
+						Label: "Formatting",
+						Actions: []func(){
+							func() {
+								IconButton{Key: "bold", Label: "Bold", Icon: IconBold.SVG()}.
+									View(c, semantic)
+							},
+							func() {
+								IconButton{Key: "italic", Label: "Italic", Icon: IconItalic.SVG()}.
+									View(c, semantic)
+							},
 						},
-						func() {
-							IconButton{Key: "italic", Label: "Italic", Icon: IconItalic.SVG()}.
-								View(c, semantic)
-						},
-					},
-				}},
-			}.View(c, semantic)
-			Button{Key: "after", Label: "After"}.View(c, semantic)
+					}},
+				}.View(c, semantic)
+				Button{Key: "after", Label: "After"}.View(c, semantic)
+			})
 		})
+	}, uitest.TestViewOptions{Width: 500, Height: 220, Scale: 1, Backend: "software"})
+	if err != nil {
+		t.Fatal(err)
 	}
-	tester := ui.NewTester(view, 500, 220)
-	tester.Frame()
-	tester.Key(0, ui.KeyTab)
-	if !tester.Focused("Before") {
+	defer tv.Close()
+
+	tv.StepFrame(16 * time.Millisecond)
+	tv.PressKey(input.KeyTab)
+	tv.StepFrame(16 * time.Millisecond)
+	if !tv.MustFindByText(t, "Before").Focused {
 		t.Fatal("Tab did not enter the controls before the dock")
 	}
-	tester.Key(0, ui.KeyTab)
-	if !tester.Focused("Bold") {
+	tv.PressKey(input.KeyTab)
+	tv.StepFrame(16 * time.Millisecond)
+	if !tv.MustFindByText(t, "Bold").Focused {
 		t.Fatal("the dock is not one Tab stop")
 	}
-	tester.Key(0, ui.KeyRight)
-	if !tester.Focused("Italic") {
+	tv.PressKey(input.KeyRight)
+	tv.StepFrame(16 * time.Millisecond)
+	if !tv.MustFindByText(t, "Italic").Focused {
 		t.Fatal("Right did not move within the dock")
 	}
-	tester.Key(0, ui.KeyTab)
-	if !tester.Focused("After") {
+	tv.PressKey(input.KeyTab)
+	tv.StepFrame(16 * time.Millisecond)
+	if !tv.MustFindByText(t, "After").Focused {
 		t.Fatal("Tab did not leave the dock")
 	}
 }
 
 // A group coming into a dock grows the dock about it, its width going
-// through those between, not at once: MyGo collapses the group alone.
+// through those between, not at once.
 func TestActionDockGrowsAsAGroupComes(t *testing.T) {
-	semantic := theme.DefaultSettings().Semantic()
+	settings := theme.DefaultSettings()
+	semantic := settings.Semantic()
 	more := false
-	tester := ui.NewTester(func(c *ui.Context) {
-		c.SetTheme(theme.DefaultSettings().MyGoTheme())
-		button := func(key string) func() {
-			return func() {
-				IconButton{Key: key, Label: key, Icon: IconBold.SVG(), Style: SubtleButton, Size: MediumButton}.View(c, semantic)
+	tv, err := uitest.NewTestView(func(c *ui.Ctx) {
+		theme.Provide(c, settings, semantic, func() {
+			button := func(key string) func() {
+				return func() {
+					IconButton{Key: key, Label: key, Icon: IconBold.SVG(), Style: SubtleButton, Size: MediumButton}.View(c, semantic)
+				}
+			}
+			groups := []ActionGroup{{Key: "first", Label: "First", Actions: []func(){button("One"), button("Two")}}}
+			if more {
+				groups = append(groups, ActionGroup{Key: "more", Label: "More", Actions: []func(){button("Three")}})
+			}
+			ui.Row(c).Fill().Bg(semantic.Surface.Background).Align(ui.AlignCenter, ui.AlignCenter).Body(func() {
+				ActionDock{Key: "actions", Label: "Writing actions", Groups: groups, Room: 400, Animate: true}.View(c, semantic)
+			})
+		})
+	}, uitest.TestViewOptions{Width: 500, Height: 160, Scale: 1, Backend: "software"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tv.Close()
+
+	tv.StepFrame(16 * time.Millisecond)
+	renderedWidth := func() float32 {
+		w, h, px := tv.Readback()
+		r0, g0, b0 := px[0], px[1], px[2]
+		minX, maxX := w, -1
+		for y := 0; y < h; y++ {
+			for x := 0; x < w; x++ {
+				i := (y*w + x) * 4
+				if px[i] != r0 || px[i+1] != g0 || px[i+2] != b0 {
+					if x < minX {
+						minX = x
+					}
+					if x > maxX {
+						maxX = x
+					}
+				}
 			}
 		}
-		groups := []ActionGroup{{Key: "first", Label: "First", Actions: []func(){button("One"), button("Two")}}}
-		if more {
-			groups = append(groups, ActionGroup{Key: "more", Label: "More", Actions: []func(){button("Three")}})
+		if maxX < minX {
+			return 0
 		}
-		ui.Row(c).Fill().Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-			ActionDock{Key: "actions", Label: "Writing actions", Groups: groups, Room: 400, Animate: true}.View(c, semantic)
-		})
-	}, 500, 160)
-	tester.Frame()
-	width := func() float32 {
-		r, _ := tester.Find("Writing actions")
-		return r.W
+		return float32(maxX - minX + 1)
 	}
-	from := width()
+	from := renderedWidth()
 	more = true
-	tester.Frame()
-	tester.Advance(MotionScene / 3)
-	tester.Frame()
-	between := width()
-	tester.Advance(MotionScene * 3)
-	tester.Frame()
-	to := width()
+	tv.View.RequestFrame()
+	tv.StepFrame(16 * time.Millisecond)
+	for elapsed := time.Duration(0); elapsed < MotionScene/3; elapsed += 16 * time.Millisecond {
+		tv.StepFrame(16 * time.Millisecond)
+	}
+	between := renderedWidth()
+	for elapsed := time.Duration(0); elapsed < MotionScene*3; elapsed += 16 * time.Millisecond {
+		tv.StepFrame(16 * time.Millisecond)
+	}
+	to := renderedWidth()
 	if !(from < between && between < to) {
 		t.Fatalf("The dock should grow from %v to %v through the widths between, but stood at %v on the way.",
 			from, to, between)

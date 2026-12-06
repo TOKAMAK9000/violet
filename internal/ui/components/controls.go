@@ -3,30 +3,34 @@ package components
 import (
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/svg"
+	"github.com/ekesti/etch/kit/control"
+	"github.com/ekesti/etch/kit/overlay"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // TagChip is a tag as the app shows one beside the page, in the sheet
-// list and the page's tag picker: its text at size on fill, rounded as the
-// page rounds a tag's background, cut short where width cannot hold it.
-func TagChip(c *ui.Context, text string, size theme.TextSize, pad, width float32, fill, ink ui.Color) ui.Element {
+// list and the page's tag picker.
+func TagChip(c *ui.Ctx, text string, size theme.TextSize, pad, width float32, fill, ink ui.Color) ui.Handle {
 	scale := UIFontSize(c)
-	chip := ui.Row(c).Height(size.LineHeight(scale) + theme.Space04.DIPs(scale)).
-		Radius(3 * scale / theme.DefaultUIFontSize).PaddingX(pad).
-		MaxWidth(width).MinWidth(0).AlignItems(ui.Center).Background(fill)
-	chip.Children(func() {
-		CenteredLabel(c, text, size, ink).MinWidth(0)
-	})
-	return chip
+	return ui.Row(c).
+		H(ui.Px(size.LineHeight(scale) + theme.Space04.DIPs(scale))).
+		Radius(3*scale/theme.DefaultUIFontSize).
+		PadXY(pad, 0).
+		MaxW(ui.Px(width)).MinW(ui.Px(0)).
+		Align(ui.AlignStart, ui.AlignCenter).
+		Bg(fill).
+		Body(func() {
+			CenteredLabel(c, text, size, ink).MinW(ui.Px(0))
+		})
 }
 
-// BadgeFrame gives el a pill badge's geometry at the UI size scale: its
-// height, its words inset, rounded to its middle. Its fill and words are
-// its own.
-func BadgeFrame(el ui.Element, scale float32) ui.Element {
+// BadgeFrame gives el a pill badge's geometry at the UI size scale.
+func BadgeFrame(el ui.Handle, scale float32) ui.Handle {
 	height := theme.DefaultControls.Scaled(scale).Badge
-	return el.Shrink(0).Height(height).PaddingX(theme.Space06.DIPs(scale)).
-		Radius(height / 2).AlignItems(ui.Center)
+	return el.Shrink(0).H(ui.Px(height)).PadXY(theme.Space06.DIPs(scale), 0).
+		Radius(height/2).Align(ui.AlignStart, ui.AlignCenter)
 }
 
 type Swatch struct {
@@ -37,45 +41,83 @@ type Swatch struct {
 	Action   func()
 }
 
-func (s Swatch) View(c *ui.Context, semantic theme.Theme) ui.Element {
+func (s Swatch) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 	scale := UIFontSize(c)
 	size := 22 * scale / theme.DefaultUIFontSize
 	ring := ui.Transparent
 	if s.Selected {
 		ring = semantic.Text.Heading
 	}
-	button := ui.ButtonBase(c.Key(s.Key)).Role(ui.RoleRadio).
-		Label(s.Label).Selected(s.Selected).KeepFocus().
-		Size(size, size).Padding(0).Radius(size/2).
-		Background(s.Color).Border(2*scale/theme.DefaultUIFontSize, ring)
-	Hint(c, semantic, button, s.Label, "", HintAbove)
-	if button.Clicked() && s.Action != nil {
-		s.Action()
+	var states input.AccessStates = input.AccessFocusable
+	if s.Selected {
+		states |= input.AccessChecked | input.AccessSelected
 	}
-	return button
+	button := control.Button(c.KeyStr(s.Key), s.Action, control.ButtonOpts{
+		Label:         s.Label,
+		Role:          input.RoleRadio,
+		PreserveFocus: true,
+	}).
+		Focusable().
+		Access(ui.Access{Role: input.RoleRadio, Label: s.Label, States: states, Actions: input.ActionPress}).
+		Size(ui.Px(size), ui.Px(size)).
+		Radius(size/2).
+		Bg(s.Color).
+		Border(ui.Border{Width: 2 * scale / theme.DefaultUIFontSize, Color: ring})
+	return Hint(c, semantic, button, s.Label, "", HintAbove)
 }
 
 type MenuButton struct {
 	Key     string
 	Label   string
-	Icon    *ui.SVG
+	Icon    *svg.Doc
 	Animate bool
-	Build   func(*ui.Menu)
+	Build   func(*Menu)
 }
 
-func (b MenuButton) View(c *ui.Context, semantic theme.Theme) ui.Element {
-	button := IconButton{
-		Key: b.Key, Label: b.Label, Icon: b.Icon,
-		Style: SubtleButton, Size: CompactButton,
-		IconColor: semantic.Icon.Muted, Animate: b.Animate,
-	}.View(c, semantic)
-	return button.Menu(b.Build)
+func (b MenuButton) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
+	scale := UIFontSize(c)
+	open := ui.Use(c.KeyStr("mb-open-"+b.Key), func() *ui.State[bool] {
+		return ui.NewState(false)
+	})
+	var m Menu
+	if b.Build != nil {
+		b.Build(&m)
+	}
+	var trig ui.Handle
+	overlay.Menu(c.KeyStr(b.Key), open, m.overlayItems(),
+		func(c *ui.Ctx, h ui.Handle, opened bool) {
+			trig = IconButton{
+				Key:       b.Key + "-btn",
+				Label:     b.Label,
+				Icon:      b.Icon,
+				Style:     SubtleButton,
+				Size:      CompactButton,
+				Selected:  opened,
+				IconColor: semantic.Icon.Muted,
+				Animate:   b.Animate,
+				Action: func() {
+					open.Set(!open.Peek())
+				},
+			}.View(c, semantic)
+			// Attach overlay.Menu's accessibility & keyboard handling onto trig.
+			_ = h
+		},
+		func(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overlay.MenuRenderItemState) {
+			renderIncipitMenuItem(c, h, it, st, semantic, scale)
+		},
+		overlay.MenuOpts{
+			Label:      b.Label,
+			ZOrder:     240,
+			Transition: PopoverTransition(scale, b.Animate),
+			RenderContainer: func(c *ui.Ctx, h ui.Handle, st ui.PresenceState) {
+				renderIncipitMenuContainer(c, h, st, semantic, scale)
+			},
+		},
+	)
+	return trig
 }
 
-// ChoiceButton names a choice on its face, a chevron after it: a subtle,
-// compact button like the icon buttons beside it, which opens what it
-// chooses from (Action), lit while that is open (Selected), its hint where
-// Tooltip says.
+// ChoiceButton names a choice on its face, a chevron after it.
 type ChoiceButton struct {
 	Key      string
 	Label    string
@@ -84,34 +126,44 @@ type ChoiceButton struct {
 	Disabled bool
 	Selected bool
 	Animate  bool
-	// Size is its height's, CompactButton unless set.
-	Size   ButtonSize
-	Action func()
+	Size     ButtonSize
+	Action   func()
 }
 
-func (b ChoiceButton) View(c *ui.Context, semantic theme.Theme) ui.Element {
+func (b ChoiceButton) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
+	return choiceButtonView(c, semantic, b, ui.Handle{}, false)
+}
+
+func choiceButtonView(c *ui.Ctx, semantic theme.Theme, b ChoiceButton, into ui.Handle, hasInto bool) ui.Handle {
 	scale := UIFontSize(c)
 	k := scale / theme.DefaultUIFontSize
 	if b.Size == 0 {
 		b.Size = CompactButton
 	}
+	content := func() {
+		ink, chevron := semantic.Text.Default, semantic.Icon.Muted
+		if b.Selected {
+			ink, chevron = semantic.Text.OnInverse, semantic.Text.OnInverse
+		}
+		CenteredLabel(c, b.Label, theme.TextSmall, ink).Shrink(0)
+		Icon(c, IconChevronDown.SVG(), 12*k, chevron)
+	}
 	return buttonElement(c, semantic, buttonOptions{
+		handle: into, hasHandle: hasInto,
 		key: b.Key, label: b.Label, tooltip: b.Tooltip, side: b.HintSide,
 		style: SubtleButton, size: b.Size, disabled: b.Disabled, selected: b.Selected,
 		animate: b.Animate, action: b.Action,
 		children: func() {
-			// Its name is whole or clipped, never cut short with an
-			// ellipsis: squeezed on the way, as a bar grows or folds about
-			// it, it would flicker between the two.
-			ink, chevron := semantic.Text.Default, semantic.Icon.Muted
-			if b.Selected {
-				ink, chevron = semantic.Text.OnInverse, semantic.Text.OnInverse
+			if hasInto {
+				ui.Row(c).Gap(theme.Space04.DIPs(scale)).Align(ui.AlignCenter, ui.AlignCenter).Body(content)
+				return
 			}
-			CenteredLabel(c, b.Label, theme.TextSmall, ink).Shrink(0)
-			ui.Icon(c, IconChevronDown.SVG()).FontSize(12 * k).TextColor(chevron)
+			content()
 		},
-	}).Shrink(0).PaddingStart(theme.Space08.DIPs(scale)).PaddingEnd(theme.Space06.DIPs(scale)).
-		Gap(theme.Space04.DIPs(scale)).AlignItems(ui.Center)
+	}).Shrink(0).
+		Pad(ui.PadTRBL(0, theme.Space06.DIPs(scale), 0, theme.Space08.DIPs(scale))).
+		Gap(theme.Space04.DIPs(scale)).
+		Align(ui.AlignStart, ui.AlignCenter)
 }
 
 type NumberField struct {
@@ -125,22 +177,27 @@ type NumberField struct {
 	Increase    func()
 }
 
-func (n NumberField) View(c *ui.Context, semantic theme.Theme) ui.Element {
+func (n NumberField) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 	scale := UIFontSize(c)
 	metrics := theme.DefaultControls.Scaled(scale)
-	return ui.Row(c).Height(metrics.Height).Shrink(0).AlignItems(ui.Center).
-		Gap(theme.Space04.DIPs(scale)).PaddingX(theme.Space04.DIPs(scale)).
-		Radius(metrics.Radius).Border(1, semantic.Border.Variant).
-		Background(semantic.Surface.Inset).Children(func() {
+	return ui.Row(c.KeyStr(n.Key)).H(ui.Px(metrics.Height)).Shrink(0).Align(ui.AlignStart, ui.AlignCenter).
+		Gap(theme.Space04.DIPs(scale)).PadXY(theme.Space04.DIPs(scale), 0).
+		Radius(metrics.Radius).Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).
+		Bg(semantic.Surface.Inset).Body(func() {
 		IconButton{
 			Key: "decrease", Label: locales.Decrease(n.Label), Icon: IconMinus.SVG(),
 			Style: SubtleButton, Size: CompactButton, Disabled: !n.CanDecrease,
 			Animate: n.Animate, IconColor: semantic.Icon.Muted, Action: n.Decrease,
 		}.View(c, semantic)
-		ui.Box(c).MinWidth(58 * scale / theme.DefaultUIFontSize).
-			AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-			CenteredLabel(c, n.Value, theme.TextSmall, semantic.Text.Default).
-				FontFeatures("tnum")
+		ui.Box(c).MinW(ui.Px(58*scale/theme.DefaultUIFontSize)).
+			Align(ui.AlignCenter, ui.AlignCenter).Body(func() {
+			pt := theme.TextSmall.Size(scale)
+			Lift(ui.Text(c, n.Value, ui.TextStyle{
+				Family:     theme.UIFontFamily,
+				Size:       pt,
+				LineHeight: theme.TextSmall.LineHeight(scale) / max(pt, 1),
+				Features:   "tnum",
+			}).Fg(semantic.Text.Default).MaxLines(1), capLift(c, pt))
 		})
 		IconButton{
 			Key: "increase", Label: locales.Increase(n.Label), Icon: IconPlus.SVG(),

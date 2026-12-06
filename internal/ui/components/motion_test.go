@@ -3,8 +3,11 @@ package components
 import (
 	"math"
 	"testing"
+	"time"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
+	"github.com/ekesti/etch/ui/uitest"
 )
 
 func TestSmoothstepMatchesIncipitChromeCurve(t *testing.T) {
@@ -29,33 +32,39 @@ func TestSmoothstepMatchesIncipitChromeCurve(t *testing.T) {
 func TestMotionEnabledCombinesWindowAndDesktopPolicy(t *testing.T) {
 	enabled := true
 	var got bool
-	tester := ui.NewTester(func(c *ui.Context) {
+	tv, err := uitest.NewTestView(func(c *ui.Ctx) {
 		got = MotionEnabled(c, enabled)
 		ui.Box(c).Fill()
-	}, 100, 100)
-	tester.Frame()
+	}, uitest.TestViewOptions{Width: 100, Height: 100, Scale: 1, Backend: "software"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tv.Close()
+
+	tv.StepFrame(16 * time.Millisecond)
 	if !got {
 		t.Fatal("active window with motion enabled did not animate")
 	}
-	tester.SetWindowActive(false)
+	tv.SetEnv(input.Env{Active: false}, input.EnvActive)
+	tv.StepFrame(16 * time.Millisecond)
 	if !got {
 		t.Fatal("unfocused visible window stopped animating")
 	}
-	tester.SetWindowActive(true)
-	tester.SetWindowHidden(true)
-	tester.Frame()
+	tv.SetEnv(input.Env{Active: true, Occluded: true}, input.EnvActive|input.EnvOccluded)
+	tv.StepFrame(16 * time.Millisecond)
 	if got {
 		t.Fatal("hidden window animated")
 	}
-	tester.SetWindowHidden(false)
+	tv.SetEnv(input.Env{Occluded: false}, input.EnvOccluded)
 	enabled = false
-	tester.Frame()
+	tv.View.RequestFrame()
+	tv.StepFrame(16 * time.Millisecond)
 	if got {
 		t.Fatal("disabled motion animated")
 	}
 	enabled = true
-	tester.SetPreferences(ui.Preferences{ReduceMotion: true})
-	tester.Frame()
+	tv.SetEnv(input.Env{Preferences: input.Preferences{ReduceMotion: true}}, input.EnvPreferences)
+	tv.StepFrame(16 * time.Millisecond)
 	if got {
 		t.Fatal("reduced motion animated")
 	}

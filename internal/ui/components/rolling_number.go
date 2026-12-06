@@ -1,10 +1,14 @@
 package components
 
 import (
+	"fmt"
+	"math"
+	"strconv"
+
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/i18n"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/ui"
 )
 
 // RollingNumber animates integer changes by sliding old and new digits
@@ -22,12 +26,33 @@ type rollEntry struct {
 	mountDir float32 // +1 enters from below, -1 enters from above, 0 initial
 	exitDir  float32 // +1 exits upward (-lineH), -1 exits downward (+lineH)
 	active   bool
-	mounted  bool
+}
+
+func measureTextWidth(c *ui.Ctx, txt, features string, size float32) float32 {
+	var sys *text.System
+	if c != nil && c.Runtime() != nil && c.Runtime().Text != nil {
+		sys = c.Runtime().Text
+	} else {
+		sys = defaultKeycapTextSys()
+	}
+	l := sys.Layout(text.Params{
+		Text: txt,
+		Style: text.Style{
+			Family:   theme.UIFontFamily,
+			Size:     size,
+			Features: features,
+		},
+		NoWrap: true,
+	})
+	if l == nil {
+		return 0
+	}
+	return l.Width
 }
 
 // View renders the current value with tabular numerals and returns the
 // animated width.
-func (n *RollingNumber) View(c *ui.Context, key string, value int, size, lineH float32, ink ui.Color, animate bool) float32 {
+func (n *RollingNumber) View(c *ui.Ctx, key string, value int, size, lineH float32, ink ui.Color, animate bool) float32 {
 	if !n.ready {
 		n.ready = true
 		n.current = value
@@ -59,56 +84,44 @@ func (n *RollingNumber) View(c *ui.Context, key string, value int, size, lineH f
 		}
 	}
 	if !animate && len(n.entries) > 1 {
-		n.entries = []rollEntry{{seq: n.seq, value: n.current, active: true, mounted: true}}
+		n.entries = []rollEntry{{seq: n.seq, value: n.current, active: true}}
 	}
-	targetW, _ := c.MeasureText(0, ui.Span{Text: Thousands(n.current), Font: theme.UIFontFamily, Size: size, Features: "tnum"})
+
+	targetW := measureTextWidth(c, Thousands(n.current), "tnum", size)
 	spring := Settle(MotionPanel)
-	box := ui.Box(c.Key(key)).Height(lineH).Shrink(0).Clip()
-	w := targetW
-	if animate {
-		w = box.AnimateTo("w", targetW, spring)
-	} else {
-		box.Jump("w", targetW)
-	}
+	w := ui.AnimateFloatSnap(c.KeyStr("roll-w-"+key), targetW, !animate, spring)
 	w = max(0, w)
+
 	kept := n.entries[:0]
-	box.Width(w).Children(func() {
+	ui.Box(c.KeyStr(key)).Size(ui.Px(w), ui.Px(lineH)).Shrink(0).Clip(ui.ClipRect).Body(func() {
 		for i := range n.entries {
 			e := n.entries[i]
-			// Use NoWrap without SingleLine so clipped width animation
-			// reveals growing numbers smoothly without ellipsis truncation.
-			el := ui.Text(c.Key(e.seq), Thousands(e.value)).
-				Font(theme.UIFontFamily).FontSize(size).FixedLineHeight(lineH).
-				FontFeatures("tnum").TextColor(ink).NoWrap().
-				Absolute().Top(0).Left(0)
-			var y, a float32
-			if !animate {
-				e.mounted = true
-				y = 0
-				a = 1
-				el.Jump("y", 0)
-				el.Jump("a", 1)
-			} else {
-				if !e.mounted {
-					e.mounted = true
-					el.Jump("y", e.mountDir)
-					if e.mountDir == 0 {
-						el.Jump("a", 1)
-					} else {
-						el.Jump("a", 0)
-					}
-				}
-				yTarget := float32(0)
-				aTarget := float32(1)
-				if !e.active {
-					yTarget = -e.exitDir
-					aTarget = 0
-				}
-				y = el.AnimateTo("y", yTarget, spring)
-				a = el.AnimateTo("a", aTarget, spring)
+			yTarget := float32(0)
+			aTarget := float32(1)
+			if !e.active {
+				yTarget = -e.exitDir
+				aTarget = 0
 			}
-			el.Translate(0, y*lineH).Opacity(max(0, min(1, a)))
-			if e.active || (animate && !(el.Settled("y") && el.Settled("a"))) {
+			initialY := e.mountDir
+			initialA := float32(1)
+			if e.mountDir != 0 {
+				initialA = 0
+			}
+			y := ui.F(yTarget)
+			a := ui.F(aTarget)
+			if animate {
+				y = ui.SpringFrom(c.KeyStr(fmt.Sprintf("ry-%d", e.seq)), initialY, yTarget, spring)
+				a = ui.SpringFrom(c.KeyStr(fmt.Sprintf("ra-%d", e.seq)), initialA, aTarget, spring)
+				e.mountDir = 0
+			}
+			ui.Text(c.KeyInt(e.seq), Thousands(e.value), ui.TextStyle{
+				Family:     theme.UIFontFamily,
+				Size:       size,
+				LineHeight: lineH / max(size, 1),
+				Features:   "tnum",
+			}).NoWrap(true).Fg(ink).Pos(0, 0).TranslateY(ui.Lerp(c, 0, lineH, y)).Opacity(a)
+
+			if e.active || (animate && a.Value() > 0.01) {
 				kept = append(kept, e)
 			}
 		}
@@ -119,44 +132,78 @@ func (n *RollingNumber) View(c *ui.Context, key string, value int, size, lineH f
 
 // AnimatedText renders a single-line label inside a spring-animated width
 // clip box and returns the current animated width.
-func AnimatedText(c *ui.Context, key, text string, size, lineH float32, ink ui.Color, animate bool) float32 {
-	targetW, _ := c.MeasureText(0, ui.Span{Text: text, Font: theme.UIFontFamily, Size: size})
-	box := ui.Box(c.Key(key)).Height(lineH).Shrink(0).Clip()
-	w := targetW
-	if animate {
-		w = box.AnimateTo("w", targetW, Settle(MotionPanel))
-	} else {
-		box.Jump("w", targetW)
-	}
+func AnimatedText(c *ui.Ctx, key, txt string, size, lineH float32, ink ui.Color, animate bool) float32 {
+	targetW := measureTextWidth(c, txt, "", size)
+	w := ui.AnimateFloatSnap(c.KeyStr("anim-w-"+key), targetW, !animate, Settle(MotionPanel))
 	w = max(0, w)
-	box.Width(w).Children(func() {
-		ui.Text(c, text).Font(theme.UIFontFamily).FontSize(size).FixedLineHeight(lineH).
-			TextColor(ink).NoWrap().Absolute().Top(0).Left(0)
+	ui.Box(c.KeyStr(key)).Size(ui.Px(w), ui.Px(lineH)).Shrink(0).Clip(ui.ClipRect).Body(func() {
+		ui.Text(c, txt, ui.TextStyle{
+			Family:     theme.UIFontFamily,
+			Size:       size,
+			LineHeight: lineH / max(size, 1),
+		}).NoWrap(true).Fg(ink).Pos(0, 0)
 	})
 	return w
 }
 
-// Thousands writes n with its thousands grouped, as the language the app
-// shows groups them: 1,204.
+// Thousands writes n with English thousands grouping: 1,204.
 func Thousands(n int) string {
-	return i18n.FormatNumber(i18n.Locale(), n, i18n.NumberOptions{})
+	return formatGroupedInt(int64(n))
 }
 
-// Bytes says a size as people read one, in the language the app shows:
-// bytes under a thousand, then kilobytes, then megabytes to a tenth, as
-// Finder counts them (a thousand to a kilobyte).
+func formatGroupedInt(n int64) string {
+	neg := n < 0
+	if neg {
+		if n == math.MinInt64 {
+			return "-9,223,372,036,854,775,808"
+		}
+		n = -n
+	}
+	s := strconv.FormatInt(n, 10)
+	if len(s) <= 3 {
+		if neg {
+			return "-" + s
+		}
+		return s
+	}
+	var out []byte
+	if neg {
+		out = append(out, '-')
+	}
+	rem := len(s) % 3
+	if rem > 0 {
+		out = append(out, s[:rem]...)
+		if len(s) > rem {
+			out = append(out, ',')
+		}
+	}
+	for i := rem; i < len(s); i += 3 {
+		if i > rem {
+			out = append(out, ',')
+		}
+		out = append(out, s[i:i+3]...)
+	}
+	return string(out)
+}
+
+// Bytes formats a byte count using Finder decimal units.
 func Bytes(n int64) string {
 	switch {
 	case n < 1000:
-		return locales.Bytes(i18n.FormatNumber(i18n.Locale(), n, i18n.NumberOptions{}))
+		return locales.Bytes(formatGroupedInt(n))
 	case n < 1_000_000:
-		return locales.Kilobytes(i18n.FormatNumber(i18n.Locale(), (n+500)/1000, i18n.NumberOptions{}))
+		return locales.Kilobytes(formatGroupedInt((n + 500) / 1000))
 	}
 	return Megabytes(n)
 }
 
-// Megabytes says a size in megabytes, to a tenth: 29.6 MB.
+// Megabytes formats a byte count in megabytes to one decimal place.
 func Megabytes(n int64) string {
-	return locales.Megabytes(i18n.FormatNumber(i18n.Locale(), float64(n)/1e6,
-		i18n.NumberOptions{MinFractionDigits: 1, MaxFractionDigits: 1}))
+	whole := n / 1_000_000
+	frac := ((n % 1_000_000) + 50_000) / 100_000
+	if frac >= 10 {
+		whole++
+		frac = 0
+	}
+	return locales.Megabytes(fmt.Sprintf("%s.%d", formatGroupedInt(whole), frac))
 }
