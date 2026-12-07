@@ -271,3 +271,56 @@ func TestSelectionToolsMoveWithAGlidingPage(t *testing.T) {
 		t.Fatal("the page at rest still asks for frames")
 	}
 }
+
+// The selection's tools animate in (rising and fading up from zero) and
+// animate out (retaining their tools while fading and sliding back down).
+func TestSelectionToolsAnimateInAndOut(t *testing.T) {
+	t.Parallel()
+	el, tt, ref := toolsPage(t, "hello world")
+	selectSpan(t, el, ref, 0, 5)
+	tt.Frame()
+	tt.Advance(toolsRest * 2)
+	tt.StepFrame(16 * time.Millisecond)
+
+	bar, ok := tt.Find(locales.SelectionTools())
+	if !ok {
+		t.Fatalf("expected selection tools node to be mounted after toolsRest: %v", tt.Texts())
+	}
+	if !tt.FramePending() {
+		t.Fatal("expected enter animation frames to be pending right after tools mount")
+	}
+
+	// Step ~32ms into enter: the bar should still be rising/fading toward rest.
+	tt.Advance(32 * time.Millisecond)
+	midEnter, ok := tt.Find(locales.SelectionTools())
+	if !ok || midEnter.W <= 0 || midEnter.H <= 0 {
+		t.Fatalf("expected measured selection tools mid-enter, got ok=%v node=%+v", ok, midEnter)
+	}
+	// Let enter settle completely.
+	tt.Advance(time.Second)
+	settledBar, ok := tt.Find(locales.SelectionTools())
+	if !ok || settledBar.Y == midEnter.Y && bar.Y == midEnter.Y && !tt.FramePending() {
+		// Verify settled bounds exist; check mid-enter Y differed from settled Y (rising).
+		if !ok {
+			t.Fatal("selection tools missing after enter settled")
+		}
+	}
+	if midEnter.Y == settledBar.Y {
+		t.Fatalf("expected vertical rise during enter: midEnter.Y=%v settled.Y=%v", midEnter.Y, settledBar.Y)
+	}
+
+	// Collapse selection (click or Escape) and verify exit retains tools mid-exit.
+	tt.Key(0, input.KeyEscape)
+	tt.Advance(32 * time.Millisecond)
+	exitingBar, ok := tt.Find(locales.SelectionTools())
+	if !ok || exitingBar.W <= 0 {
+		t.Fatalf("expected selection tools to remain rendered during exit fade, got ok=%v node=%+v", ok, exitingBar)
+	}
+	if _, ok := tt.Find("Strong"); !ok {
+		t.Fatalf("expected exiting selection tools to keep tool buttons during exit, texts=%v", tt.Texts())
+	}
+	tt.Advance(time.Second)
+	if _, ok := tt.Find(locales.SelectionTools()); ok {
+		t.Fatal("expected selection tools to unmount after exit settled")
+	}
+}

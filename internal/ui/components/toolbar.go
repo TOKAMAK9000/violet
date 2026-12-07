@@ -126,16 +126,19 @@ func (b ToolBar) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 		if len(g.Tools) == 0 {
 			continue
 		}
-		var actions []func()
+		bar := b
+		sem := semantic
+		var render func(*ui.Ctx)
 		if g.Shape == ToolChoice {
-			actions = append(actions, func() { b.choice(c, semantic, g) })
+			render = func(ctx *ui.Ctx) { bar.choice(ctx, sem, g) }
 		} else {
-			for _, t := range g.Tools {
-				t := t
-				actions = append(actions, func() { b.button(c, semantic, t) })
+			render = func(ctx *ui.Ctx) {
+				for _, t := range g.Tools {
+					bar.button(ctx, sem, t)
+				}
 			}
 		}
-		groups = append(groups, ActionGroup{Key: g.Key, Label: g.Label, Actions: actions})
+		groups = append(groups, ActionGroup{Key: g.Key, Label: g.Label, Render: render})
 	}
 	groups = append(groups, b.Extra...)
 	return ActionDock{Key: b.Key, Label: b.Label, Groups: groups, Room: b.Room, Animate: b.Animate, Move: b.Move}.View(c, semantic)
@@ -251,11 +254,22 @@ func (b ToolBar) menu(c *ui.Ctx, semantic theme.Theme, panel ui.Handle, ps ui.Pr
 	scale := UIFontSize(c)
 	pad := theme.Space04.DIPs(scale)
 	row := theme.DefaultControls.Scaled(scale).Height
-	OutlinedSurface(panel, semantic, scale).
+	container := OutlinedSurface(panel, semantic, scale).
 		PadAll(pad).
 		MinW(ui.Px(220 * scale / theme.DefaultUIFontSize)).
 		BindOpacity(ps.Progress).
-		Access(ui.Access{Role: input.RoleMenu, Label: g.Label}).
+		Access(ui.Access{Role: input.RoleMenu, Label: g.Label})
+	if b.Animate {
+		rise := -theme.Space04.DIPs(scale)
+		if b.Side == HintAbove {
+			rise = -rise
+		}
+		if ps.Exiting {
+			rise /= 2
+		}
+		container = container.BindTranslateY(ui.Lerp(c, rise, 0, ps.Progress))
+	}
+	container.
 		Body(func() {
 			style := KeycapStyle(semantic, scale, true)
 			ui.Col(c).Gap(0).Body(func() {

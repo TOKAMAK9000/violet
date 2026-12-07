@@ -82,8 +82,9 @@ func (el *Element) paintAt(p *paint.Painter, r text.Rect, focused bool, now time
 	t := el.Theme
 	ox, oy := r.X+el.column, r.Y+el.Top-el.offset()
 	el.textMoving = el.glide.Moving() || el.wheel.Moving() || el.overscroll.Offset() != 0 ||
-		el.acrossMoving || (el.textPainted && abs32(el.textX-ox) > 0.01)
-	el.textX, el.textPainted = ox, true
+		el.acrossMoving || el.roomsMoving ||
+		(el.textPainted && (abs32(el.textX-ox) > 0.01 || abs32(el.textY-oy) > 0.01))
+	el.textX, el.textY, el.textPainted = ox, oy, true
 	if el.textMoving {
 		// The frame after it stops paints it at rest, on whole pixels.
 		el.animating = true

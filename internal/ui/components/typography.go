@@ -10,22 +10,15 @@ import (
 	"github.com/ekesti/etch/ui"
 )
 
-// WithTextOrigin draws text from a fixed horizontal device-pixel phase
-// while it moves, carrying its fractional position in one translation: a
-// shaped run, or a formula's glyphs and rules, then moves as a whole.
-func WithTextOrigin(p *paint.Painter, scale float32, at paint.PtF, moving bool, draw func(paint.PtF)) {
-	if scale <= 0 {
-		scale = 1
+// WithTextOrigin draws moving text without settled per-glyph pixel snapping
+// so animated Draw runs and formulas glide smoothly along X and Y, then
+// returns to crisp integer-pixel snapping once settled at rest.
+func WithTextOrigin(p *paint.Painter, _ float32, at paint.PtF, moving bool, draw func(paint.PtF)) {
+	if moving && p != nil {
+		p.PushSubpixelText(true)
+		defer p.PopSubpixelText()
 	}
-	origin := at
-	origin.X = float32(math.Round(float64(at.X*scale))) / scale
-	if !moving || origin.X == at.X {
-		draw(at)
-		return
-	}
-	p.PushTranslate(at.X-origin.X, 0)
-	draw(origin)
-	p.PopTransform()
+	draw(at)
 }
 
 // UIFontSize returns the window's current rem size in DIPs.

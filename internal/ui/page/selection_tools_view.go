@@ -22,8 +22,9 @@ import (
 // the selection's side. Only after do they move, as the selection or
 // their groups change, on the bar's own motion.
 type toolsViewCache struct {
-	r     text.Rect
-	valid bool
+	r      text.Rect
+	groups []components.ToolGroup
+	valid  bool
 }
 
 type toolsRenderState struct {
@@ -57,7 +58,7 @@ func (el *Element) selectionToolsView(c *ui.Ctx, pl *pageLayout, focused bool) {
 	}
 	cache := ui.Use(c, func() *toolsViewCache { return &toolsViewCache{} })
 	if ok {
-		cache.r, cache.valid = r, true
+		cache.r, cache.groups, cache.valid = r, el.Tools(vocab.SurfaceTools), true
 	}
 	if !cache.valid {
 		return
@@ -92,13 +93,15 @@ func (el *Element) selectionToolsView(c *ui.Ctx, pl *pageLayout, focused bool) {
 		}
 		track := ui.Box(c).Float().Pos(0, 0).
 			Size(ui.Px(cur.viewW), ui.Px(trackH)).
-			TranslateY(-cur.offset).PassThrough().
+			PassThrough().
 			ZOrder(1)
 		if st.Exiting {
 			track = track.BindOpacity(st.Progress)
 		}
 		if animate && st.Exiting {
 			track = track.BindTranslateY(ui.Lerp(c, -cur.offset+t.rise/2, -cur.offset, st.Progress))
+		} else {
+			track = track.TranslateY(-cur.offset)
 		}
 		track.Body(func() {
 			sizeSt := ui.Use(c, func() *ui.State[text.Rect] { return ui.NewState(text.Rect{}) })
@@ -106,6 +109,40 @@ func (el *Element) selectionToolsView(c *ui.Ctx, pl *pageLayout, focused bool) {
 			placed := ui.Use(c, func() *bool { return new(bool) })
 			side := components.HintAbove
 			move := false
+
+			rise := theme.Space04.DIPs(scale)
+			targetX := margin
+			targetY := r.Y + cur.top
+			if size.W > 0 {
+				at := text.Rect{X: r.X + el.column, Y: r.Y + cur.top - cur.offset, W: r.W, H: r.H}
+				above := at.Y-gap-size.H >= margin
+				targetX = max(margin, min(at.X+at.W/2-size.W/2, cur.viewW-size.W-margin))
+				targetY = r.Y + cur.top - gap - size.H
+				if !above {
+					targetY, rise, side = r.Y+r.H+cur.top+gap, -rise, components.HintBelow
+				}
+			}
+
+			shownTarget := float32(0)
+			shownSpec := components.Settle(components.MotionNormal)
+			if size.W <= 0 {
+				shownSpec.Instant = true
+			} else {
+				shownTarget = 1
+				if !animate {
+					shownSpec.Instant = true
+				}
+			}
+			shown := ui.AnimateFloat(c, shownTarget, shownSpec)
+
+			posSpec := components.Settle(components.MotionScene)
+			if !animate || size.W <= 0 || !*placed || st.Exiting {
+				posSpec.Instant = true
+			}
+			var animX, animY float32
+			ui.Key(c, "pos-x", func() { animX = ui.AnimateFloat(c, targetX, posSpec) })
+			ui.Key(c, "pos-y", func() { animY = ui.AnimateFloat(c, targetY, posSpec) })
+
 			holder := ui.Row(c).Float().Pos(0, 0).
 				Size(ui.Px(cur.viewW), ui.Px(trackH)).
 				Align(ui.AlignStart, ui.AlignStart).PassThrough()
@@ -113,31 +150,25 @@ func (el *Element) selectionToolsView(c *ui.Ctx, pl *pageLayout, focused bool) {
 				// Unmeasured: laid out unseen, its rise not begun.
 				holder = holder.Pad(ui.Edge{Top: r.Y + cur.top}).Opacity(0)
 			} else {
-				at := text.Rect{X: r.X + el.column, Y: r.Y + cur.top - cur.offset, W: r.W, H: r.H}
-				above := at.Y-gap-size.H >= margin
-				x := max(margin, min(at.X+at.W/2-size.W/2, cur.viewW-size.W-margin))
-				y := r.Y + cur.top - gap - size.H
-				rise := theme.Space04.DIPs(scale)
-				if !above {
-					y, rise, side = r.Y+r.H+cur.top+gap, -rise, components.HintBelow
-				}
-				shownSpec := components.Settle(components.MotionNormal)
-				if !animate {
-					shownSpec.Instant = true
-				}
-				shown := ui.AnimateFloat(c, 1, shownSpec)
-				visOpacity := max(shown, 0.004)
-				holder = holder.Pad(ui.Edge{Top: y, Left: x}).Opacity(visOpacity).TranslateY(rise * (1 - shown))
+				visOpacity := max(float32(0.004), min(shown, 1))
+				holder = holder.Pad(ui.Edge{Top: animY, Left: animX}).Opacity(visOpacity).TranslateY(rise * (1 - shown))
 				t.rise = rise
-				move = animate && *placed
+				move = animate && *placed && !st.Exiting
 				*placed = true
+			}
+			groups := cache.groups
+			openPtr := &t.open
+			settlePtr := &t.settle
+			if st.Exiting {
+				openPtr = nil
+				settlePtr = nil
 			}
 			holder.Body(func() {
 				components.ToolBar{
-					Key: "selection-tools-bar", Label: locales.SelectionTools(), Groups: el.Tools(vocab.SurfaceTools),
-					Room: cur.viewW - 2*margin, Animate: animate, Side: side,
-					Keyed: true, Armed: cur.armed, Open: &t.open, Run: el.RunTool,
-					Settle: &t.settle, Size: components.CompactButton, Move: move,
+					Key: "selection-tools-bar", Label: locales.SelectionTools(), Groups: groups,
+					Room: cur.viewW - 2*margin, Animate: animate && !st.Exiting, Side: side,
+					Keyed: true, Armed: cur.armed, Open: openPtr, Run: el.RunTool,
+					Settle: settlePtr, Size: components.CompactButton, Move: move,
 				}.View(c, semantic).Shrink(0).OnLayout(func(b, _ geom.RectF) {
 					measured := text.Rect{W: float32(b.W), H: float32(b.H)}
 					if measured.W > 0 && measured != sizeSt.Peek() {

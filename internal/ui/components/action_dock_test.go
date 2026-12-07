@@ -154,42 +154,95 @@ func TestActionDockGrowsAsAGroupComes(t *testing.T) {
 	defer tv.Close()
 
 	tv.StepFrame(16 * time.Millisecond)
-	renderedWidth := func() float32 {
-		w, h, px := tv.Readback()
-		r0, g0, b0 := px[0], px[1], px[2]
-		minX, maxX := w, -1
-		for y := 0; y < h; y++ {
-			for x := 0; x < w; x++ {
-				i := (y*w + x) * 4
-				if px[i] != r0 || px[i+1] != g0 || px[i+2] != b0 {
-					if x < minX {
-						minX = x
-					}
-					if x > maxX {
-						maxX = x
-					}
-				}
-			}
-		}
-		if maxX < minX {
-			return 0
-		}
-		return float32(maxX - minX + 1)
-	}
-	from := renderedWidth()
+	from := renderedDockWidth(tv)
 	more = true
 	tv.View.RequestFrame()
 	tv.StepFrame(16 * time.Millisecond)
 	for elapsed := time.Duration(0); elapsed < MotionScene/3; elapsed += 16 * time.Millisecond {
 		tv.StepFrame(16 * time.Millisecond)
 	}
-	between := renderedWidth()
+	between := renderedDockWidth(tv)
 	for elapsed := time.Duration(0); elapsed < MotionScene*3; elapsed += 16 * time.Millisecond {
 		tv.StepFrame(16 * time.Millisecond)
 	}
-	to := renderedWidth()
+	to := renderedDockWidth(tv)
 	if !(from < between && between < to) {
 		t.Fatalf("The dock should grow from %v to %v through the widths between, but stood at %v on the way.",
 			from, to, between)
 	}
+}
+
+// A group leaving from the front of the dock (such as the style choice in the
+// desk toolbar) shrinks the dock smoothly through intermediate widths.
+func TestActionDockShrinksAsFirstGroupLeaves(t *testing.T) {
+	t.Parallel()
+	settings := theme.DefaultSettings()
+	semantic := settings.Semantic()
+	showFirst := true
+	tv, err := uitest.NewTestView(func(c *ui.Ctx) {
+		theme.Provide(c, settings, semantic, func() {
+			renderBtn := func(ctx *ui.Ctx, key string) {
+				IconButton{Key: key, Label: key, Icon: IconBold.SVG(), Style: SubtleButton, Size: MediumButton}.View(ctx, semantic)
+			}
+			var groups []ActionGroup
+			if showFirst {
+				groups = append(groups, ActionGroup{
+					Key: "style", Label: "Style",
+					Render: func(ctx *ui.Ctx) { renderBtn(ctx, "Style"); renderBtn(ctx, "Choice") },
+				})
+			}
+			groups = append(groups, ActionGroup{
+				Key: "marks", Label: "Marks",
+				Render: func(ctx *ui.Ctx) { renderBtn(ctx, "Bold"); renderBtn(ctx, "Italic") },
+			})
+			ui.Row(c).Fill().Bg(semantic.Surface.Background).Align(ui.AlignCenter, ui.AlignCenter).Body(func() {
+				ActionDock{Key: "actions", Label: "Writing actions", Groups: groups, Room: 400, Animate: true}.View(c, semantic)
+			})
+		})
+	}, uitest.TestViewOptions{Width: 500, Height: 160, Scale: 1, Backend: "software"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tv.Close()
+
+	tv.StepFrame(16 * time.Millisecond)
+	from := renderedDockWidth(tv)
+	showFirst = false
+	tv.View.RequestFrame()
+	tv.StepFrame(16 * time.Millisecond)
+	for elapsed := time.Duration(0); elapsed < MotionScene/3; elapsed += 16 * time.Millisecond {
+		tv.StepFrame(16 * time.Millisecond)
+	}
+	between := renderedDockWidth(tv)
+	for elapsed := time.Duration(0); elapsed < MotionScene*3; elapsed += 16 * time.Millisecond {
+		tv.StepFrame(16 * time.Millisecond)
+	}
+	to := renderedDockWidth(tv)
+	if !(from > between && between > to && to > 0) {
+		t.Fatalf("The dock should shrink from %v to %v through intermediate widths, but stood at %v on the way.",
+			from, to, between)
+	}
+}
+
+func renderedDockWidth(tv *uitest.TestView) float32 {
+	w, h, px := tv.Readback()
+	r0, g0, b0 := px[0], px[1], px[2]
+	minX, maxX := w, -1
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			i := (y*w + x) * 4
+			if px[i] != r0 || px[i+1] != g0 || px[i+2] != b0 {
+				if x < minX {
+					minX = x
+				}
+				if x > maxX {
+					maxX = x
+				}
+			}
+		}
+	}
+	if maxX < minX {
+		return 0
+	}
+	return float32(maxX - minX + 1)
 }
