@@ -106,9 +106,10 @@ func (o *Overscroll) Apply(c *ui.Ctx, content ui.Handle, animate bool) ui.Handle
 	if o == nil || c == nil {
 		return content
 	}
-	x, y, moving := o.Step(time.Now(), animate)
+	x, y, moving := o.Step(c.Now(), animate)
 	if moving {
 		if surf := c.Surface(); surf != nil {
+			surf.MarkScopeDirty(1)
 			surf.MarkDirty(input.DirtyTree)
 		}
 	}

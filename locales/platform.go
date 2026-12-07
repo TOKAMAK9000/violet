@@ -58,7 +58,11 @@ func FormatRelativeAgo(n int, unit RelativeUnit) string {
 		n = -n
 	}
 	if n == 1 && unit == RelativeDay {
-		return Yesterday()
+		y := Yesterday()
+		if y == "Yesterday" {
+			return "yesterday"
+		}
+		return y
 	}
 	var singular, plural string
 	switch unit {
