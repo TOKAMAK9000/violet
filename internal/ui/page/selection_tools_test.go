@@ -61,6 +61,7 @@ func rest(tt *pageTester) {
 // A selection come to rest raises its tools; a press on one formats it,
 // the tools staying, and Escape puts them away.
 func TestASelectionsToolsRiseOverItAndStay(t *testing.T) {
+	t.Parallel()
 	el, tt, ref := toolsPage(t, "hello world")
 	selectSpan(t, el, ref, 6, 11)
 	tt.Frame()
@@ -112,6 +113,7 @@ func TestASelectionsToolsRiseOverItAndStay(t *testing.T) {
 
 // Typing over the selection puts the tools away with it.
 func TestTypingPutsTheToolsAway(t *testing.T) {
+	t.Parallel()
 	el, tt, ref := toolsPage(t, "hello world")
 	selectSpan(t, el, ref, 0, 5)
 	rest(tt)
@@ -129,6 +131,7 @@ func TestTypingPutsTheToolsAway(t *testing.T) {
 // kind and turn it into another, and a mark toggled at the caret shows
 // as it would type.
 func TestShowFormattingAtTheCaret(t *testing.T) {
+	t.Parallel()
 	el, tt, _ := toolsPage(t, "hello")
 	el.ToggleSelectionTools()
 	tt.Frame()
@@ -164,6 +167,7 @@ func TestShowFormattingAtTheCaret(t *testing.T) {
 // its menu for the next key to pick, neither typing; another key types
 // and disarms them.
 func TestArmedToolsTakeTheirKeys(t *testing.T) {
+	t.Parallel()
 	el, tt, ref := toolsPage(t, "hello world")
 	selectSpan(t, el, ref, 0, 11)
 	el.ToggleSelectionTools()
@@ -204,6 +208,7 @@ func TestArmedToolsTakeTheirKeys(t *testing.T) {
 // The tools' Expand climbs the selection's ladder, and the tools follow
 // it up.
 func TestTheToolsClimbTheSelection(t *testing.T) {
+	t.Parallel()
 	el, tt, ref := toolsPage(t, "Tide pools. Shore birds.")
 	selectSpan(t, el, ref, 0, 4)
 	rest(tt)
@@ -224,6 +229,7 @@ func TestTheToolsClimbTheSelection(t *testing.T) {
 // frame by frame, not only when the view is next built for another reason;
 // once the page rests, nothing asks for frames.
 func TestSelectionToolsMoveWithAGlidingPage(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.Typewriter = true
 	tt := newTester(t, el.View, 900, 600)

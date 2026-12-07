@@ -12,6 +12,7 @@ import (
 )
 
 func TestShellComposesPagesDocumentAndStatus(t *testing.T) {
+	t.Parallel()
 	state := openState()
 	state.Open = []Page{{ID: "1", Column: "1", Title: "Untitled"}}
 	inFront(state, "1")
@@ -28,6 +29,7 @@ func TestShellComposesPagesDocumentAndStatus(t *testing.T) {
 }
 
 func TestShellDeskShowsStatistics(t *testing.T) {
+	t.Parallel()
 	state := openState()
 	state.Statistics = "3 words"
 	tester := newShellTester(t, state.View, 1260, 850)
@@ -38,6 +40,7 @@ func TestShellDeskShowsStatistics(t *testing.T) {
 }
 
 func TestWithNoSheetOpenTheFieldTakesTheWindow(t *testing.T) {
+	t.Parallel()
 	state := New()
 	tester := newShellTester(t, state.View, 1260, 850)
 	tester.Frame()
@@ -54,6 +57,7 @@ func TestWithNoSheetOpenTheFieldTakesTheWindow(t *testing.T) {
 }
 
 func TestShellMotionHonorsReduceMotion(t *testing.T) {
+	t.Parallel()
 	state := openState()
 	tester := newShellTester(t, state.View, 1260, 850)
 	tester.SetPreferences(input.Preferences{ReduceMotion: true})
@@ -66,6 +70,7 @@ func TestShellMotionHonorsReduceMotion(t *testing.T) {
 }
 
 func TestDocumentWriterReceivesDefiniteViewportHeight(t *testing.T) {
+	t.Parallel()
 	state := openState()
 	state.Open = []Page{{ID: "1", Column: "1", Title: "Untitled"}}
 	inFront(state, "1")
@@ -83,6 +88,7 @@ func TestDocumentWriterReceivesDefiniteViewportHeight(t *testing.T) {
 }
 
 func TestEscapeTwiceOnTheDeskGoesToTheField(t *testing.T) {
+	t.Parallel()
 	state := openState()
 	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
@@ -124,6 +130,7 @@ func TestEscapeTwiceOnTheDeskGoesToTheField(t *testing.T) {
 // The column's head goes back to the field, the pill left alone, and
 // closes its sheet from the head's end.
 func TestTheColumnHeadGoesBackToTheField(t *testing.T) {
+	t.Parallel()
 	state := openState()
 	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
@@ -140,6 +147,7 @@ func TestTheColumnHeadGoesBackToTheField(t *testing.T) {
 
 // Incipit's name pressed goes home, as Home does.
 func TestTheWordmarkGoesHome(t *testing.T) {
+	t.Parallel()
 	state, _ := libraryState()
 	state.ShowField()
 	tester := newShellTester(t, state.View, 1260, 850)
@@ -156,6 +164,7 @@ func TestTheWordmarkGoesHome(t *testing.T) {
 }
 
 func TestSearchGoesToTheFieldAndFocusesThePill(t *testing.T) {
+	t.Parallel()
 	state, _ := libraryState()
 	tester := newShellTester(t, state.View, 1260, 850)
 	tester.Frame()
@@ -167,6 +176,7 @@ func TestSearchGoesToTheFieldAndFocusesThePill(t *testing.T) {
 }
 
 func TestWritingModeControlsRunTheirCallbacks(t *testing.T) {
+	t.Parallel()
 	state := openState()
 	var typewriter bool
 	state.Typewriter = func(on bool) { typewriter = on }
@@ -184,6 +194,7 @@ func TestWritingModeControlsRunTheirCallbacks(t *testing.T) {
 }
 
 func TestFloatingToolbarShowsLiveCommandBindingInTooltip(t *testing.T) {
+	t.Parallel()
 	state := openState()
 	state.Toolbar.Bindings.Typewriter = "⌥⌘T"
 	tester := newShellTester(t, state.View, 1260, 850)
@@ -200,6 +211,7 @@ func TestFloatingToolbarShowsLiveCommandBindingInTooltip(t *testing.T) {
 }
 
 func TestShellMotionTurnsAroundSmoothlyWhenInterrupted(t *testing.T) {
+	t.Parallel()
 	state := openState()
 	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
@@ -227,6 +239,7 @@ func TestShellMotionTurnsAroundSmoothlyWhenInterrupted(t *testing.T) {
 // transition path into the lane, and an empty desk in the lane opens a
 // new sheet when clicked.
 func TestClosingLastSheetSharesFieldTransitionWithNormalReturn(t *testing.T) {
+	t.Parallel()
 	stepReturn := func(closeLast bool) []float32 {
 		state := openState()
 		tester := newShellTester(t, state.View, 1260, 850)
@@ -282,6 +295,7 @@ func TestClosingLastSheetSharesFieldTransitionWithNormalReturn(t *testing.T) {
 // Settled on the desk, hidden field and lane views skip rebuilding their
 // subtrees, and returning to the field restores them cleanly.
 func TestFieldSkipsHiddenSubtreeWhenOnDesk(t *testing.T) {
+	t.Parallel()
 	state, library := libraryState()
 	library.desk = state
 	state.Open = []Page{{ID: "7", Column: "7", Title: "Chapter"}}
@@ -305,6 +319,7 @@ func TestFieldSkipsHiddenSubtreeWhenOnDesk(t *testing.T) {
 // Off-viewport desk columns well past the strip edges skip building their
 // page editor while preserving every column slot width.
 func TestDeskSkipsFarOffscreenSheets(t *testing.T) {
+	t.Parallel()
 	state, library := libraryState()
 	library.desk = state
 	built := map[string]bool{}
@@ -335,6 +350,7 @@ func TestDeskSkipsFarOffscreenSheets(t *testing.T) {
 // transitions cleanly unmount the hidden Field, settle leanDesk back onto the
 // Desk, and keep open sheets responsive across multiple round trips.
 func TestFieldDeskTransitionLifecycle(t *testing.T) {
+	t.Parallel()
 	state, library := libraryState()
 	library.extraSheets = 30
 	library.desk = state

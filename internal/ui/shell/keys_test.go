@@ -11,6 +11,7 @@ import (
 // The arrows go by place, Tab in the field's order, and Left and Right
 // only once the keys are on a row, the caret's until then.
 func TestTheKeysGoByPlaceAndByOrder(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	state.Search()
 	settle(tester)
@@ -60,6 +61,7 @@ func TestTheKeysGoByPlaceAndByOrder(t *testing.T) {
 // Inbox, which nothing moves; the pill's right counts the selection; and
 // the query changing lets it go.
 func TestSpaceSelectsUntilTheQueryChanges(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	state.Search()
 	settle(tester)
@@ -96,6 +98,7 @@ func TestSpaceSelectsUntilTheQueryChanges(t *testing.T) {
 // moved to the trash together, groups and sheets, they say so once, and
 // one Undo brings them all back.
 func TestTheSelectionsActionsAreOneUndo(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	state.Search()
 	settle(tester)
@@ -149,6 +152,7 @@ func space(tester *shellTester) {
 // A Shift-click takes the run as the field is read on the screen, not as
 // it ranks: across a row, what stands between the two, and nothing else.
 func TestAShiftClickTakesTheRunAsTheFieldStands(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	library.extraSheets = 3
 	state.SetFieldQuery("$in:Novel")

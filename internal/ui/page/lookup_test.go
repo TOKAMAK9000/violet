@@ -14,6 +14,7 @@ import (
 // its baseline in the page's type, and leaves the selection as it was; on
 // no word, it looks nothing up.
 func TestAForceClickLooksUpTheWordUnderIt(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "Low tide turns")
 	tester := newTester(t, func(c *ui.Ctx) { el.View(c) }, 900, 600)
@@ -46,6 +47,7 @@ func TestAForceClickLooksUpTheWordUnderIt(t *testing.T) {
 // text view's: outside the selection, the caret goes there; inside it,
 // the selection stays.
 func TestASecondaryClickOnTextOffersLookUp(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "Low tide turns")
 	tester := newTester(t, func(c *ui.Ctx) { el.View(c) }, 900, 600)

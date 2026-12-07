@@ -11,6 +11,7 @@ import (
 // after a long rest still springs open from where it stood rather than
 // jumping there.
 func TestARoomOpeningAfterRestSprings(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "Let us say $x+1\t$ and more")
 	tt := newTester(t, el.View, 900, 600)

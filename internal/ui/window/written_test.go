@@ -11,6 +11,7 @@ import (
 // away; a copy writes nothing; and the day's words come back with the
 // notebook.
 func TestTheWordsWrittenTodayAreWhatWritingChanged(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	tester := atTheDesk(t, app)

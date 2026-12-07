@@ -10,6 +10,7 @@ import (
 )
 
 func TestBrandMarkProgressiveInkSoak(t *testing.T) {
+	t.Parallel()
 	if aspect := BrandAspect(); aspect <= 0 {
 		t.Fatalf("BrandAspect = %v", aspect)
 	}

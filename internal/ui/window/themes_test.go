@@ -12,6 +12,7 @@ import (
 )
 
 func TestAppStateAppliesBuiltInAndCustomColorSchemes(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)

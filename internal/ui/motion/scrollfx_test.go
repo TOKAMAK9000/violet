@@ -14,10 +14,11 @@ const frame = 16 * time.Millisecond
 
 var epoch = time.Unix(0, 0)
 
-func at(frames int) time.Time    { return epoch.Add(ts(frames)) }
+func at(frames int) time.Time     { return epoch.Add(ts(frames)) }
 func ts(frames int) time.Duration { return time.Second + time.Duration(frames)*frame }
 
 func TestScrollPhase(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		precise, momentum bool
 		want              InputPhase
@@ -34,6 +35,7 @@ func TestScrollPhase(t *testing.T) {
 }
 
 func TestAxisScrollPreservesSurfaceOwnership(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		name     string
 		position float32
@@ -65,6 +67,7 @@ func TestAxisScrollPreservesSurfaceOwnership(t *testing.T) {
 }
 
 func TestElasticResistsHoldsAndReturns(t *testing.T) {
+	t.Parallel()
 	var elastic Elastic
 	elastic.Step(at(0), true)
 	elastic.Add(-200, 64, Direct, DefaultProfile)
@@ -107,6 +110,7 @@ func TestElasticResistsHoldsAndReturns(t *testing.T) {
 }
 
 func TestPullingBackRetracesAndHandsTheRestToTheContent(t *testing.T) {
+	t.Parallel()
 	var elastic Elastic
 	elastic.Step(at(0), true)
 	elastic.Add(-30, 64, Direct, DefaultProfile)
@@ -122,6 +126,7 @@ func TestPullingBackRetracesAndHandsTheRestToTheContent(t *testing.T) {
 }
 
 func TestOverscrollOnlyTakesInputBeyondAnEdge(t *testing.T) {
+	t.Parallel()
 	var state ScrollState
 	state.MaxY = 100
 	state.Y = 40
@@ -158,6 +163,7 @@ func TestOverscrollOnlyTakesInputBeyondAnEdge(t *testing.T) {
 
 // Scroll events need not carry a time: the hold must come from the frames.
 func TestAGestureWithoutTimesHoldsTheEdge(t *testing.T) {
+	t.Parallel()
 	var state ScrollState
 	state.MaxY, state.Y = 100, 100
 	var over Overscroll
@@ -175,6 +181,7 @@ func TestAGestureWithoutTimesHoldsTheEdge(t *testing.T) {
 
 // A run of wheel notches at an edge swings it smoothly: no frame jumps.
 func TestWheelNotchesSwingWithoutJumping(t *testing.T) {
+	t.Parallel()
 	var state ScrollState
 	state.MaxY, state.Y = 100, 100
 	var over Overscroll
@@ -210,6 +217,7 @@ func TestWheelNotchesSwingWithoutJumping(t *testing.T) {
 }
 
 func TestPreciseScrollSplitsAtTheEdge(t *testing.T) {
+	t.Parallel()
 	var state ScrollState
 	state.Y = 90
 	state.MaxY = 100
@@ -227,6 +235,7 @@ func TestPreciseScrollSplitsAtTheEdge(t *testing.T) {
 }
 
 func TestMomentumPushesOncePerGesture(t *testing.T) {
+	t.Parallel()
 	var state ScrollState
 	state.MaxY, state.Y = 100, 100
 	var over Overscroll
@@ -259,6 +268,7 @@ func TestMomentumPushesOncePerGesture(t *testing.T) {
 }
 
 func TestMomentumReleasesAHeldEdge(t *testing.T) {
+	t.Parallel()
 	var state ScrollState
 	state.MaxY, state.Y = 100, 100
 	var over Overscroll
@@ -300,6 +310,7 @@ func fling(speed float32) []float32 {
 // The edge takes the speed the content met it at: a faster fling carries
 // it farther, never to its limit, and it comes back without crossing.
 func TestTheEdgeTakesTheSpeedItCameAt(t *testing.T) {
+	t.Parallel()
 	deepest := func(speed float32) float32 {
 		var e Elastic
 		e.Step(at(0), true)
@@ -329,6 +340,7 @@ func TestTheEdgeTakesTheSpeedItCameAt(t *testing.T) {
 // more: letting go throws nothing past the edge the other way, and the
 // fling they let go with scrolls the content.
 func TestPullingBackThroughTheEdgeThrowsNothingPast(t *testing.T) {
+	t.Parallel()
 	var e Elastic
 	e.Step(at(0), true)
 	position, _ := owned(&e, 0, 1, []float32{-15, -15, -15, -15}, Direct, 4)
@@ -347,6 +359,7 @@ func TestPullingBackThroughTheEdgeThrowsNothingPast(t *testing.T) {
 // A position the range left behind, as content that shrank under it,
 // scrolls back in from where it is, and pulls no edge.
 func TestAPositionPastTheRangeScrollsBackIn(t *testing.T) {
+	t.Parallel()
 	var e Elastic
 	got := AxisScroll(&e, -10, 1300, 0, 1000, Direct, at(0), 80, DefaultProfile, AxisPolicy{})
 	if got.Position != 1290 || e.Offset() != 0 {
@@ -357,6 +370,7 @@ func TestAPositionPastTheRangeScrollsBackIn(t *testing.T) {
 // A wheel turned back from an edge it swung out stops the swing: the edge
 // goes no farther out.
 func TestTurningTheWheelBackStopsTheSwing(t *testing.T) {
+	t.Parallel()
 	var e Elastic
 	e.Step(at(0), true)
 	position, _ := owned(&e, 0, 1, []float32{-120}, Notch, 1)
@@ -368,6 +382,7 @@ func TestTurningTheWheelBackStopsTheSwing(t *testing.T) {
 }
 
 func TestOverscrollApplyRebuildsSubscribedScopeOnly(t *testing.T) {
+	t.Parallel()
 	var over Overscroll
 	var rootBuilds, scopeBuilds int
 	tv, err := uitest.NewTestView(func(c *ui.Ctx) {

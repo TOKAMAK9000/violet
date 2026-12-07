@@ -37,6 +37,7 @@ func testPage() (*doc.Node, []Heading) {
 }
 
 func TestHeadingsOfCollectsDocumentOrderAndSkipsEmpty(t *testing.T) {
+	t.Parallel()
 	root, want := testPage()
 	if got := HeadingsOf(root); !slices.Equal(got, want) {
 		t.Fatalf("headings = %+v, want %+v", got, want)
@@ -44,6 +45,7 @@ func TestHeadingsOfCollectsDocumentOrderAndSkipsEmpty(t *testing.T) {
 }
 
 func TestThePolicySummaryMatchesADirectWalk(t *testing.T) {
+	t.Parallel()
 	prog, err := policy.Compile(policy.Manifest{Profile: profile.Profile, Enabled: []*policy.Policy{core.Policy, Policy}, Strict: true}, nil)
 	if err != nil {
 		t.Fatal(err)

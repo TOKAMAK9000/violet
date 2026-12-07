@@ -13,6 +13,7 @@ import (
 )
 
 func TestToolbarActionsPublishPresentation(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -37,6 +38,7 @@ func TestToolbarActionsPublishPresentation(t *testing.T) {
 }
 
 func TestToolbarBindingsFollowTheKeymap(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -60,6 +62,7 @@ func TestToolbarBindingsFollowTheKeymap(t *testing.T) {
 }
 
 func TestToolbarKeepsPresentationWithoutAPage(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -76,6 +79,7 @@ func TestToolbarKeepsPresentationWithoutAPage(t *testing.T) {
 }
 
 func TestToolbarModeTooltipsShowCommandBindings(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -105,6 +109,7 @@ func TestToolbarModeTooltipsShowCommandBindings(t *testing.T) {
 }
 
 func TestFooterCountsThePageAndTheSelection(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -138,6 +143,7 @@ func TestFooterCountsThePageAndTheSelection(t *testing.T) {
 // tools over it, pressed there as their keys run them, and Show
 // Formatting calls them up at the caret.
 func TestFormattingStandsOverTheSelection(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)

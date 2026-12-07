@@ -32,6 +32,7 @@ func (f taskLibrary) Sheets(place Place) []SheetItem {
 // A sheet or group holding tasks shows how far they are done as a ring;
 // one holding none shows none.
 func TestTasksShowAsARingWhereThereAreAny(t *testing.T) {
+	t.Parallel()
 	state, library := libraryState()
 	state.Library = taskLibrary{library}
 	state.ShowField()

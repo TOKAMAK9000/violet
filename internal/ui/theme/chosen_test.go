@@ -33,6 +33,7 @@ func lighter(a, b ui.Color) bool {
 // than a row under the pointer, both visible on the panel, and the page and
 // what is raised stand lighter than the panel, never sinking into it.
 func TestTheLadderKeepsItsOrder(t *testing.T) {
+	t.Parallel()
 	for _, appearance := range []Appearance{Starfield, Daybreak} {
 		settings := DefaultSettings()
 		settings.Appearance = appearance

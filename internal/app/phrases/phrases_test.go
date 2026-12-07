@@ -12,6 +12,7 @@ var reference = regexp.MustCompile(`\{[A-Za-z0-9.]+\}`)
 // TestTextNamesCommandsAsSettingsRead has every phrase the catalog holds
 // read whole, a command it names written back in braces with its dots.
 func TestTextNamesCommandsAsSettingsRead(t *testing.T) {
+	t.Parallel()
 	for key, want := range map[string]string{
 		"policies.core":                          "Text",
 		"policies.core.description":              "Every keystroke is an edit of the page: {core.break} starts a new block, {core.softBreak} breaks the line inside one.",

@@ -310,6 +310,7 @@ func TestInlinePredictionAnimatesInChangeAndOut(t *testing.T) {
 // The hint beside a suggestion shows the key that takes it, as the keymap
 // holds it: a rebound key shows, and an unbound one shows none.
 func TestTheSuggestionsHintShowsTheKeyThatTakesIt(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	tab := keymap.Keycaps(keymap.NewChord("tab", 0), keymap.PlatformCurrent)
 	if got := el.acceptKeys(); !slices.Equal(got, tab) {

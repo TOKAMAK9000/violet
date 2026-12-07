@@ -10,6 +10,7 @@ import (
 )
 
 func TestButtonsUseSourceGeometryAndActions(t *testing.T) {
+	t.Parallel()
 	settings := theme.DefaultSettings()
 	semantic := settings.Semantic()
 	var clicked []string
@@ -49,6 +50,7 @@ func TestButtonsUseSourceGeometryAndActions(t *testing.T) {
 }
 
 func TestDisabledButtonDoesNotAct(t *testing.T) {
+	t.Parallel()
 	settings := theme.DefaultSettings()
 	semantic := settings.Semantic()
 	acted := false
@@ -75,6 +77,7 @@ func TestDisabledButtonDoesNotAct(t *testing.T) {
 // A button with no words of its own takes a hint naming it and its key,
 // once the pointer rests; one whose words say it takes none.
 func TestOnlyWordlessButtonsTakeHints(t *testing.T) {
+	t.Parallel()
 	settings := theme.DefaultSettings()
 	semantic := settings.Semantic()
 	tv, err := uitest.NewTestView(func(c *ui.Ctx) {
@@ -116,6 +119,7 @@ func TestOnlyWordlessButtonsTakeHints(t *testing.T) {
 }
 
 func TestSwitchToggles(t *testing.T) {
+	t.Parallel()
 	settings := theme.DefaultSettings()
 	semantic := settings.Semantic()
 	selected := false

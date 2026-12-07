@@ -15,6 +15,7 @@ import (
 )
 
 func TestPastedPrefersAStructuredSlice(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "**bold** and code")
 	el.Editor.Do(vocab.SelectScope{}, time.Unix(600, 0))
@@ -37,6 +38,7 @@ func TestPastedPrefersAStructuredSlice(t *testing.T) {
 }
 
 func TestPastedFallsBackToTextWhenTheSliceIsBad(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	data := transfer.New(transfer.NewItem(
 		transfer.Bytes(transfer.Format(clipboard.Format), []byte("not a slice")),
@@ -49,6 +51,7 @@ func TestPastedFallsBackToTextWhenTheSliceIsBad(t *testing.T) {
 }
 
 func TestCopyWritesStructureAndTextToTheClipboard(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "**bold** and code")
 	el.Editor.Do(vocab.SelectScope{}, time.Unix(601, 0))
@@ -68,6 +71,7 @@ func TestCopyWritesStructureAndTextToTheClipboard(t *testing.T) {
 }
 
 func TestCopyEmitsMarkdownWholeTableAndTSVCellRange(t *testing.T) {
+	t.Parallel()
 	el, table := tablePage(t, 2, 2, "a", "b", "c", "d")
 	tableID := table().pres.Unit
 	stored := fakeClipboard(el.Editor)
@@ -108,6 +112,7 @@ func TestCopyEmitsMarkdownWholeTableAndTSVCellRange(t *testing.T) {
 // a figure captioned by its alt text, which assistive technology reads as
 // the picture's name; one it could not keep stays the text it was.
 func TestPastedMarkdownPicturesBecomeCaptionedFigures(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.Editor.Keep = func(pictures []Incoming, then func([]profile.Picture)) {
 		kept := make([]profile.Picture, len(pictures))
@@ -145,6 +150,7 @@ func TestPastedMarkdownPicturesBecomeCaptionedFigures(t *testing.T) {
 }
 
 func TestPasteTranslatesHTMLAndMarkdownAndMatchStyleStaysLiteral(t *testing.T) {
+	t.Parallel()
 	t.Run("prefers rich HTML over plain text", func(t *testing.T) {
 		el := newElement(t)
 		data := transfer.New(transfer.NewItem(

@@ -11,6 +11,7 @@ import (
 // A flow told one thing more, one thing less and its order changed brings
 // the newcomer in, keeps what left going and glides what stays.
 func TestAFlowEntersLeavesAndGlides(t *testing.T) {
+	t.Parallel()
 	now := time.Unix(0, 0)
 	var f flow
 	in := func(ids ...doc.ID) []flowIn {
@@ -53,6 +54,7 @@ func TestAFlowEntersLeavesAndGlides(t *testing.T) {
 // the table comes in from the line's height as the line fades out over it;
 // undone, the line comes back the same way. A line broken stands at once.
 func TestATableMadeCrossesWithItsLine(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "| a | b |")
 	tt := newTester(t, el.View, 900, 600)

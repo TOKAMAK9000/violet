@@ -10,6 +10,7 @@ import (
 )
 
 func TestMainMenuExposesAppAndWorkspaceCommands(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -34,6 +35,7 @@ func TestMainMenuExposesAppAndWorkspaceCommands(t *testing.T) {
 }
 
 func TestPillListsEveryCommandButItsOwn(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -63,6 +65,7 @@ func TestPillListsEveryCommandButItsOwn(t *testing.T) {
 // The menu's keys are the keymap's: a remap moves the item's key, and
 // unbinding leaves the item without one.
 func TestMenuKeysFollowTheKeymap(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -94,6 +97,7 @@ func TestMenuKeysFollowTheKeymap(t *testing.T) {
 // While a shortcut is recorded every menu item lets go of its key, so the
 // recorder hears each chord; the system's keys cannot be given to actions.
 func TestMenuStandsDownWhileRecording(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -139,6 +143,7 @@ func TestMenuStandsDownWhileRecording(t *testing.T) {
 }
 
 func TestCloseWindowFallbackAndExportModalCommandLock(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)

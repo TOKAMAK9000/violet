@@ -18,6 +18,7 @@ import (
 // A group exports as a folder of its sheets, its groups folders within,
 // each sheet read as it stands, open or not.
 func TestExportingAGroupWritesItsSheetsAndGroups(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -67,6 +68,7 @@ func TestExportingAGroupWritesItsSheetsAndGroups(t *testing.T) {
 // As PDF, an export typesets each sheet as its page reads, even one that
 // holds nothing.
 func TestAnExportTypesetsSheetsAsPDF(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -120,6 +122,7 @@ func TestExportSummaryReflectsPDFModeAndDefaultDirFallback(t *testing.T) {
 }
 
 func TestExportViewBoundsWithLongFolderName(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)

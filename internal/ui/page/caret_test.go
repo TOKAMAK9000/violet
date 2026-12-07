@@ -10,6 +10,7 @@ import (
 )
 
 func TestBreathingRepaintsOnlyTheCaret(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "A breathing caret")
 	builds := 0
@@ -39,6 +40,7 @@ func TestBreathingRepaintsOnlyTheCaret(t *testing.T) {
 }
 
 func TestCaretBreathingResumesAfterMovementAndInput(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "A breathing caret")
 	tester := newTester(t, el.View, 900, 600)
@@ -62,6 +64,7 @@ func TestCaretBreathingResumesAfterMovementAndInput(t *testing.T) {
 }
 
 func TestCaretBreathingUsesTimedFrames(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "A breathing caret")
 	tester := newTester(t, el.View, 600, 300)
@@ -86,6 +89,7 @@ func TestCaretBreathingUsesTimedFrames(t *testing.T) {
 }
 
 func TestReducedMotionCaretStaysStill(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "A solid caret")
 	tester := newTester(t, el.View, 600, 300)
@@ -99,6 +103,7 @@ func TestReducedMotionCaretStaysStill(t *testing.T) {
 }
 
 func TestCaretAnchorsToBaselineAndScalesWithHeadings(t *testing.T) {
+	t.Parallel()
 	abs := func(v float32) float32 {
 		if v < 0 {
 			return -v
@@ -163,6 +168,7 @@ func TestCaretAnchorsToBaselineAndScalesWithHeadings(t *testing.T) {
 }
 
 func TestSubheadingMorphsSmoothlyWithoutTerminalJump(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "###")
 	tt := newTester(t, el.View, 900, 600)

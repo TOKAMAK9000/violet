@@ -85,6 +85,7 @@ func vertically(t *testing.T, el *Element, up bool) doc.Caret {
 // own lines first: a short cell beside a tall one goes to the row below,
 // not to its neighbour's next line.
 func TestVerticalMotionWalksTheGridsRows(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("wrapping words ", 30)
 	el, table := tablePage(t, 3, 2, "a", "b", "c", long, "e", "f")
 	u := table()
@@ -106,6 +107,7 @@ func TestVerticalMotionWalksTheGridsRows(t *testing.T) {
 // that cell; past what a scrolled table shows, a point is read at its
 // edge.
 func TestClicksInACellsRoomLandInIt(t *testing.T) {
+	t.Parallel()
 	el, table := tablePage(t, 2, 2, "a", "b", "c", "d")
 	u := table()
 	t1 := u.table
@@ -128,6 +130,7 @@ func TestClicksInACellsRoomLandInIt(t *testing.T) {
 // a table asking more wraps, spreads into the margins, and past them
 // scrolls across within what it shows.
 func TestColumnsTakeTheirRoom(t *testing.T) {
+	t.Parallel()
 	m := newElement(t).Editor.metrics
 	el, table := tablePage(t, 1, 2, "a", "b")
 	u := table()
@@ -161,6 +164,7 @@ func TestColumnsTakeTheirRoom(t *testing.T) {
 // The wheel turned sideways over a table scrolls it, as far as it
 // overflows, and moving into a cell it hides glides it into view.
 func TestAWideTableScrollsAcross(t *testing.T) {
+	t.Parallel()
 	var cells []string
 	for range 10 {
 		cells = append(cells, "Superlongwordthatneverbreaks")
@@ -199,6 +203,7 @@ func TestAWideTableScrollsAcross(t *testing.T) {
 
 // A cell range fills its cells, an empty one as much as one with text.
 func TestACellRangeFillsItsCells(t *testing.T) {
+	t.Parallel()
 	el, table := tablePage(t, 2, 2, "a", "b", "c", "")
 	u := table()
 	el.Editor.Do(vocab.Move{Unit: vocab.ByGrapheme, Dir: vocab.Backward, Extend: true}, time.Unix(6000, 0))
@@ -234,6 +239,7 @@ func TestACellRangeFillsItsCells(t *testing.T) {
 }
 
 func TestWideTableKeyboardCellSelectionRevealsHeadColumn(t *testing.T) {
+	t.Parallel()
 	var cells []string
 	for range 10 {
 		cells = append(cells, "Superlongwordthatneverbreaks")
@@ -271,6 +277,7 @@ func TestWideTableKeyboardCellSelectionRevealsHeadColumn(t *testing.T) {
 }
 
 func TestWideTableDragSelectionPastEdgeScrollsAcross(t *testing.T) {
+	t.Parallel()
 	var cells []string
 	for range 10 {
 		cells = append(cells, "Superlongwordthatneverbreaks")

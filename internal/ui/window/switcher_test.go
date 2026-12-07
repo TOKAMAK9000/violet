@@ -13,6 +13,7 @@ import (
 // one beside the sheet in front; ⌘Return opens it beside, split again;
 // Escape puts it away.
 func TestGoToSheetSwitchesOnTheDesk(t *testing.T) {
+	t.Parallel()
 	app, tester := deskApp(t)
 	app.Shell.ShowDesk()
 	run(tester, time.Second)
@@ -66,6 +67,7 @@ func TestGoToSheetSwitchesOnTheDesk(t *testing.T) {
 // the columns brings none in front, and a press on the desk around it
 // puts it away and does nothing else.
 func TestTheSwitcherHoldsTheKeyboard(t *testing.T) {
+	t.Parallel()
 	app, tester := deskApp(t)
 	app.Shell.ShowDesk()
 	run(tester, time.Second)
@@ -100,6 +102,7 @@ func TestTheSwitcherHoldsTheKeyboard(t *testing.T) {
 
 // A sheet closed from the desk is listed as closed lately.
 func TestTheSwitcherListsSheetsClosedLately(t *testing.T) {
+	t.Parallel()
 	app, tester := deskApp(t)
 	app.Shell.ShowDesk()
 	run(tester, time.Second)
@@ -120,6 +123,7 @@ func TestTheSwitcherListsSheetsClosedLately(t *testing.T) {
 // With a sheet alone on the desk, which shows no overview, Go to Sheet
 // grows the switcher from closed all the same.
 func TestTheSwitcherGrowsWithASheetAlone(t *testing.T) {
+	t.Parallel()
 	app, tester := deskApp(t)
 	app.Shell.CloseColumnID(app.Shell.Open[0].Column)
 	app.Shell.ShowDesk()

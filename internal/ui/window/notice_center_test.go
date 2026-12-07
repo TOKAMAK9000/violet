@@ -31,6 +31,7 @@ func noticeTester(t testing.TB, center *NoticeCenter) *windowTester {
 }
 
 func TestANoticeAboutTheSameTakesThePlaceOfTheLast(t *testing.T) {
+	t.Parallel()
 	center := &NoticeCenter{}
 	tester := noticeTester(t, center)
 	center.Report("Couldn't move the page", errors.New("first"))
@@ -49,6 +50,7 @@ func TestANoticeAboutTheSameTakesThePlaceOfTheLast(t *testing.T) {
 }
 
 func TestReportSaysWhatFailedAndWhy(t *testing.T) {
+	t.Parallel()
 	center := &NoticeCenter{}
 	tester := noticeTester(t, center)
 	center.Report("Couldn't open the page", nil)
@@ -64,6 +66,7 @@ func TestReportSaysWhatFailedAndWhy(t *testing.T) {
 }
 
 func TestDismissClosesOnlyItsNotice(t *testing.T) {
+	t.Parallel()
 	center := &NoticeCenter{}
 	tester := noticeTester(t, center)
 	center.Post(Notice{ID: "save", Sticky: true, Title: "Saving failed"})
@@ -78,6 +81,7 @@ func TestDismissClosesOnlyItsNotice(t *testing.T) {
 }
 
 func TestTheActionRunsAndCloses(t *testing.T) {
+	t.Parallel()
 	center := &NoticeCenter{}
 	tester := noticeTester(t, center)
 	ran := 0
@@ -94,6 +98,7 @@ func TestTheActionRunsAndCloses(t *testing.T) {
 }
 
 func TestCloseClosesTheNotice(t *testing.T) {
+	t.Parallel()
 	center := &NoticeCenter{}
 	tester := noticeTester(t, center)
 	center.Post(Notice{Title: "Moved", Sticky: true})
@@ -108,6 +113,7 @@ func TestCloseClosesTheNotice(t *testing.T) {
 }
 
 func TestNoticesGoInTheirTimeAndStickyOnesStay(t *testing.T) {
+	t.Parallel()
 	center := &NoticeCenter{}
 	tester := noticeTester(t, center)
 	center.Post(Notice{Kind: NoticeSuccess, Title: "All changes saved"})
@@ -125,6 +131,7 @@ func TestNoticesGoInTheirTimeAndStickyOnesStay(t *testing.T) {
 }
 
 func TestPostingFromAnyGoroutineWakesTheWindow(t *testing.T) {
+	t.Parallel()
 	center := &NoticeCenter{}
 	var woken atomic.Int32
 	center.SetWake(func() { woken.Add(1) })
@@ -141,6 +148,7 @@ func TestPostingFromAnyGoroutineWakesTheWindow(t *testing.T) {
 }
 
 func TestEveryKindHasItsLook(t *testing.T) {
+	t.Parallel()
 	semantic := theme.DefaultSettings().Semantic()
 	icons, colors := map[string]bool{}, map[ui.Color]bool{}
 	for _, kind := range []NoticeKind{NoticeInfo, NoticeSuccess, NoticeWarning, NoticeError} {

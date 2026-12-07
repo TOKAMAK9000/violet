@@ -11,6 +11,7 @@ import (
 )
 
 func TestTextFieldAutoFocusAndClearPreserveTextInput(t *testing.T) {
+	t.Parallel()
 	settings := theme.DefaultSettings()
 	semantic := settings.Semantic()
 	value := "hello"

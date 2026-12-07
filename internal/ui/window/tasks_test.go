@@ -10,6 +10,7 @@ import (
 // A task written in a sheet counts in its row and in its group's tree,
 // and ⌘↩ toggles it, the counts following.
 func TestTasksWrittenCountInTheSheetAndItsGroups(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	tester := atTheDesk(t, app)
 	for _, r := range "- [ ] swim" {

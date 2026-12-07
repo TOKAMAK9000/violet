@@ -33,6 +33,7 @@ func mathPage(t *testing.T, src string) (*Element, func() *unitLayout) {
 // A math block shows its formula set for display; its source panel opens
 // under it while the caret is in it, and folds away when the caret leaves.
 func TestAMathBlockFoldsItsSourceAway(t *testing.T) {
+	t.Parallel()
 	el, block := mathPage(t, `\frac{a}{b}`)
 	u := block()
 	if u.math == nil || u.math.box == nil {
@@ -51,6 +52,7 @@ func TestAMathBlockFoldsItsSourceAway(t *testing.T) {
 // whether held or not; once it has, a source half typed shows the last
 // that set, dimmed, its room unchanged.
 func TestAMathBlockShowsOnlyMathThatSets(t *testing.T) {
+	t.Parallel()
 	for _, src := range []string{"", `\`, `\frac{`} {
 		el, block := mathPage(t, src)
 		if u := block(); u.math.box != nil || u.h != u.math.full {
@@ -75,6 +77,7 @@ func TestAMathBlockShowsOnlyMathThatSets(t *testing.T) {
 
 // An inline formula sits on its line as an object as wide as its ink.
 func TestInlineMathIsAnObjectInItsLine(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "f $x^2\t$ g")
 	s := el.Editor.layout.units[0].surfaces[0]
@@ -97,6 +100,7 @@ func TestInlineMathIsAnObjectInItsLine(t *testing.T) {
 // A math block keeps its display's room as its first math sets, so a
 // simple formula appearing shifts nothing below it.
 func TestAMathBlockKeepsItsRoomAsMathSets(t *testing.T) {
+	t.Parallel()
 	el, block := mathPage(t, "")
 	h := block().h
 	typeText(el, `\frac{a}{b}`)
@@ -108,6 +112,7 @@ func TestAMathBlockKeepsItsRoomAsMathSets(t *testing.T) {
 // An empty inline formula stands as its hint, and its card fits its text
 // under it rather than spanning the column.
 func TestAFormulasCardSitsUnderIt(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "Let us say $\t")
 	u := el.Editor.layout.units[0]
@@ -132,6 +137,7 @@ func TestAFormulasCardSitsUnderIt(t *testing.T) {
 // empty inline formula's as it is laid out, an empty math block's once it
 // is first drawn, and both kept frame after frame.
 func TestFormulaHintsAreShapedOnce(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "Let us say $\t")
 	var hint *textLayout
@@ -155,6 +161,7 @@ func TestFormulaHintsAreShapedOnce(t *testing.T) {
 }
 
 func TestMathAndInlineFormulaDialectPillsSwitchToTypst(t *testing.T) {
+	t.Parallel()
 	clickPill := func(el *Element, unit doc.ID) {
 		t.Helper()
 		for _, c := range el.controls() {

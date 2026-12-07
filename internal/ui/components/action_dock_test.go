@@ -12,6 +12,7 @@ import (
 )
 
 func TestActionDockKeepsDocumentTextInputFocus(t *testing.T) {
+	t.Parallel()
 	settings := theme.DefaultSettings()
 	text := ""
 	buf := edit.NewTextBuffer(text)
@@ -69,6 +70,7 @@ func TestActionDockKeepsDocumentTextInputFocus(t *testing.T) {
 }
 
 func TestActionDockIsOneKeyboardFocusGroup(t *testing.T) {
+	t.Parallel()
 	settings := theme.DefaultSettings()
 	semantic := settings.Semantic()
 	tv, err := uitest.NewTestView(func(c *ui.Ctx) {
@@ -126,6 +128,7 @@ func TestActionDockIsOneKeyboardFocusGroup(t *testing.T) {
 // A group coming into a dock grows the dock about it, its width going
 // through those between, not at once.
 func TestActionDockGrowsAsAGroupComes(t *testing.T) {
+	t.Parallel()
 	settings := theme.DefaultSettings()
 	semantic := settings.Semantic()
 	more := false

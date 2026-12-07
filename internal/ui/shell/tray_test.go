@@ -48,6 +48,7 @@ func drawOut(tester *shellTester) {
 // desk, its edge in the window as the desk's is. A sheet dropped on it
 // leaves the field for it, filed where it was all the while.
 func TestTheTraySetsASheetAside(t *testing.T) {
+	t.Parallel()
 	state, library, tester := trayState(t)
 	tray, ok := tester.Find("Sheets in the tray")
 	if !ok || tray.W > state.laneShown()+1 || tray.Y < state.lane.preview.Y+state.lane.preview.H {
@@ -73,6 +74,7 @@ func TestTheTraySetsASheetAside(t *testing.T) {
 // where nothing takes it, it stays in the tray; the tray dragged out whole
 // onto a group files all it holds.
 func TestWhatIsDraggedOutOfTheTrayGoesOnlyWhereItIsTaken(t *testing.T) {
+	t.Parallel()
 	state, library, tester := trayState(t, "extra-0", "extra-1", "7")
 	drawOut(tester)
 	dragOnto(t, tester, "Sheet 1", "Arc")
@@ -99,6 +101,7 @@ func TestWhatIsDraggedOutOfTheTrayGoesOnlyWhereItIsTaken(t *testing.T) {
 // A sheet dropped on a group's row in a block is filed in that group, not
 // in the block's.
 func TestAGroupRowTakesWhatIsDroppedOnIt(t *testing.T) {
+	t.Parallel()
 	state, library, tester := trayState(t, "7")
 	state.SetFieldQuery("")
 	settle(tester)
@@ -112,6 +115,7 @@ func TestAGroupRowTakesWhatIsDroppedOnIt(t *testing.T) {
 // What the tray holds dropped on the resting desk opens beside the sheet
 // in front, the field staying in front.
 func TestTheDeskOpensWhatTheTrayHolds(t *testing.T) {
+	t.Parallel()
 	state, library, tester := trayState(t, "7")
 	tray, _ := tester.Find("Sheets in the tray")
 	desk := state.lane.preview
@@ -127,6 +131,7 @@ func TestTheDeskOpensWhatTheTrayHolds(t *testing.T) {
 // The tray's menu is the picked sheets' menu; emptied, its sheets are back
 // where they were, unmoved.
 func TestTheTrayMenuActsOnAllItHolds(t *testing.T) {
+	t.Parallel()
 	state, library, tester := trayState(t, "extra-0", "extra-1")
 	tray, _ := tester.Find("Sheets in the tray")
 	tester.RightClickAt(tray.X+tray.W-4, tray.Y+4)
@@ -153,6 +158,7 @@ func TestTheTrayMenuActsOnAllItHolds(t *testing.T) {
 // field's ground takes nothing, in a group too; there the Group ribbon of
 // the group the field is in files what is dropped on it at its top.
 func TestTheGroupRibbonFilesWhatIsDroppedOnIt(t *testing.T) {
+	t.Parallel()
 	state, library, tester := trayState(t, "7", "extra-0")
 	state.SetFieldQuery("$in:Inbox")
 	settle(tester)

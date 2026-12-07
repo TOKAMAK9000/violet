@@ -13,6 +13,7 @@ import (
 // a selection being dragged: a new set is taken once it has stood, each
 // group shown taking its tools' states as they are meanwhile.
 func TestToolGroupsSettleBeforeTheyChange(t *testing.T) {
+	t.Parallel()
 	marks := ToolGroup{Key: "marks", Tools: []Tool{{ID: "strong"}}}
 	kind := ToolGroup{Key: "kind", Tools: []Tool{{ID: "paragraph"}}}
 	on := ToolGroup{Key: "marks", Tools: []Tool{{ID: "strong", On: true}}}
@@ -43,6 +44,7 @@ func TestToolGroupsSettleBeforeTheyChange(t *testing.T) {
 }
 
 func TestPopoverTransitionFlipsWithAttachment(t *testing.T) {
+	t.Parallel()
 	tr := PopoverTransition(theme.DefaultUIFontSize, true)
 	if tr.Instant || tr.Duration <= 0 || tr.Curve == nil {
 		t.Fatalf("PopoverTransition = %+v, want animated curve", tr)

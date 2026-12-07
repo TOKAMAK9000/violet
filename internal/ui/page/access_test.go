@@ -12,6 +12,7 @@ import (
 // Assistive technology sees the page's units with their semantic roles,
 // names and values, while the text field remains the editing surface.
 func TestAccessibilityExposesPageUnits(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "## Title")
 	el.Editor.Do(vocab.Break{}, time.Unix(100, 0))

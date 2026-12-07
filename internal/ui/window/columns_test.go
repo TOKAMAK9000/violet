@@ -36,6 +36,7 @@ func frontColumn(t *testing.T, app *AppState) workspace.ColumnID {
 // columns, written in either, each with a caret of its own, and closing
 // one leaves the sheet open in the other.
 func TestASplitSheetIsOnePageInTwoColumns(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	first := app.pageElement()
 	first.Editor.Do(vocab.Paste{Text: "one two three"}, time.Now())
@@ -73,6 +74,7 @@ func TestASplitSheetIsOnePageInTwoColumns(t *testing.T) {
 
 // A split sheet opens again split, each column where it stood.
 func TestASplitSheetReopensSplit(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	first := app.pageElement()
@@ -107,6 +109,7 @@ func TestASplitSheetReopensSplit(t *testing.T) {
 // it: the column split from, which had the keyboard, does not take the
 // front back.
 func TestASplitColumnStaysInFront(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)

@@ -60,6 +60,7 @@ func run(tester *windowTester, d time.Duration) {
 // Going to the field and back, every way there is, keeps the app running
 // and the desk intact.
 func TestGoingToTheFieldKeepsTheDeskRunning(t *testing.T) {
+	t.Parallel()
 	for _, way := range []struct {
 		name   string
 		toggle func(*AppState)
@@ -82,6 +83,7 @@ func TestGoingToTheFieldKeepsTheDeskRunning(t *testing.T) {
 // Closing a sheet on the desk keeps the app running while its column
 // fades out, and leaves the other.
 func TestClosingASheetOnTheDeskKeepsRunning(t *testing.T) {
+	t.Parallel()
 	app, tester := deskApp(t)
 	app.Shell.CloseColumn(app.Shell.Open[0].Column)
 	run(tester, time.Second)
@@ -92,6 +94,7 @@ func TestClosingASheetOnTheDeskKeepsRunning(t *testing.T) {
 
 // Choosing a sheet from the field alongside an existing sheet opens both side by side.
 func TestOpeningBesideFromFieldSharesTheDesk(t *testing.T) {
+	t.Parallel()
 	for _, animate := range []bool{false, true} {
 		t.Run(strconv.FormatBool(animate), func(t *testing.T) {
 			app, err := NewAppState()
@@ -135,6 +138,7 @@ func TestOpeningBesideFromFieldSharesTheDesk(t *testing.T) {
 // The sheet in front keeps its text input and its document as postures
 // move, the window resized, and the prose size changed.
 func TestEditingAndResizingAsTheDeskMoves(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -176,6 +180,7 @@ func TestEditingAndResizingAsTheDeskMoves(t *testing.T) {
 
 // Switching across UI sizes keeps the sheet's reading margin intact.
 func TestTheReadingHeightStaysAcrossSizes(t *testing.T) {
+	t.Parallel()
 	for _, animate := range []bool{false, true} {
 		for _, size := range []float32{16, 20} {
 			t.Run(strconv.FormatBool(animate)+"/"+strconv.Itoa(int(size)), func(t *testing.T) {
@@ -228,6 +233,7 @@ func TestTheReadingHeightStaysAcrossSizes(t *testing.T) {
 // and the desk faster than the spring settles, at random times: each
 // press turns the motion in flight without panicking or leaking.
 func TestGoingBetweenFieldAndDeskQuicklyKeepsRunning(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -249,6 +255,7 @@ func TestGoingBetweenFieldAndDeskQuicklyKeepsRunning(t *testing.T) {
 // in its place, and stays there once the desk is up: what did not move on
 // the way up does not catch up after.
 func TestASheetOpenedAlongsideHoldsStillOnceTheDeskIsUp(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)

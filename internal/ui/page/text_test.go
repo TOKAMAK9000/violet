@@ -13,6 +13,7 @@ import (
 // Moving a text origin must show the same glyphs as moving the whole
 // resting line. Per-glyph pixel snapping changes the spaces between them.
 func TestTextMovesAsOneLineAtFractionalOrigins(t *testing.T) {
+	t.Parallel()
 	sys := text.New()
 	layout := &textLayout{
 		sys:    sys,

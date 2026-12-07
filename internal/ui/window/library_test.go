@@ -12,6 +12,7 @@ import (
 )
 
 func TestMoveSheetUsesItsFinalIndex(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -36,6 +37,7 @@ func TestMoveSheetUsesItsFinalIndex(t *testing.T) {
 }
 
 func TestNewSheetsGoToTheInboxOrTheGroupTheFieldIsIn(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -52,6 +54,7 @@ func TestNewSheetsGoToTheInboxOrTheGroupTheFieldIsIn(t *testing.T) {
 }
 
 func TestLibraryProjectionsFollowCurrentSessions(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -82,6 +85,7 @@ func TestLibraryProjectionsFollowCurrentSessions(t *testing.T) {
 }
 
 func TestLibraryProjectionsAreKeptWhileNothingChanges(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -104,6 +108,7 @@ func TestLibraryProjectionsAreKeptWhileNothingChanges(t *testing.T) {
 }
 
 func TestTrashingAncestorReconcilesSelectedGroup(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -123,6 +128,7 @@ func TestTrashingAncestorReconcilesSelectedGroup(t *testing.T) {
 }
 
 func TestFailedSheetFilingRollsBackNewAndDuplicatePages(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)

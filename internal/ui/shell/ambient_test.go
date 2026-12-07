@@ -69,6 +69,7 @@ func ambientShown(state *State) []string {
 // A notebook with nothing written says how to begin, with New Sheet's
 // key, and stops once a word is written.
 func TestANewNotebookSaysHowToBegin(t *testing.T) {
+	t.Parallel()
 	state, library := libraryState()
 	library.unwritten = true
 	state.Commands = func() []Command { return []Command{{ID: "page.new", Label: "New Sheet", Keys: []string{"⌘", "N"}}} }
@@ -93,6 +94,7 @@ func TestANewNotebookSaysHowToBegin(t *testing.T) {
 // A search that finds nothing says so under the pill, and Clear Search
 // on its card goes home.
 func TestNothingFoundOffersClearSearch(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	library.order = func(string) []string { return nil }
 	state.SetFieldQuery("qqqqzzzz")

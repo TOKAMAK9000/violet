@@ -10,6 +10,7 @@ import (
 // A selection grows by gliding: a row keeping its line widens, and new
 // rows spread from the drawn row nearest them.
 func TestSelectionRowsGrowOutOfTheDrawnSelection(t *testing.T) {
+	t.Parallel()
 	now := time.Unix(0, 0)
 	var s Selection
 	row := func(x, y, w float64) geom.RectF { return geom.RectF{X: x, Y: y, W: w, H: 34} }
@@ -36,6 +37,7 @@ func TestSelectionRowsGrowOutOfTheDrawnSelection(t *testing.T) {
 // Only a selection appearing from none fades in; growing keeps the fade
 // going, and one placed directly shows at once.
 func TestSelectionFadesInOnlyWhenAppearing(t *testing.T) {
+	t.Parallel()
 	now := time.Unix(0, 0)
 	var s Selection
 	row := func(w float64) geom.RectF { return geom.RectF{W: w, H: 34} }
@@ -66,6 +68,7 @@ func TestSelectionFadesInOnlyWhenAppearing(t *testing.T) {
 // After rows placed unanimated, as while dragging, motion resumes from
 // them rather than showing the selection anew.
 func TestSelectionResumesFromAnUnanimatedDrag(t *testing.T) {
+	t.Parallel()
 	now := time.Unix(0, 0)
 	var s Selection
 	rows := []geom.RectF{{W: 80, H: 34}, {Y: 34, W: 40, H: 34}}

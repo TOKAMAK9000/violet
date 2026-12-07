@@ -49,6 +49,7 @@ func (f *selectionFixture) view(c *ui.Ctx) {
 }
 
 func TestSelectionTrackAtFollowsTheVisibleHighlight(t *testing.T) {
+	t.Parallel()
 	fixture := &selectionFixture{selected: 0}
 	tv, err := uitest.NewTestView(fixture.view, uitest.TestViewOptions{Width: 300, Height: 200, Scale: 1, Backend: "software"})
 	if err != nil {
@@ -85,6 +86,7 @@ func (f *selectionFixture) rowY(index int) float32 {
 }
 
 func TestSegmentedSharesOneSlidingHighlight(t *testing.T) {
+	t.Parallel()
 	settings := theme.DefaultSettings()
 	selected := "Starfield"
 	tv, err := uitest.NewTestView(func(c *ui.Ctx) {
@@ -146,6 +148,7 @@ func TestSegmentedSharesOneSlidingHighlight(t *testing.T) {
 }
 
 func TestSegmentedArrowsMoveFocusAndChoose(t *testing.T) {
+	t.Parallel()
 	settings := theme.DefaultSettings()
 	selected := "Starfield"
 	tv, err := uitest.NewTestView(func(c *ui.Ctx) {
@@ -181,6 +184,7 @@ func TestSegmentedArrowsMoveFocusAndChoose(t *testing.T) {
 }
 
 func TestHoverEasesInQuicklyAndOutGently(t *testing.T) {
+	t.Parallel()
 	settings := theme.DefaultSettings()
 	semantic := settings.Semantic()
 	tv, err := uitest.NewTestView(func(c *ui.Ctx) {

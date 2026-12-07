@@ -45,6 +45,7 @@ func shoot(t *testing.T, tt *pageTester, name string) {
 // TestACodeBlockShowsItsFences lays out a code block after a paragraph:
 // its fences are lines of their own, on its panel.
 func TestACodeBlockShowsItsFences(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	write(el, "A paragraph before the code.", "```go")
 	el.Editor.Do(vocab.Paste{Text: "// Greet says hello.\nfunc Greet(name string) string {\n\treturn \"hello, \" + name + 42\n}"}, time.Unix(300, 0))
@@ -75,6 +76,7 @@ func TestACodeBlockShowsItsFences(t *testing.T) {
 // TestACodeBlockSelectedWholeIsRinged selects a code block whole: its
 // paint is a ring on its panel, as a figure's, no wash over its rows.
 func TestACodeBlockSelectedWholeIsRinged(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	write(el, "```go", "x := 1")
 	typeText(el, "y := 2")
@@ -108,6 +110,7 @@ func TestACodeBlockSelectedWholeIsRinged(t *testing.T) {
 // tries out, as Tab indenting the line, does not take the block's place in
 // the view's memo, so a move lays nothing out anew.
 func TestACaretMoveInCodeKeepsItsPresentation(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	write(el, "```go", "x := 1")
 	typeText(el, "y := 2")
@@ -135,6 +138,7 @@ func TestACaretMoveInCodeKeepsItsPresentation(t *testing.T) {
 // its text and its caret with it, and the caret moved past what it shows
 // glides it into view.
 func TestACodeBlockScrollsAcrossItsLongLines(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	long := "x := []string{" + strings.Repeat(`"word", `, 30) + "}"
 	write(el, "```go", long)
@@ -198,6 +202,7 @@ func TestACodeBlockScrollsAcrossItsLongLines(t *testing.T) {
 // it lands in, its backticks or its info string, not the code below; typed
 // text then takes the selected info string's place.
 func TestADoubleClickInAFenceSelectsItsRun(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	write(el, "```go", "x := 1")
 	typeText(el, "y := 2")
@@ -254,6 +259,7 @@ func TestADoubleClickInAFenceSelectsItsRun(t *testing.T) {
 // code block lays out a virtual detected-language hint beside its opening fence
 // without adding stops, and drops the hint once an explicit language is typed.
 func TestAnUnlabeledCodeBlockShowsAVirtualLanguageHint(t *testing.T) {
+	t.Parallel()
 	render := func(name string, app theme.Appearance) {
 		el := newElement(t)
 		settings := theme.DefaultSettings()
@@ -340,6 +346,7 @@ func scrolledCodePage(t *testing.T, fence, text string) (*Element, *pageTester, 
 }
 
 func TestDragSelectionPastCodeBlockEdgeScrollsAcross(t *testing.T) {
+	t.Parallel()
 	longLine := `RUN --mount=type=cache,target=/cache <<EOF echo "hello $USER" && cat /etc/os-release && echo "trailing-long-segment-to-scroll-far-right-1234567890"`
 	el, tt, code := scrolledCodePage(t, "```", longLine)
 
@@ -390,6 +397,7 @@ func TestDragSelectionPastCodeBlockEdgeScrollsAcross(t *testing.T) {
 }
 
 func TestDragOntoShorterLineRevealsHeadAcross(t *testing.T) {
+	t.Parallel()
 	longLine := `RUN --mount=type=cache,target=/cache <<EOF echo "hello $USER" && cat /etc/os-release && echo "trailing-long-segment-1234567890"`
 	el, tt, code := scrolledCodePage(t, "```", longLine)
 
@@ -429,6 +437,7 @@ func TestDragOntoShorterLineRevealsHeadAcross(t *testing.T) {
 }
 
 func TestCodeRevealAcrossUsesViewCoordinatesAndWholeSelectionPanelWidth(t *testing.T) {
+	t.Parallel()
 	longLine := strings.Repeat("abcdefghij", 15)
 	el, _, codeFn := scrolledCodePage(t, "```go", longLine)
 
@@ -469,6 +478,7 @@ func TestCodeRevealAcrossUsesViewCoordinatesAndWholeSelectionPanelWidth(t *testi
 }
 
 func TestSelectionToolsFollowHorizontalScroll(t *testing.T) {
+	t.Parallel()
 	longLine := strings.Repeat("token ", 30)
 	el, tt, code := scrolledCodePage(t, "```", longLine)
 

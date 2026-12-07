@@ -16,6 +16,7 @@ import (
 // field is not offered one; the list is the place's, kept as it goes and
 // comes back, and leaving it takes its sort away.
 func TestASortShowsTheList(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	offered := func() bool {
 		state.field.open = true
@@ -56,6 +57,7 @@ func TestASortShowsTheList(t *testing.T) {
 // the arrows move a sheet along its group, and one dropped among another
 // group's sheets is filed there, beside the one it was dropped on.
 func TestAListIsArrangedByHand(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	library.extraSheets = 3
 	state.toggleList()
@@ -86,6 +88,7 @@ func TestAListIsArrangedByHand(t *testing.T) {
 // The field reads no filed order: groups by when they were made, sheets
 // newest made first, however they are filed.
 func TestTheFieldReadsNoFiledOrder(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	groups := []GroupItem{{ID: "12"}, {ID: "3"}}
 	entries := []entry{{sheet: SheetItem{ID: "1", Created: now.Add(-time.Hour)}}, {sheet: SheetItem{ID: "2", Created: now}}}
@@ -102,6 +105,7 @@ func TestTheFieldReadsNoFiledOrder(t *testing.T) {
 // The order of itself stands as nothing, as filed or the best match; a
 // sort chosen stands as its ribbon.
 func TestOnlyAChosenOrderStands(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	for _, label := range []string{"As filed", "Best match"} {
 		if _, ok := tester.Find(label); ok {
@@ -117,6 +121,7 @@ func TestOnlyAChosenOrderStands(t *testing.T) {
 
 // What arrives is brought into view and marked a moment.
 func TestWhatArrivesIsShownAndMarked(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 900, 460)
 	var groups []GroupItem
 	for i := range 24 {
@@ -149,6 +154,7 @@ func TestWhatArrivesIsShownAndMarked(t *testing.T) {
 // kind, then the rest, groups before sheets on either side; and a pinned
 // sheet wears its badge.
 func TestWhatIsPinnedStandsFirst(t *testing.T) {
+	t.Parallel()
 	b := block{
 		groups:  []GroupItem{{ID: "a"}, {ID: "b", Pinned: true}},
 		entries: []entry{{sheet: SheetItem{ID: "x"}}, {sheet: SheetItem{ID: "y", Pinned: true}}},
@@ -173,6 +179,7 @@ func TestWhatIsPinnedStandsFirst(t *testing.T) {
 // quite still. It goes into its group, never taken for a drag however
 // wide it stands.
 func TestADividerHeldAMomentGoesIn(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	library.extraSheets = 3
 	state.toggleList()
@@ -202,6 +209,7 @@ func TestADividerHeldAMomentGoesIn(t *testing.T) {
 // a new place starts at its end; scrolled up and gone into a group, the group
 // opens at its own end; come back, the list stands as it was left.
 func TestAListComesBackAsItWasLeft(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	library.extraSheets = 40
 	state.toggleList()
@@ -247,6 +255,7 @@ func TestAListComesBackAsItWasLeft(t *testing.T) {
 // A list shorter than the window stands on the foot just above the pill, and
 // ribbons appearing there push it up on a spring.
 func TestAShortListStandsOnTheFootAndRisesWithRibbons(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	library.extraSheets = 2
 	state.toggleList()
@@ -278,6 +287,7 @@ func TestAShortListStandsOnTheFootAndRisesWithRibbons(t *testing.T) {
 // Scrolled up, ribbons at the foot and new sheets at the end keep what is
 // being read still; at the end, ribbons push it up cleanly.
 func TestAListScrolledUpHoldsStillWhileTheEndFollowsTheFoot(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	library.extraSheets = 40
 	state.toggleList()
@@ -343,6 +353,7 @@ func (l *sortedTestLibrary) Search(text string) Found {
 // Forward time sorts open at the end (showing Today by the pill, oldest at the
 // top), while title, word-count, and reversed time sorts open at the top.
 func TestListSortsPickTheirHome(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	base := &fakeLibrary{}
 	var hits []FoundSheet
@@ -387,6 +398,7 @@ func TestListSortsPickTheirHome(t *testing.T) {
 // place to the foot—never jumping to the top on a long list or straight to
 // the foot on a short one—and coming back eases monotonically from the foot.
 func TestFieldToListAnimatesPillFromItsPlace(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name  string
 		extra int
@@ -480,6 +492,7 @@ func TestFieldToListAnimatesPillFromItsPlace(t *testing.T) {
 // sheet's card shows the same whatever the order, so the shapes it was
 // given stand, and only where the cards go changes.
 func TestResortingLaysNoCardOutAgain(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	var hits []FoundSheet
 	for i := range 30 {
@@ -538,6 +551,7 @@ func (l *orderedLibrary) MoveSheet(id, group string, index int) bool {
 // Sheets arranged together land together, in their order, before the one
 // they were dropped by, wherever each stood, and are taken back as one.
 func TestSheetsArrangedTogetherLandTogether(t *testing.T) {
+	t.Parallel()
 	library := &orderedLibrary{fakeLibrary: &fakeLibrary{}, groups: map[string][]string{
 		"2": {"y", "a", "x", "b"}, "1": {"z"},
 	}}
@@ -562,6 +576,7 @@ func TestSheetsArrangedTogetherLandTogether(t *testing.T) {
 // In a list set by hand, the gap between two cards takes a sheet as their
 // halves do: let go there, it is filed between them.
 func TestAListsGapsTakeWhatIsDropped(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	library.extraSheets = 3
 	state.toggleList()

@@ -11,6 +11,7 @@ import (
 )
 
 func TestSmoothstepMatchesIncipitChromeCurve(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		input float32
 		want  float32
@@ -30,6 +31,7 @@ func TestSmoothstepMatchesIncipitChromeCurve(t *testing.T) {
 }
 
 func TestMotionEnabledCombinesWindowAndDesktopPolicy(t *testing.T) {
+	t.Parallel()
 	enabled := true
 	var got bool
 	tv, err := uitest.NewTestView(func(c *ui.Ctx) {

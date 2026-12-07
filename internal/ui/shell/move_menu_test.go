@@ -12,6 +12,7 @@ import (
 // Move To follows the groups' levels: a group holding groups opens a
 // submenu of itself and of them, and an excluded group goes with them.
 func TestMoveToFollowsTheGroupsLevels(t *testing.T) {
+	t.Parallel()
 	state, _ := nestedGroupState()
 	var moved string
 	var exclude []string

@@ -14,6 +14,7 @@ import (
 // its session closes whole, and pruning keeps it past every limit, so
 // launches that crash can never rotate out the last state known to open.
 func TestAWholeCloseKeepsItsLaunchsBackup(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	openStore(t, root).Close()
 	store := openStore(t, root)
@@ -54,6 +55,7 @@ func TestAWholeCloseKeepsItsLaunchsBackup(t *testing.T) {
 }
 
 func TestZeroByteDatabaseRecoversFromBackup(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	store := openStore(t, root)
 	saver := store.Autosave()
@@ -87,6 +89,7 @@ func TestZeroByteDatabaseRecoversFromBackup(t *testing.T) {
 }
 
 func TestListBackupsSkipsNewerSchemaAndRestoreBackupWorks(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	store := openStore(t, root)
 	saver := store.Autosave()
@@ -123,6 +126,7 @@ func TestListBackupsSkipsNewerSchemaAndRestoreBackupWorks(t *testing.T) {
 }
 
 func TestEmptyZeroByteDirWithoutBackupsNotTreatedAsNotebook(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, databaseName), nil, 0o644); err != nil {
 		t.Fatal(err)
@@ -133,6 +137,7 @@ func TestEmptyZeroByteDirWithoutBackupsNotTreatedAsNotebook(t *testing.T) {
 }
 
 func TestListBackupsSkipsNewerSchemaVersion(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	openStore(t, root).Close()
 	store := openStore(t, root)
@@ -170,6 +175,7 @@ func TestListBackupsSkipsNewerSchemaVersion(t *testing.T) {
 }
 
 func TestRestoreBackupLocksMovesWithRollbackAndPreservesMedia(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	s := openStore(t, root)
 	if err := s.Close(); err != nil {
@@ -231,6 +237,7 @@ func TestRestoreBackupLocksMovesWithRollbackAndPreservesMedia(t *testing.T) {
 }
 
 func TestConcurrentListBackupsOnCopiedWALBackup(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	s := openStore(t, root)
 	saver := s.Autosave()

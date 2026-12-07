@@ -63,6 +63,7 @@ func TestAppFoldersOnLinux(t *testing.T) {
 }
 
 func TestBeforeQuitSkipsPromptWhenSessionEnding(t *testing.T) {
+	t.Parallel()
 	flushed := 0
 	ev := &etch.QuitEvent{SessionEnding: true}
 	beforeQuit(ev, func() bool {

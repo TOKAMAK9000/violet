@@ -16,6 +16,7 @@ import (
 // its edge; a sheet opened goes to the desk, and the desk's last sheet
 // closed comes back to the field.
 func TestTheWindowOpensOnTheFieldAndGoesToTheDeskToWrite(t *testing.T) {
+	t.Parallel()
 	state := New()
 	state.Open = []Page{{ID: "1", Column: "1", Title: "Untitled"}}
 	inFront(state, "1")
@@ -45,6 +46,7 @@ func TestTheWindowOpensOnTheFieldAndGoesToTheDeskToWrite(t *testing.T) {
 // clicked narrows the query to it and shows what it holds, its ribbon
 // pressed takes it away again.
 func TestAGroupClickedNarrowsTheQueryAndItsRibbonBroadensIt(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	if got := shownBlocks(state); !slices.Equal(got, []string{"group:1", "group:2"}) {
 		t.Fatalf("The field should show the groups, but shows %v.", got)
@@ -70,6 +72,7 @@ func TestAGroupClickedNarrowsTheQueryAndItsRibbonBroadensIt(t *testing.T) {
 
 // A smart folder clicked runs its query.
 func TestASmartFolderRunsItsQuery(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	library.smart = "$words:>1000"
 	library.rev++
@@ -86,6 +89,7 @@ func TestASmartFolderRunsItsQuery(t *testing.T) {
 // Content reaching the top title band still takes clicks while the blank
 // top band around it keeps field scrolling and context menu intact.
 func TestFieldTopBandLetsTopContentStayInteractive(t *testing.T) {
+	t.Parallel()
 	for _, drawn := range []bool{false, true} {
 		t.Run(fmt.Sprintf("drawn=%t", drawn), func(t *testing.T) {
 			state, library, tester := onField(t, 1260, 700)
@@ -141,6 +145,7 @@ func TestFieldTopBandLetsTopContentStayInteractive(t *testing.T) {
 // out with the pointer on it: a bookmark pressed is the pill's query; the
 // query held is kept as one.
 func TestKeptQueriesAreBookmarksInTheKeptBox(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	library.smart = "$tag:work"
 	library.rev++
@@ -191,6 +196,7 @@ func TestKeptQueriesAreBookmarksInTheKeptBox(t *testing.T) {
 // keep their places, and the ribbons go with the pill frame by frame,
 // never trailing it; scrolled back, nothing has moved for it.
 func TestScrollingLeavesThePillAndItsRibbonsSteady(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	groups := []GroupItem{{ID: "1", Name: "Inbox", Inbox: true}}
 	for i := range 40 {
@@ -242,6 +248,7 @@ func TestScrollingLeavesThePillAndItsRibbonsSteady(t *testing.T) {
 // A notch of a mouse wheel glides the field to its distance over a few
 // frames, as it scrolls the page, rather than jumping the whole notch.
 func TestWheelNotchesGlideTheField(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	groups := []GroupItem{{ID: "1", Name: "Inbox", Inbox: true}}
 	for i := range 40 {
@@ -277,6 +284,7 @@ func TestWheelNotchesGlideTheField(t *testing.T) {
 // taken from it by the next scroll up at once: the end pin must not pull
 // it back while the wheel still turns.
 func TestWheelUpFromTheFieldsEndTakesItAtOnce(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	groups := []GroupItem{{ID: "1", Name: "Inbox", Inbox: true}}
 	for i := range 40 {
@@ -302,6 +310,7 @@ func TestWheelUpFromTheFieldsEndTakesItAtOnce(t *testing.T) {
 // Clicking a group title narrows the field to it without focusing the
 // search pill when the pill was unfocused.
 func TestClickingGroupTitleDoesNotFocusSearchPill(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	tester.ClickAt(120, 16)
 	settle(tester)
@@ -321,6 +330,7 @@ func TestClickingGroupTitleDoesNotFocusSearchPill(t *testing.T) {
 }
 
 func TestKeptBoxStaysInLowerLaneAndCapsHeight(t *testing.T) {
+	t.Parallel()
 	state, library := nestedGroupState()
 	library.desk = state
 	state.ShowField()
@@ -397,6 +407,7 @@ func TestKeptBoxStaysInLowerLaneAndCapsHeight(t *testing.T) {
 }
 
 func TestHomeButtonClearsFiltersAndRecentersPill(t *testing.T) {
+	t.Parallel()
 	state, library := nestedGroupState()
 	library.desk = state
 	var groups []GroupItem
@@ -497,6 +508,7 @@ func TestHomeButtonClearsFiltersAndRecentersPill(t *testing.T) {
 // Where the pill stays at the window's top, what the field holds passes
 // under it with the backdrop active; at rest nothing is laid over it.
 func TestAStuckPillStandsOverTheField(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 900, 460)
 	var groups []GroupItem
 	for i := range 24 {
@@ -519,6 +531,7 @@ func TestAStuckPillStandsOverTheField(t *testing.T) {
 }
 
 func TestFieldLaneControlsStayAnchoredDuringResize(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	settle(tester)
 

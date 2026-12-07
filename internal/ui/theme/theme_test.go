@@ -24,6 +24,7 @@ func TestProseMetricsKeepReferenceProportionsAndClamp(t *testing.T) {
 }
 
 func TestMathFontEmbedded(t *testing.T) {
+	t.Parallel()
 	if len(MathFont()) == 0 {
 		t.Fatal("missing embedded math font")
 	}

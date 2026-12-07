@@ -15,6 +15,7 @@ import (
 )
 
 func TestEmptyPagePreservesMediaSheetAndDiscardsBlankParagraph(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 
 	app.NewSheet(app.Shell.CurrentGroup(), shell.Last)
@@ -52,6 +53,7 @@ func TestEmptyPagePreservesMediaSheetAndDiscardsBlankParagraph(t *testing.T) {
 }
 
 func TestCorruptSearchIndexRebuildsAndNotifies(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	typeIntoActivePage(t, app, "Resilient notebook notes")
@@ -90,6 +92,7 @@ func TestCorruptSearchIndexRebuildsAndNotifies(t *testing.T) {
 }
 
 func TestBindNotebookSettingsPopulatesRootAndBackups(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	typeIntoActivePage(t, app, "Important sheet")
@@ -143,6 +146,7 @@ func TestBindNotebookSettingsPopulatesRootAndBackups(t *testing.T) {
 }
 
 func TestPerformBackupRestoreFlushesBeforeClosingAndAbortsOnFlushError(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	typeIntoActivePage(t, app, "Before backup")
@@ -188,6 +192,7 @@ func TestPerformBackupRestoreFlushesBeforeClosingAndAbortsOnFlushError(t *testin
 }
 
 func TestFlushForQuitBlocksActiveExport(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	app.exporting = &exportJob{writing: true}
 	if app.flushForQuit() {

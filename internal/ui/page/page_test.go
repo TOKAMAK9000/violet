@@ -56,6 +56,7 @@ func typeText(el *Element, s string) {
 }
 
 func TestCaretFollowsTyping(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	pl := el.Editor.layout
 	r0, ok := pl.caretBox(el.Editor.Selection().Head, el.Editor.metrics)
@@ -72,6 +73,7 @@ func TestCaretFollowsTyping(t *testing.T) {
 // A restored offset waits for the viewport it was saved at, then stays
 // put when the page opens instead of revealing the caret.
 func TestHitPlacesCaret(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "hello world")
 	pl := el.Editor.layout
@@ -88,6 +90,7 @@ func TestHitPlacesCaret(t *testing.T) {
 // A click on a formula selects it, as a click on any object's drawing
 // does, and its card opens; a drag extends from the half it is on.
 func TestClickingAFormulaSelectsIt(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "f $x+1\t$ g")
 	el.Editor.Do(vocab.Move{Unit: vocab.ToPageEdge, Dir: vocab.Forward}, time.Unix(400, 0))
@@ -125,6 +128,7 @@ func TestClickingAFormulaSelectsIt(t *testing.T) {
 // Ghosts take room, and each of their stops has a caret place of
 // its own, in stop order.
 func TestGhostStopsHaveTheirOwnPlaces(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "## a **b** `c`")
 	s := el.Editor.layout.units[0].surfaces[0]
@@ -146,6 +150,7 @@ func TestGhostStopsHaveTheirOwnPlaces(t *testing.T) {
 // A heading's caret at its start stands past its marker's separator,
 // where its text begins, whether or not it has text yet.
 func TestAHeadingsStartIsPastItsMarker(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	for _, in := range []string{"## ", "a"} {
 		typeText(el, in)
@@ -161,6 +166,7 @@ func TestAHeadingsStartIsPastItsMarker(t *testing.T) {
 
 // The caret glides to its place; with reduced motion it is there at once.
 func TestTheCaretGlides(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	t0 := time.Unix(1000, 0)
 	pl := el.relayout()
@@ -190,6 +196,7 @@ func TestTheCaretGlides(t *testing.T) {
 }
 
 func TestBreakStacksUnits(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "one")
 	el.Editor.Do(vocab.Break{}, time.Unix(100, 0))
@@ -212,6 +219,7 @@ func TestBreakStacksUnits(t *testing.T) {
 }
 
 func TestCompositionIsMarked(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "ab")
 	el.Editor.Do(vocab.Move{Unit: vocab.ByGrapheme, Dir: vocab.Backward}, time.Unix(300, 0))
@@ -238,6 +246,7 @@ func TestCompositionIsMarked(t *testing.T) {
 // where its text goes, inside the closing spelling, and a commit ends the
 // composition whichever rule answers its typing.
 func TestCompositionAfterAnEmphasisSpelling(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "放 ")
 	shown := func() string {
@@ -274,6 +283,7 @@ func TestCompositionAfterAnEmphasisSpelling(t *testing.T) {
 // as a rewrite takes a spelling out from before it, never inside a
 // character.
 func TestACompositionFollowsTheTextUnderIt(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "放 *")
 	el.Editor.Do(vocab.Compose{Preedit: "nei", Selected: [2]int{3, 3}}, time.Unix(500, 0))
@@ -291,6 +301,7 @@ func TestACompositionFollowsTheTextUnderIt(t *testing.T) {
 }
 
 func TestCopyPasteKeepsText(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "copy me")
 	el.Editor.Do(vocab.SelectScope{}, time.Unix(400, 0))
@@ -308,6 +319,7 @@ func TestCopyPasteKeepsText(t *testing.T) {
 // Escape outside every scope dismisses a selection; past the first line,
 // Up goes to the page's start.
 func TestEscapeDismissesAndUpReachesThePageStart(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "one two")
 	el.Editor.Do(vocab.SelectScope{}, time.Unix(500, 0))
@@ -348,6 +360,7 @@ func pageText(el *Element) string {
 
 // Typewriter mode glides the caret's line to the viewport's center, with
 func TestDoubleClickSelectsTheWordUnderThePointer(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		typed string
 		left  bool
@@ -379,6 +392,7 @@ func TestDoubleClickSelectsTheWordUnderThePointer(t *testing.T) {
 // A soft line break in a paragraph is drawn as a new line of the same
 // block, and the caret after it stands on that line.
 func TestASoftBreakInAParagraphIsANewLine(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "x")
 	el.Editor.Do(vocab.SoftBreak{}, time.Unix(700, 0))
@@ -401,6 +415,7 @@ func TestASoftBreakInAParagraphIsANewLine(t *testing.T) {
 // what the page asks of its objects: scrolling and pointing build none,
 // and a keystroke builds one.
 func TestOnlyWhatTheLayoutReadsLaysItOutAgain(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.Editor.Do(vocab.Paste{Text: strings.Repeat("Some **marked** text, a #tag and `code`.\n\n", 80)}, time.Unix(100, 0))
 	tt := newTester(t, el.View, 900, 600)
@@ -425,6 +440,7 @@ func TestOnlyWhatTheLayoutReadsLaysItOutAgain(t *testing.T) {
 // A host can move and clip a page independently of its wrapping viewport.
 // Its caret, IME bounds and hit tests use the same moving text inset.
 func TestLayoutConstraintsAreIndependentOfPresentationBounds(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.Editor.Do(vocab.Paste{Text: strings.Repeat("Some **marked** text with 中文 and a #tag. ", 20)}, time.Unix(100, 0))
 	el.Editor.Do(vocab.Move{Unit: vocab.ToPageEdge, Dir: vocab.Backward}, time.Unix(101, 0))
@@ -507,6 +523,7 @@ func TestAnIdlePaintCostsWhatIsInView(t *testing.T) {
 // A unit coming into view shows its decorations as far in as they would
 // have faded out of view: long laid out, they stand there; a tag just
 func TestADoubleClickOnTheSelectedWordSelectsItAgain(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "alpha beta gamma")
 	pl := el.Editor.layout
@@ -526,6 +543,7 @@ func TestADoubleClickOnTheSelectedWordSelectsItAgain(t *testing.T) {
 }
 
 func TestThemeTransitionDoesNotRelayout(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.Editor.Do(vocab.Paste{Text: "# Title\n\nPlain *emph* **strong** `code` #tag and $x+1$.\n"}, time.Unix(100, 0))
 	starfield := theme.DefaultSettings()
@@ -560,6 +578,7 @@ func TestThemeTransitionDoesNotRelayout(t *testing.T) {
 // Home, End, Ctrl+Home, Ctrl+End (with and without Shift), word motion, and
 // Shift+Backspace act through the platform keymap on the page.
 func TestHomeEndAndPlatformNavigationKeys(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "Home")
 	el.Editor.Do(vocab.Break{}, time.Unix(100, 0))

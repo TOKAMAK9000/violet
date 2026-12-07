@@ -52,6 +52,7 @@ func (h *gestureHarness) countPlace() []vocab.Place {
 }
 
 func TestAPointerClickCommitsOnceOnRelease(t *testing.T) {
+	t.Parallel()
 	h := newGestureHarness(t)
 	if !h.event(input.PointerDown, 5, 1, 0) {
 		t.Fatal("pointer down was refused")
@@ -77,6 +78,7 @@ func TestAPointerClickCommitsOnceOnRelease(t *testing.T) {
 }
 
 func TestAPointerDragUsesThePressAnchorAndOneCommit(t *testing.T) {
+	t.Parallel()
 	h := newGestureHarness(t)
 	h.event(input.PointerDown, 2, 1, 0)
 	h.event(input.PointerMove, 6, 1, 0)
@@ -103,6 +105,7 @@ func TestAPointerDragUsesThePressAnchorAndOneCommit(t *testing.T) {
 }
 
 func TestEscapeCancelsAPointerGesture(t *testing.T) {
+	t.Parallel()
 	h := newGestureHarness(t)
 	before := h.el.Editor.Selection()
 	h.event(input.PointerDown, 2, 1, 0)
@@ -120,6 +123,7 @@ func TestEscapeCancelsAPointerGesture(t *testing.T) {
 }
 
 func TestAPointerUpCancelNeverCommits(t *testing.T) {
+	t.Parallel()
 	h := newGestureHarness(t)
 	h.event(input.PointerDown, 2, 1, 0)
 	x, y := pointAt(t, h.el, 8)
@@ -133,6 +137,7 @@ func TestAPointerUpCancelNeverCommits(t *testing.T) {
 }
 
 func TestAPointerDoubleClickStillSelectsAWord(t *testing.T) {
+	t.Parallel()
 	h := newGestureHarness(t)
 	h.event(input.PointerDown, 7, 2, 0)
 	h.event(input.PointerUp, 7, 2, 0)
@@ -147,6 +152,7 @@ func TestAPointerDoubleClickStillSelectsAWord(t *testing.T) {
 }
 
 func TestAPointerDoubleClickInSpaceUsesTheWordsPolicy(test *testing.T) {
+	test.Parallel()
 	for _, nearby := range []bool{false, true} {
 		gesture := newGestureHarness(test)
 		program, err := manifest.Compile(policy.Values{"words.nearbyContent": nearby}, true)
@@ -177,6 +183,7 @@ func TestAPointerDoubleClickInSpaceUsesTheWordsPolicy(test *testing.T) {
 }
 
 func TestAPointerDownPreviewDoesNotPublish(t *testing.T) {
+	t.Parallel()
 	h := newGestureHarness(t)
 	before := h.el.Editor.Engine.Snapshot()
 	h.event(input.PointerDown, 4, 1, 0)

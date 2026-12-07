@@ -25,6 +25,7 @@ func openStore(t *testing.T, root string) *Store {
 }
 
 func TestANotebookReopensAsItWasLeft(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	store := openStore(t, root)
 	saver := store.Autosave()
@@ -65,6 +66,7 @@ func TestANotebookReopensAsItWasLeft(t *testing.T) {
 
 // A later write of a page keeps when it was made and moves when it changed.
 func TestARewrittenPageKeepsItsCreation(t *testing.T) {
+	t.Parallel()
 	store := openStore(t, t.TempDir())
 	defer store.Close()
 	saver := store.Autosave()
@@ -93,6 +95,7 @@ func TestARewrittenPageKeepsItsCreation(t *testing.T) {
 }
 
 func TestOneProcessHoldsTheNotebook(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	store := openStore(t, root)
 	if _, err := Open(root); !errors.Is(err, ErrLocked) {
@@ -127,6 +130,7 @@ func crashWhileWriting(root string) {
 }
 
 func TestACrashKeepsWhatWasWritten(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	command := exec.Command(os.Args[0], "-test.run=^$")
 	command.Env = append(os.Environ(), "INCIPIT_CRASH_ROOT="+root)
@@ -151,6 +155,7 @@ func TestACrashKeepsWhatWasWritten(t *testing.T) {
 }
 
 func TestADamagedNotebookIsReplacedByItsBackup(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	store := openStore(t, root)
 	saver := store.Autosave()
@@ -189,6 +194,7 @@ func TestADamagedNotebookIsReplacedByItsBackup(t *testing.T) {
 }
 
 func TestAnotherApplicationsDatabaseIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	db, err := sql.Open("sqlite", filepath.Join(root, databaseName))
 	if err != nil {
@@ -204,6 +210,7 @@ func TestAnotherApplicationsDatabaseIsLeftAlone(t *testing.T) {
 }
 
 func TestBackupsKeepTheRecentThenOneADay(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	folder := filepath.Join(root, backupDir)
 	if err := os.MkdirAll(folder, 0o755); err != nil {
@@ -234,6 +241,7 @@ func TestBackupsKeepTheRecentThenOneADay(t *testing.T) {
 }
 
 func TestChangesAreWrittenWithoutBeingAsked(t *testing.T) {
+	t.Parallel()
 	store := openStore(t, t.TempDir())
 	defer store.Close()
 	saver := store.Autosave()
@@ -255,6 +263,7 @@ func TestChangesAreWrittenWithoutBeingAsked(t *testing.T) {
 }
 
 func TestTheNotebookFolderIsMarkedLocal(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS != "darwin" {
 		t.Skip("only macOS syncs Documents implicitly")
 	}
@@ -269,6 +278,7 @@ func TestTheNotebookFolderIsMarkedLocal(t *testing.T) {
 }
 
 func TestTheLibraryAndDeletionsAreKept(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	store := openStore(t, root)
 	shelf := library.New()
@@ -333,6 +343,7 @@ func TestTheLibraryAndDeletionsAreKept(t *testing.T) {
 
 // Whoever watches the saver is told after each write, to read how it went.
 func TestTheWatcherIsToldAfterEachWrite(t *testing.T) {
+	t.Parallel()
 	store := openStore(t, t.TempDir())
 	defer store.Close()
 	saver := store.Autosave()
@@ -356,6 +367,7 @@ func TestTheWatcherIsToldAfterEachWrite(t *testing.T) {
 // A pinned group and sheet are pinned again as the notebook reopens, and
 // a group kept as a list is kept so.
 func TestPinsAreKept(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	store := openStore(t, root)
 	saver := store.Autosave()
@@ -436,6 +448,7 @@ func TestXDGDataHomeAndRoot(t *testing.T) {
 }
 
 func TestChosenRoot(t *testing.T) {
+	t.Parallel()
 	userData := filepath.Join(t.TempDir(), "user data")
 	if root, ok, err := ChosenRoot(userData); err != nil || ok || root != "" {
 		t.Fatalf("ChosenRoot before a choice = %q, %v, %v; want none", root, ok, err)

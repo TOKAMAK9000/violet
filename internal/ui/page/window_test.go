@@ -29,6 +29,7 @@ func sketched(pl *pageLayout) (laid, sketches int) {
 // A long page lays out what is near its view, and sketches the rest: as
 // it is scrolled down, what comes near is laid out.
 func TestALongPageLaysOutWhatIsNearItsView(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.Editor.Do(vocab.Paste{Text: strings.Repeat(wide, 300)}, time.Unix(100, 0))
 	el.Editor.Do(vocab.Move{Unit: vocab.ToPageEdge, Dir: vocab.Backward}, time.Unix(101, 0))
@@ -69,6 +70,7 @@ func TestALongPageLaysOutWhatIsNearItsView(t *testing.T) {
 // Scrolled up over sketches placed at estimates, the page lays them out at
 // their own heights, and what the view shows stays where it is.
 func TestWhatTheViewShowsStaysAsSketchesAboveItAreLaidOut(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.Editor.Do(vocab.Paste{Text: strings.Repeat(wide, 300)}, time.Unix(100, 0))
 	tt := newTester(t, el.View, 900, 600)
@@ -101,6 +103,7 @@ func TestWhatTheViewShowsStaysAsSketchesAboveItAreLaidOut(t *testing.T) {
 // A saved scroll is restored exactly where every unit laid out would put
 // it, though the units above it were never laid out before.
 func TestASavedScrollIsRestoredWhereItWas(t *testing.T) {
+	t.Parallel()
 	text := strings.Repeat(wide, 300)
 	whole := newElement(t)
 	whole.Editor.Do(vocab.Paste{Text: text}, time.Unix(100, 0))
@@ -130,6 +133,7 @@ func TestASavedScrollIsRestoredWhereItWas(t *testing.T) {
 
 // Jumping to the page's end lays out where the caret lands and shows it.
 func TestThePagesEndIsShownWhenTheCaretJumpsThere(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.Editor.Do(vocab.Paste{Text: strings.Repeat(wide, 300)}, time.Unix(100, 0))
 	el.Editor.Do(vocab.Move{Unit: vocab.ToPageEdge, Dir: vocab.Backward}, time.Unix(101, 0))
@@ -149,6 +153,7 @@ func TestThePagesEndIsShownWhenTheCaretJumpsThere(t *testing.T) {
 // measures the element, so it does not lay out the whole page or rebuild once
 // Draw reports the viewport.
 func TestFirstFrameSketchesBeyondItsView(t *testing.T) {
+	t.Parallel()
 	seed := newElement(t)
 	seed.Editor.Do(vocab.Paste{Text: strings.Repeat(wide, 300)}, time.Unix(100, 0))
 	seed.Editor.Do(vocab.Move{Unit: vocab.ToPageEdge, Dir: vocab.Backward}, time.Unix(101, 0))

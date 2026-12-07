@@ -34,6 +34,7 @@ func pasteAndValidate(t *testing.T, s vocab.Slice) *doc.Snapshot {
 }
 
 func TestMarkdownRoundTripAllKindsAndMarks(t *testing.T) {
+	t.Parallel()
 	s := profile.Schema()
 	strong := marksOf(profile.Strong)
 	em := marksOf(profile.Emphasis)
@@ -115,6 +116,7 @@ func TestMarkdownRoundTripAllKindsAndMarks(t *testing.T) {
 }
 
 func TestMarkdownReaderEdgeCasesAndNormalization(t *testing.T) {
+	t.Parallel()
 	// Plain unformatted text returns formatted=false so S19/plain text path stays intact.
 	if _, formatted := Parse("just plain text"); formatted {
 		t.Fatal("expected formatted=false for plain text")
@@ -172,6 +174,7 @@ func TestMarkdownReaderEdgeCasesAndNormalization(t *testing.T) {
 }
 
 func TestMarkdownLocalPictures(t *testing.T) {
+	t.Parallel()
 	home, _ := os.UserHomeDir()
 	accept := func(p string) bool {
 		return strings.HasSuffix(strings.ToLower(p), ".png")

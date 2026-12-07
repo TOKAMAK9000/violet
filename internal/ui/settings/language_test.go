@@ -10,6 +10,7 @@ import (
 )
 
 func TestLanguageOffersEachByItsOwnName(t *testing.T) {
+	t.Parallel()
 	state := New()
 	state.Data = appsettings.DefaultState().Data()
 	state.Languages = []string{"en", "zh-Hans", "ja"}

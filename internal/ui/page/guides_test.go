@@ -15,6 +15,7 @@ import (
 // select, as a bracket in the margin out past the controls' lane, growing
 // out of the rows selected now.
 func TestARangeGuideBracketsWhatItWouldSelect(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "First paragraph.")
 	el.Editor.Do(vocab.Break{}, time.Unix(900, 0))
@@ -53,6 +54,7 @@ func TestARangeGuideBracketsWhatItWouldSelect(t *testing.T) {
 }
 
 func TestListIndentAndTableNewRowGuidesRender(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "- one")
 	el.Editor.Do(vocab.Break{}, time.Unix(901, 0))
@@ -95,6 +97,7 @@ func TestListIndentAndTableNewRowGuidesRender(t *testing.T) {
 // where its number starts; Shift+Tab the level out in the indent, its keys
 // ending there, apart from Tab's.
 func TestIndentGuidesStandAtTheItemsEdge(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "1. one")
 	el.Editor.Do(vocab.Break{}, time.Unix(901, 0))
@@ -134,6 +137,7 @@ func TestIndentGuidesStandAtTheItemsEdge(t *testing.T) {
 // glyphs, naming the formula it makes; made, Tab's guide is the one out
 // of the formula.
 func TestAMakingGuideStandsAlongTheTextItTakes(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "A line before.")
 	el.Editor.Do(vocab.Break{}, time.Unix(900, 0))
@@ -168,6 +172,7 @@ func TestAMakingGuideStandsAlongTheTextItTakes(t *testing.T) {
 // In a code block's opening fence, Tab leaves the info string for the start
 // of the first code line, showing Tab's guide there instead of indenting.
 func TestCodeFenceTabShowsGuideAtFirstLineAndEntersCode(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "```html")
 	el.Editor.Do(vocab.Break{}, time.Unix(900, 0))

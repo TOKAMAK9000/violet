@@ -41,6 +41,7 @@ func keymapState() (*State, *[]appsettings.Change) {
 }
 
 func TestKeymapRowsShowKeycapsAndStates(t *testing.T) {
+	t.Parallel()
 	state, _ := keymapState()
 	tester := newTester(t, state.cards(appsettings.Keymap), 600, 1600)
 	tester.Frame()
@@ -58,6 +59,7 @@ func TestKeymapRowsShowKeycapsAndStates(t *testing.T) {
 }
 
 func TestKeymapRecordsNewShortcutInPlace(t *testing.T) {
+	t.Parallel()
 	state, changes := keymapState()
 	tester := newTester(t, state.cards(appsettings.Keymap), 600, 1600)
 	tester.Frame()
@@ -81,6 +83,7 @@ func TestKeymapRecordsNewShortcutInPlace(t *testing.T) {
 }
 
 func TestKeymapRecordingCancelsAndClears(t *testing.T) {
+	t.Parallel()
 	state, changes := keymapState()
 	tester := newTester(t, state.cards(appsettings.Keymap), 600, 1600)
 	tester.Frame()
@@ -105,6 +108,7 @@ func TestKeymapRecordingCancelsAndClears(t *testing.T) {
 }
 
 func TestKeymapAsksBeforeTakingAnotherActionsShortcut(t *testing.T) {
+	t.Parallel()
 	state, changes := keymapState()
 	tester := newTester(t, state.cards(appsettings.Keymap), 600, 1600)
 	tester.Frame()
@@ -133,6 +137,7 @@ func TestKeymapAsksBeforeTakingAnotherActionsShortcut(t *testing.T) {
 }
 
 func TestKeymapSearchesByNameWordsAndKey(t *testing.T) {
+	t.Parallel()
 	state, _ := keymapState()
 	state.Query = keymap.Words(chord("w"), keymap.PlatformCurrent)
 	tester := newTester(t, state.cards(), 600, 1600)
@@ -157,6 +162,7 @@ func TestKeymapSearchesByNameWordsAndKey(t *testing.T) {
 }
 
 func TestKeymapResetAllRestoresEveryCustomShortcut(t *testing.T) {
+	t.Parallel()
 	state, changes := keymapState()
 	tester := newTester(t, state.cards(appsettings.Keymap), 600, 1600)
 	tester.Frame()
@@ -181,6 +187,7 @@ func textContaining(tester *settingsTester, part string) bool {
 // A menu role's command arriving while a key is recorded is dropped: it
 // neither acts nor records.
 func TestRecordingDropsMenuCommands(t *testing.T) {
+	t.Parallel()
 	state, changes := keymapState()
 	tester := newTester(t, state.cards(appsettings.Keymap), 600, 1600)
 	tester.Frame()
@@ -200,6 +207,7 @@ func TestRecordingDropsMenuCommands(t *testing.T) {
 // the capture keeps it from them, so Tab is recorded rather than moving the
 // focus along.
 func TestRecordingTakesTabAndShiftTab(t *testing.T) {
+	t.Parallel()
 	for _, mods := range []input.Modifiers{0, input.ModShift} {
 		state, changes := keymapState()
 		tester := newTester(t, state.cards(appsettings.Keymap), 600, 1600)
@@ -230,6 +238,7 @@ func TestRecordingTakesTabAndShiftTab(t *testing.T) {
 // A key the system's menu keeps can never reach an action: recording one
 // says so and offers another try instead of assigning it.
 func TestRecordingRefusesKeysTheMenuKeeps(t *testing.T) {
+	t.Parallel()
 	state, changes := keymapState()
 	quit := keymap.NewChord("q", keymap.ModifiersPrimary)
 	state.Reserved = func(target keymap.Chord) (string, bool) {
@@ -270,6 +279,7 @@ func TestRecordingRefusesKeysTheMenuKeeps(t *testing.T) {
 // When a capture ends, the keys come back in the row and take the keyboard
 // back quietly: no ring, as a focus the person did not move to.
 func TestKeysComeBackQuietAfterCapture(t *testing.T) {
+	t.Parallel()
 	state, _ := keymapState()
 	tester := newTester(t, state.cards(appsettings.Keymap), 600, 1600)
 	tester.Frame()
@@ -302,6 +312,7 @@ func TestKeysComeBackQuietAfterCapture(t *testing.T) {
 // A capture started from the keyboard gives the focus back without a ring;
 // the ring returns when the keyboard brings the focus there again.
 func TestReturnedFocusIsQuietUntilTheKeyboardMovesIt(t *testing.T) {
+	t.Parallel()
 	state, _ := keymapState()
 	tester := newTester(t, state.cards(appsettings.Keymap), 600, 1600)
 	tester.Frame()
@@ -351,6 +362,7 @@ func TestReturnedFocusIsQuietUntilTheKeyboardMovesIt(t *testing.T) {
 // warning in place, moving nothing around it, and stays live, so another
 // chord tries again and Return takes the key anyway.
 func TestConflictAnswersInTheCaptureLine(t *testing.T) {
+	t.Parallel()
 	state, changes := keymapState()
 	tester := newTester(t, state.cards(appsettings.Keymap), 600, 1600)
 	tester.Frame()
@@ -394,6 +406,7 @@ func TestConflictAnswersInTheCaptureLine(t *testing.T) {
 // A shortcut records in its own row: the keys give way to the capture
 // line in place, and nothing under the row moves, recording or done.
 func TestAShortcutRecordsInItsRow(t *testing.T) {
+	t.Parallel()
 	state, _ := keymapState()
 	tester := newTester(t, state.cards(appsettings.Keymap), 600, 1600)
 	tester.Frame()

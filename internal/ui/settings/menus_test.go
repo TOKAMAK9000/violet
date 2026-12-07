@@ -12,6 +12,7 @@ import (
 // Interface section on macOS alone, and Incipit pressed asks for the
 // app's own.
 func TestMenusOnMacOnly(t *testing.T) {
+	t.Parallel()
 	state := New()
 	state.Data = appsettings.DefaultState().Data()
 	state.Query = "interface"

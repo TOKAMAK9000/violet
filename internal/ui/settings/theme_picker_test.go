@@ -13,6 +13,7 @@ import (
 )
 
 func TestThemeModeAndColorSchemePicker(t *testing.T) {
+	t.Parallel()
 	product := appsettings.DefaultState()
 	state := New()
 	state.Animate = false
@@ -87,6 +88,7 @@ func TestThemeModeAndColorSchemePicker(t *testing.T) {
 }
 
 func TestCustomThemesRowShowsLoadIssues(t *testing.T) {
+	t.Parallel()
 	state := New()
 	state.Animate = false
 	state.Data = appsettings.DefaultState().Data()
@@ -102,6 +104,7 @@ func TestCustomThemesRowShowsLoadIssues(t *testing.T) {
 }
 
 func TestThemePickerSearchKeyboardAndNarrowLayout(t *testing.T) {
+	t.Parallel()
 	product := appsettings.DefaultState()
 	state := New()
 	state.Animate = false

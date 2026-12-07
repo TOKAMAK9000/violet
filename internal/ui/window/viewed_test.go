@@ -14,6 +14,7 @@ import (
 // A sheet in front tells when it was viewed before, one left when it was
 // left, and a short look elsewhere is no new viewing.
 func TestASheetTellsWhenItWasLastViewed(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	app.Shell.ShowDesk()
@@ -77,6 +78,7 @@ func TestASheetTellsWhenItWasLastViewed(t *testing.T) {
 // A sheet's information counts its text whether it is open or only in the
 // notebook, and names the groups it is filed in, or the trash.
 func TestASheetsInformationTellsAllOfIt(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	outer := app.NewGroup("", shell.Last)
@@ -122,6 +124,7 @@ func TestASheetsInformationTellsAllOfIt(t *testing.T) {
 // The information put away, the keyboard is the page's again; shown, what
 // is typed and the other commands stay off the page behind it.
 func TestTheKeyboardReturnsToThePageFromTheInformation(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	app.Shell.ShowDesk()
 	tester := newWindowTester(t, app.View, 1260, 850)
@@ -154,6 +157,7 @@ func TestTheKeyboardReturnsToThePageFromTheInformation(t *testing.T) {
 
 // Drawn on the desk, in front, a sheet is viewed, and the notebook says so.
 func TestASheetDrawnOnTheDeskIsViewed(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	app.Shell.ShowField()
 	tester := newWindowTester(t, app.View, 1260, 850)

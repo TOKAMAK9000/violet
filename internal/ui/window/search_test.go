@@ -41,6 +41,7 @@ func titles(app *AppState, text string) []string {
 }
 
 func TestWhatIsTypedIsFoundAsItIsTyped(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	typeIntoActivePage(t, app, "The quarterly budget")
 	if got := titles(app, "budget"); len(got) != 1 {
@@ -59,6 +60,7 @@ func TestWhatIsTypedIsFoundAsItIsTyped(t *testing.T) {
 }
 
 func TestTheTrashKeepsItsSheetsOutOfSearch(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	typeIntoActivePage(t, app, "budget")
 	app.TrashSheet(sheetName(activeSession(t, app).page))
@@ -71,6 +73,7 @@ func TestTheTrashKeepsItsSheetsOutOfSearch(t *testing.T) {
 }
 
 func TestTheIndexOutlivesAQuitAndIsMadeAgainWhenLost(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	typeIntoActivePage(t, app, "a 关系数据库 for the budget")
@@ -122,6 +125,7 @@ func foundLine(t *testing.T, app *AppState, text string) (string, []query.Span) 
 }
 
 func TestASheetFoundShowsTheLineItMatches(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	typeIntoActivePage(t, app, "Trip plans")
 	el := app.pageElement()
@@ -137,6 +141,7 @@ func TestASheetFoundShowsTheLineItMatches(t *testing.T) {
 }
 
 func TestAFoundSheetOpensWithItsMatchSelected(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	typeIntoActivePage(t, app, "alpha beta budget gamma")
 	name := sheetName(activeSession(t, app).page)
@@ -149,6 +154,7 @@ func TestAFoundSheetOpensWithItsMatchSelected(t *testing.T) {
 }
 
 func TestCompletionTakesTheNotebooksTagsAndGroups(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	typeIntoActivePage(t, app, "notes #travel")
 	if got := app.SearchNames("tag"); len(got) != 1 || got[0] != "travel" {
@@ -163,6 +169,7 @@ func TestCompletionTakesTheNotebooksTagsAndGroups(t *testing.T) {
 // whatever order the pages are walked in: the ribbons offering them stand
 // still while nothing changes.
 func TestTagsAlikeStandInTheSameOrderEachTime(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	typeIntoActivePage(t, app, "notes #sea #bells")
 	app.NewSheet("", 0)
@@ -176,6 +183,7 @@ func TestTagsAlikeStandInTheSameOrderEachTime(t *testing.T) {
 }
 
 func TestASmartFolderListsWhatItsQueryFinds(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	typeIntoActivePage(t, app, "The tide turns #sea")
@@ -235,6 +243,7 @@ func TestASmartFolderListsWhatItsQueryFinds(t *testing.T) {
 // link to, and the words their titles are written in, the commonest words
 // of English left out; and each value says how many sheets it would find.
 func TestTheKeysOfferTheNotebooksValuesAndCountThem(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	typeIntoActivePage(t, app, "See https://docs.github.com/x for more.")
 	nameActivePage(t, app, "The quarterly budget review")
@@ -256,6 +265,7 @@ func TestTheKeysOfferTheNotebooksValuesAndCountThem(t *testing.T) {
 }
 
 func TestSearchHitsCachedAcrossLineSnippetReads(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	typeIntoActivePage(t, app, "Alpha line with cachecheck keyword inside body")
 	settleSearch(app)
@@ -286,6 +296,7 @@ func TestSearchHitsCachedAcrossLineSnippetReads(t *testing.T) {
 }
 
 func TestSearchLineSnippetNotPoisonedByFastWorker(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	words := make([]string, 30)
 	for i := range words {
@@ -311,6 +322,7 @@ func TestSearchLineSnippetNotPoisonedByFastWorker(t *testing.T) {
 }
 
 func TestSearchIndexWriteFailurePostsNotice(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	tester := newWindowTester(t, app.View, 1260, 850)
 	tester.Frame()

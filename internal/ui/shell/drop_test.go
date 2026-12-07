@@ -33,6 +33,7 @@ func dragOnto(t *testing.T, tester *shellTester, from, to string) {
 // A group's card takes a sheet and a group dropped on it, each filed in
 // the group.
 func TestAGroupCardTakesSheetsAndGroups(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, from, to, want string
 	}{

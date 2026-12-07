@@ -14,6 +14,7 @@ import (
 // Found by no words, the settings are all their sections, Appearance's
 // first; drawn, nothing changes until a control is used.
 func TestTheSectionsStandInOrder(t *testing.T) {
+	t.Parallel()
 	state := New()
 	state.Data = appsettings.DefaultState().Data()
 	changes := make([]appsettings.Change, 0)
@@ -37,6 +38,7 @@ func TestTheSectionsStandInOrder(t *testing.T) {
 
 // Words find the sections holding them, and in a section the rows.
 func TestWordsFindSectionsAndRows(t *testing.T) {
+	t.Parallel()
 	state, _ := keymapState()
 	state.Query = "close"
 	titles := []string{}
@@ -54,6 +56,7 @@ func TestWordsFindSectionsAndRows(t *testing.T) {
 }
 
 func TestNotebookSectionAndBackupsPopover(t *testing.T) {
+	t.Parallel()
 	state := New()
 	state.Animate = false
 	state.Data = appsettings.DefaultState().Data()
@@ -104,6 +107,7 @@ func TestNotebookSectionAndBackupsPopover(t *testing.T) {
 }
 
 func TestNotebookFolderPathInsetsAndBounds(t *testing.T) {
+	t.Parallel()
 	state := New()
 	state.Animate = false
 	state.Data = appsettings.DefaultState().Data()

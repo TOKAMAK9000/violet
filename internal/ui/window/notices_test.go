@@ -14,6 +14,7 @@ import (
 // What fails anywhere in the window shows as a toast with what failed
 // and why, and nowhere else.
 func TestAFailureShowsAsAToast(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -53,6 +54,7 @@ func (f *fakeSaver) fail(err, backupErr error) {
 // Saving failing shows once, until it is saved again, which says so; Retry
 // Now writes at once, and a write failing as before shows again.
 func TestSavingFailingShowsUntilItIsSavedAgain(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -104,6 +106,7 @@ func TestSavingFailingShowsUntilItIsSavedAgain(t *testing.T) {
 
 // A backup failing warns once, and goes when backups work again.
 func TestABackupFailingWarnsOnce(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -129,6 +132,7 @@ func TestABackupFailingWarnsOnce(t *testing.T) {
 // A notebook opened from its backup says so until it is closed, and shows
 // where the damaged one is kept.
 func TestARepairedNotebookSaysSo(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	nameActivePage(t, app, "kept in the backup")

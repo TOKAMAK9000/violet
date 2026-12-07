@@ -12,6 +12,7 @@ import (
 )
 
 func TestFormulaMovesAsOneBoxAtFractionalOrigins(t *testing.T) {
+	t.Parallel()
 	box := setFormula(`\frac{1}{2}+\sqrt{x^2+y^2}`, profile.DialectTeX, false, 17, 0)
 	if box == nil {
 		t.Fatal("The math font should set the formula.")
@@ -49,6 +50,7 @@ func TestFormulaMovesAsOneBoxAtFractionalOrigins(t *testing.T) {
 // A source's problems are told once each, in order, where they are: a
 // command it does not know as such, not as the glyph it has none for.
 func TestProblemsAreToldOnceWhereTheyAre(t *testing.T) {
+	t.Parallel()
 	if got := Problems(`x+\frac12`, false); len(got) != 0 || !formulaSound(`x+\frac12`, profile.DialectTeX, false) {
 		t.Fatalf("a sound source has %+v", got)
 	}
@@ -66,6 +68,7 @@ func TestProblemsAreToldOnceWhereTheyAre(t *testing.T) {
 }
 
 func TestTypstDialectTypesetsSoundlyAndSeparatesCache(t *testing.T) {
+	t.Parallel()
 	src := "frac(1, 2) + sqrt(x^2 + y^2)"
 	if box := setFormula(src, profile.DialectTypst, false, 17, 0); box == nil {
 		t.Fatal("Typst formula should produce a rendered box")
@@ -87,6 +90,7 @@ func TestTypstDialectTypesetsSoundlyAndSeparatesCache(t *testing.T) {
 }
 
 func TestFormulaSharesBakedPathsAndUpdatesInkColor(t *testing.T) {
+	t.Parallel()
 	boxA := setFormula(`x^2 + 1`, profile.DialectTeX, false, 17, 0)
 	boxB := setFormula(`x^2 + 2`, profile.DialectTeX, false, 17, 0)
 	if boxA == nil || boxB == nil {

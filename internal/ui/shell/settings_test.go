@@ -28,6 +28,7 @@ func settingsState(t *testing.T) (*State, *fakeSettings, *shellTester) {
 // find sections directly, and pressed again the field goes back to the
 // library.
 func TestTheSettingsStandInTheField(t *testing.T) {
+	t.Parallel()
 	state, settings, tester := settingsState(t)
 	if err := tester.Click("Show settings"); err != nil {
 		t.Fatal(err)
@@ -95,6 +96,7 @@ func TestTheSettingsStandInTheField(t *testing.T) {
 // field never reordered by what was pressed: the section is brought into
 // view and marked as it arrives.
 func TestASectionPressedArrivesWhereItStands(t *testing.T) {
+	t.Parallel()
 	state, _, tester := settingsState(t)
 	state.ShowSettings()
 	settle(tester)
@@ -115,6 +117,7 @@ func TestASectionPressedArrivesWhereItStands(t *testing.T) {
 
 // The Settings command brings the field up on the settings from the desk.
 func TestTheSettingsCommandShowsThemFromTheDesk(t *testing.T) {
+	t.Parallel()
 	state, _, tester := settingsState(t)
 	state.ShowDesk()
 	settle(tester)
@@ -128,6 +131,7 @@ func TestTheSettingsCommandShowsThemFromTheDesk(t *testing.T) {
 // Opening a category moves the field as any change of the query does,
 // though its live cards stand in wider columns.
 func TestOpeningASettingsCategoryMoves(t *testing.T) {
+	t.Parallel()
 	state, _, tester := settingsState(t)
 	state.ShowSettings()
 	settle(tester)
@@ -148,6 +152,7 @@ func TestOpeningASettingsCategoryMoves(t *testing.T) {
 // the categories, even while it holds the keys: what holds it in the
 // window while the category is open lets go as it closes.
 func TestAClosedCategoryBringsThePillBack(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 420, 700)
 	state.AppSettings = &fakeSettings{tall: 600}
 	settle(tester)
@@ -175,6 +180,7 @@ func TestAClosedCategoryBringsThePillBack(t *testing.T) {
 // away so controls inside its section work on the very first click even
 // though the pill loses focus on pointer press.
 func TestClickingSettingsCategoryCentersFieldAndAllowsDirectFirstClick(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	settings := &fakeSettings{tall: 80, showTheme: true}
 	state.AppSettings = settings
@@ -222,6 +228,7 @@ func TestClickingSettingsCategoryCentersFieldAndAllowsDirectFirstClick(t *testin
 // Entering settings or opening any live settings subview widens the cards
 // without shifting the field lane's controls or kept slab horizontally.
 func TestFieldLaneControlsStayPutAcrossSettingsSubviews(t *testing.T) {
+	t.Parallel()
 	_, _, tester := settingsState(t)
 	home0, _ := tester.Find("Home")
 	trash0, _ := tester.Find("Show Trash")
@@ -269,6 +276,7 @@ func TestFieldLaneControlsStayPutAcrossSettingsSubviews(t *testing.T) {
 // the change with what it draws, so the pill neither leaps first nor goes
 // past its place and back.
 func TestTheScrollRememberedGoesAlongTheChange(t *testing.T) {
+	t.Parallel()
 	// Scrolled so far the pill stays at the window's top, and only a
 	// little, the pill short of it.
 	for _, times := range []int{12, 1} {
@@ -331,6 +339,7 @@ func scrollRememberedGoesAlong(t *testing.T, times int) {
 // they come to stand from where they are drawn, never standing still while
 // they measure, nor leaping as they do.
 func TestWordsTakenAwayQuicklyMoveWithoutStandingOrLeaping(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	state.AppSettings = &fakeSettings{tall: 240, grow: 24, showTheme: true}
 	settle(tester)
@@ -398,6 +407,7 @@ func TestWordsTakenAwayQuicklyMoveWithoutStandingOrLeaping(t *testing.T) {
 // $key passes the shortcut it names on to the settings, apart from the
 // words.
 func TestKeyFindsSettingsByTheirShortcut(t *testing.T) {
+	t.Parallel()
 	state, _, _ := settingsState(t)
 	scope, find := state.settingsScope("$settings $in:Keymap $key:⌘K close")
 	if scope != "Keymap" || find != (SettingsFind{Words: "close", Key: "⌘K"}) {
@@ -409,6 +419,7 @@ func TestKeyFindsSettingsByTheirShortcut(t *testing.T) {
 // under it, the open pill keeps offering Key, which stands under it where
 // there is room, as a list's bar keeps what it offers.
 func TestTheKeyRibbonStaysAsThePillSticks(t *testing.T) {
+	t.Parallel()
 	state, settings, tester := settingsState(t)
 	settings.tall = 3000
 	if err := tester.Click("Show settings"); err != nil {
@@ -446,6 +457,7 @@ func TestTheKeyRibbonStaysAsThePillSticks(t *testing.T) {
 // stands over it instead, its conditions keeping their places; the room
 // the ribbons hold stays the unblocked layout's.
 func TestOffersStandOnTheSideWithRoom(t *testing.T) {
+	t.Parallel()
 	state, _, tester := settingsState(t)
 	if err := tester.Click("Show settings"); err != nil {
 		t.Fatal(err)
@@ -484,6 +496,7 @@ func TestOffersStandOnTheSideWithRoom(t *testing.T) {
 // the menu's keys standing down meanwhile, while what is typed still
 // writes; closed, the menu has its keys back.
 func TestPressingAShortcutFindsItsActions(t *testing.T) {
+	t.Parallel()
 	state, settings, tester := settingsState(t)
 	if err := tester.Click("Show settings"); err != nil {
 		t.Fatal(err)
@@ -517,6 +530,7 @@ func TestPressingAShortcutFindsItsActions(t *testing.T) {
 }
 
 func TestTheSettingsCannotBeListed(t *testing.T) {
+	t.Parallel()
 	state, _, tester := settingsState(t)
 	if err := tester.Click("Show settings"); err != nil {
 		t.Fatal(err)
@@ -539,6 +553,7 @@ func TestTheSettingsCannotBeListed(t *testing.T) {
 // the pointer held still as it goes, takes the ribbon away: the press is
 // the pointer's, wherever the ribbon has gone by its release.
 func TestARibbonPressedAsItGlidesIsTaken(t *testing.T) {
+	t.Parallel()
 	state, _, tester := settingsState(t)
 	if err := tester.Click("Show settings"); err != nil {
 		t.Fatal(err)
@@ -636,6 +651,7 @@ func showThrough(t *testing.T, tester *shellTester, off float32) float64 {
 // passing under them is covered as far as the farthest row: the words of
 // the settings under it do not show through between the ribbons.
 func TestTheValuesOverAStuckPillStandOnItsGround(t *testing.T) {
+	t.Parallel()
 	state, tester := keyValuesOffered(t)
 	for range 15 {
 		tester.Scroll(380, 470, 0, -30)
@@ -655,6 +671,7 @@ func TestTheValuesOverAStuckPillStandOnItsGround(t *testing.T) {
 // them on the very frame they go over, not as they settle, nor once the
 // pill is stuck; and it ends just past them.
 func TestValuesGoneOverThePillStandOnItsGround(t *testing.T) {
+	t.Parallel()
 	state, tester := keyValuesOffered(t)
 	for range 600 {
 		tester.Scroll(380, 470, 0, -1.5)
@@ -689,6 +706,7 @@ func abs64(v float64) float64 {
 }
 
 func TestSettingsCategoryHoverIsIsolatedPerCard(t *testing.T) {
+	t.Parallel()
 	_, _, tester := settingsState(t)
 	tester.tv.View.Dev().SetDiagnostics(true)
 	if err := tester.Click("Show settings"); err != nil {

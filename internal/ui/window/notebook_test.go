@@ -55,6 +55,7 @@ func nameActivePage(t *testing.T, app *AppState, title string) {
 // The pages, their titles and the tabs they stand in are there again
 // after a quit.
 func TestTheNotebookReopensAsItWasLeft(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	nameActivePage(t, app, "Chapter one")
@@ -104,6 +105,7 @@ func TestTheNotebookReopensAsItWasLeft(t *testing.T) {
 }
 
 func TestANewNotebookOpensOnOneSavedPage(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	if _, ok := app.Workspace.Active(); len(app.Workspace.Pages()) != 1 || !ok {
@@ -122,6 +124,7 @@ func TestANewNotebookOpensOnOneSavedPage(t *testing.T) {
 // Groups, the sheets filed in them and the trash come back with the
 // notebook; deleting for good takes a sheet off the disk.
 func TestTheLibraryIsKeptAndItsTrashEmptied(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	novel := app.NewGroup("", shell.Last)
@@ -165,6 +168,7 @@ func TestTheLibraryIsKeptAndItsTrashEmptied(t *testing.T) {
 }
 
 func TestUnchangedFramesDoNotEnqueueAnotherLayout(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	defer app.Close()
 	app.Workspace.SetScroll(frontColumn(t, app), workspace.ScrollPosition{Y: 12})
@@ -184,6 +188,7 @@ func TestUnchangedFramesDoNotEnqueueAnotherLayout(t *testing.T) {
 // Opening a sheet, its caret put back where it was and moved, is not
 // editing it, in the library or on disk; writing in it is.
 func TestMovingTheCaretIsNotEditing(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	typeIntoActivePage(t, app, "some words")

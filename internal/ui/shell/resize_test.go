@@ -12,6 +12,7 @@ import (
 // drawn scaled or over another, and the cards are laid out again only a
 // step at a time.
 func TestResizingLaysTheFieldOutAtOnce(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1400, 900)
 	groups := []GroupItem{{ID: "1", Name: "Inbox", Inbox: true}}
 	for i := range 12 {

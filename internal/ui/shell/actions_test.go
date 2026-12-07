@@ -11,6 +11,7 @@ import (
 // pill while the trash holds anything, the pill's end holding nothing
 // more: asking once more before it runs, and gone once it has.
 func TestTheTrashEmptiesFromThePillsActions(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	if err := tester.Click("Show Trash"); err != nil {
 		t.Fatal(err)
@@ -52,6 +53,7 @@ func TestTheTrashEmptiesFromThePillsActions(t *testing.T) {
 // One thing opens around the pill at a time: the actions put the offered
 // keys away, and Escape closes them, the keys coming back.
 func TestTheActionsAndTheKeysTakeTurns(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	state.Search()
 	settle(tester)
@@ -81,6 +83,7 @@ func TestTheActionsAndTheKeysTakeTurns(t *testing.T) {
 // The open pill offers no key for the trash: the lane's button is the way
 // in, and $trash, written, still stands first among the conditions.
 func TestThePillOffersNoTrashKey(t *testing.T) {
+	t.Parallel()
 	if slices.Contains(filterKeys, "trash") {
 		t.Fatal("The open pill should not offer the trash.")
 	}
@@ -92,6 +95,7 @@ func TestThePillOffersNoTrashKey(t *testing.T) {
 // The actions stand centred on the pill's line, about its end, and close
 // on a press anywhere else in the field, the pill too.
 func TestTheActionsStandAboutThePillsEnd(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	if err := tester.Click("Actions"); err != nil {
 		t.Fatal(err)
@@ -123,6 +127,7 @@ func TestTheActionsStandAboutThePillsEnd(t *testing.T) {
 // Five actions stand in an arc: the middle furthest out, those over and
 // under it alike, each further one nearer the pill.
 func TestFiveActionsStandInAnArc(t *testing.T) {
+	t.Parallel()
 	at := arc(5, stageRect{X: 100, Y: 0, W: 400, H: 40}, 28, 12, 6)
 	if at[2].X != 512 || at[2].Y != 6 {
 		t.Fatalf("The middle should stand on the pill's line, gap past its end: %v.", at[2])

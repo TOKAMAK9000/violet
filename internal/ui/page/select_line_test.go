@@ -11,6 +11,7 @@ import (
 // Select Line takes the caret's whole line as laid out, and pressed again
 // over whole lines, the next line with them.
 func TestSelectLineTakesTheLineThenTheNext(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, strings.Repeat("wrapping words ", 30))
 	pl := el.Editor.layout

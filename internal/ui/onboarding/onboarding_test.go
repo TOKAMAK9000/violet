@@ -250,6 +250,7 @@ func (p page) name() string {
 // TestWalkthrough goes through every page, choosing on each, and finishes
 // with the folder and the choices made, in order, and nothing else.
 func TestWalkthrough(t *testing.T) {
+	t.Parallel()
 	w := newWalkthrough(t, true, true)
 	w.tester.Frame()
 	w.shoot(t, "0-welcome")
@@ -317,6 +318,7 @@ func TestWalkthrough(t *testing.T) {
 // TestChoosingAgainKeepsTheLast keeps one change of a thing chosen twice,
 // the last, where it was last chosen.
 func TestChoosingAgainKeepsTheLast(t *testing.T) {
+	t.Parallel()
 	w := newWalkthrough(t, false, true)
 	w.click(t, locales.OnboardingBegin())
 	w.click(t, locales.OnboardingContinue())
@@ -331,6 +333,7 @@ func TestChoosingAgainKeepsTheLast(t *testing.T) {
 
 // TestNotMacSkipsMenus leaves the Mac's page out elsewhere.
 func TestNotMacSkipsMenus(t *testing.T) {
+	t.Parallel()
 	w := newWalkthrough(t, false, true)
 	for _, p := range w.pages() {
 		if p == pageMac {
@@ -348,6 +351,7 @@ func TestNotMacSkipsMenus(t *testing.T) {
 // TestFailureStays keeps the last page, saying why, when the notebook
 // cannot open, and Escape goes back.
 func TestFailureStays(t *testing.T) {
+	t.Parallel()
 	w := newWalkthrough(t, false, true)
 	w.fail = errors.New("the folder is read-only")
 	w.at = pageDone
@@ -367,6 +371,7 @@ func TestFailureStays(t *testing.T) {
 // TestMotion plays every page through its entrance, the tide and the
 // showcases running.
 func TestMotion(t *testing.T) {
+	t.Parallel()
 	w := newWalkthrough(t, true, false)
 	for _, label := range []string{locales.OnboardingBegin(), locales.OnboardingContinue(), locales.OnboardingContinue(),
 		locales.OnboardingContinue(), locales.OnboardingContinue()} {
@@ -380,6 +385,7 @@ func TestMotion(t *testing.T) {
 }
 
 func TestBackAnimationTriggersAfterIdle(t *testing.T) {
+	t.Parallel()
 	w := newWalkthrough(t, true, false)
 	w.tester.Advance(1500 * time.Millisecond)
 	w.tester.Frame()
@@ -422,6 +428,7 @@ func TestBackAnimationTriggersAfterIdle(t *testing.T) {
 // Mac's page: its menu is the field's, a pin chosen on it shows on the
 // card, and nothing of it reaches what the walkthrough sets up.
 func TestTrialCardTakesTheFieldsMenus(t *testing.T) {
+	t.Parallel()
 	w := newWalkthrough(t, true, true)
 	w.at = pageMac
 	w.tester.Frame()
@@ -448,6 +455,7 @@ func TestTrialCardTakesTheFieldsMenus(t *testing.T) {
 // says so, makes nothing, opens it as it is once it is found, where it
 // was or elsewhere, and begins anew only when asked.
 func TestLostNotebook(t *testing.T) {
+	t.Parallel()
 	gone := filepath.Join(t.TempDir(), "Notes")
 	w := newWalkthrough(t, true, true)
 	w.Lost(Lost{Root: gone})
@@ -498,6 +506,7 @@ func TestLostNotebook(t *testing.T) {
 
 // TestLostNotebookThatWouldNotOpen says why, and looks again.
 func TestLostNotebookThatWouldNotOpen(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join(t.TempDir(), "Notes")
 	w := newWalkthrough(t, false, true)
 	w.Lost(Lost{Root: root, Reason: "database disk image is malformed"})
@@ -515,6 +524,7 @@ func TestLostNotebookThatWouldNotOpen(t *testing.T) {
 }
 
 func TestLostNotebookOffersRestoreBackupAndGuardsFinish(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join(t.TempDir(), "Notes")
 	w := newWalkthrough(t, false, true)
 	var restoreCalls int
@@ -586,6 +596,7 @@ func TestLostNotebookOffersRestoreBackupAndGuardsFinish(t *testing.T) {
 }
 
 func TestNotebookAndLostFolderBoundsStayWithinCard(t *testing.T) {
+	t.Parallel()
 	longRoot := filepath.Join(t.TempDir(), "VeryLongUnbrokenNotebookFolderNameForBoundsTesting")
 	w := newWalkthrough(t, true, true)
 	w.root = longRoot

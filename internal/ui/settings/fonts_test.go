@@ -33,6 +33,7 @@ type asked struct {
 // the faces held of the other style after them, and tells the host what
 // is asked.
 func TestTypefaceChoosesGlyphForms(t *testing.T) {
+	t.Parallel()
 	state := typefaceState(appsettings.AppearanceSettings{Typeface: fonts.Serif, CJKForms: "sc"}, map[string]FontRow{
 		"serif-sc": {Kept: true},
 		"serif-tc": {Coming: true, Done: 1e6, Total: 4e6, Wanted: true},
@@ -63,6 +64,7 @@ func TestTypefaceChoosesGlyphForms(t *testing.T) {
 // TestTypefaceStyleCarriesTheForms sets the style and asks for the face of
 // the glyph forms chosen in it.
 func TestTypefaceStyleCarriesTheForms(t *testing.T) {
+	t.Parallel()
 	state := typefaceState(appsettings.AppearanceSettings{Typeface: fonts.Serif, CJKForms: "jp"}, map[string]FontRow{
 		"serif-jp": {Kept: true},
 	})
@@ -87,6 +89,7 @@ func TestTypefaceStyleCarriesTheForms(t *testing.T) {
 // TestTypefaceWithNoFace draws Chinese and Japanese in the system's fonts,
 // nothing held under the pickers.
 func TestTypefaceWithNoFace(t *testing.T) {
+	t.Parallel()
 	state := typefaceState(appsettings.AppearanceSettings{}, nil)
 	tester := newTester(t, state.cards(appsettings.Appearance), 600, 1800)
 	tester.Frame()
@@ -96,6 +99,7 @@ func TestTypefaceWithNoFace(t *testing.T) {
 }
 
 func TestTypefaceChoosesAndCarriesLatinNoto(t *testing.T) {
+	t.Parallel()
 	state := typefaceState(appsettings.AppearanceSettings{Typeface: fonts.Serif, ProseFont: "Noto Serif"}, map[string]FontRow{
 		"serif-latin": {Kept: true},
 		"sans-latin":  {Kept: false},
@@ -122,6 +126,7 @@ func TestTypefaceChoosesAndCarriesLatinNoto(t *testing.T) {
 }
 
 func TestFontPickerFiltersAndSelectsSystemFont(t *testing.T) {
+	t.Parallel()
 	state := typefaceState(appsettings.AppearanceSettings{Typeface: fonts.Serif}, nil)
 	state.SystemFonts = []FontFamily{
 		{Name: "Georgia"},

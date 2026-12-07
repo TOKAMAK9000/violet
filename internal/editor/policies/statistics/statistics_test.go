@@ -19,6 +19,7 @@ func testPage() *doc.Node {
 }
 
 func TestCountsCountWordsCharactersAndCJK(t *testing.T) {
+	t.Parallel()
 	got := CountsOf(testPage())
 	if got.Words != 3 || got.Characters != 14 || got.CJK != 2 {
 		t.Fatalf("counts = %+v", got)
@@ -29,6 +30,7 @@ func TestCountsCountWordsCharactersAndCJK(t *testing.T) {
 }
 
 func TestThePolicySummaryMatchesADirectCount(t *testing.T) {
+	t.Parallel()
 	prog, err := policy.Compile(policy.Manifest{Profile: profile.Profile, Enabled: []*policy.Policy{core.Policy, Policy}, Strict: true}, nil)
 	if err != nil {
 		t.Fatal(err)

@@ -12,6 +12,7 @@ import (
 )
 
 func TestRestoredScrollWaitsForTheViewport(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	for i := range 40 {
 		typeText(el, "line")
@@ -43,6 +44,7 @@ func TestRestoredScrollWaitsForTheViewport(t *testing.T) {
 
 // room above a short page, and leaving it eases back into the page.
 func TestTypewriterGlidesTheCaretsLineToTheCenter(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "a line")
 	t0 := time.Unix(5000, 0)
@@ -76,6 +78,7 @@ func TestTypewriterGlidesTheCaretsLineToTheCenter(t *testing.T) {
 // the space before it, the space.
 
 func TestTheCaretsLineClearsTheDock(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.Top, el.Bottom, el.Dock = 48, 128, 80
 	for range 40 {
@@ -100,6 +103,7 @@ func TestTheCaretsLineClearsTheDock(t *testing.T) {
 // A deadline the engine keeps, as a rewrite's pulse ending, is not the
 // writer's doing: the page stays where the writer scrolled it.
 func TestADeadlineLeavesTheScrollBe(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.viewport = text.Rect{W: 900, H: 600}
 	t0 := time.Unix(5000, 0)
@@ -128,6 +132,7 @@ func TestADeadlineLeavesTheScrollBe(t *testing.T) {
 }
 
 func TestTouchpadMomentumReturnsTheEdgeOfAShortPage(t *testing.T) {
+	t.Parallel()
 	for _, direction := range []float32{-1, 1} {
 		short, long := newElement(t), newElement(t)
 		short.viewport.H, long.viewport.H = 300, 300
@@ -182,6 +187,7 @@ func TestTouchpadMomentumReturnsTheEdgeOfAShortPage(t *testing.T) {
 // moves it at once, taking it from the notch still on its way. With motion
 // off, the notch lands at once too.
 func TestWheelNotchesGlideThePage(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.viewport = text.Rect{W: 900, H: 300}
 	t0 := time.Unix(7000, 0)
@@ -237,6 +243,7 @@ func TestWheelNotchesGlideThePage(t *testing.T) {
 }
 
 func TestWheelKeepsGlidingIntoThePagesEdge(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.viewport = text.Rect{W: 900, H: 300}
 	t0 := time.Unix(8000, 0)
@@ -281,6 +288,7 @@ func TestWheelKeepsGlidingIntoThePagesEdge(t *testing.T) {
 }
 
 func TestWheelAtTheTopPullsItsEdge(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name      string
 		notches   int
@@ -330,6 +338,7 @@ func TestWheelAtTheTopPullsItsEdge(t *testing.T) {
 }
 
 func TestWheelDoesNotSnapALargerTouchpadPull(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.viewport = text.Rect{W: 900, H: 300}
 	el.relayout()
@@ -347,6 +356,7 @@ func TestWheelDoesNotSnapALargerTouchpadPull(t *testing.T) {
 }
 
 func TestWheelReversalGlidesThroughThePagesEdge(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		inward  float32
@@ -441,6 +451,7 @@ func TestWheelReversalGlidesThroughThePagesEdge(t *testing.T) {
 }
 
 func TestWheelInterruptsThePagesReturningEdge(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		delta   float32
@@ -501,6 +512,7 @@ func TestWheelInterruptsThePagesReturningEdge(t *testing.T) {
 // Text deleted at the page's end leaves the scroll past where the page now
 // ends: it glides back in, and the next scroll pulls no edge.
 func TestAPageThatShrankGlidesBackIn(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	tt := newTester(t, el.View, 900, 600)
 	for range 40 {
@@ -523,6 +535,7 @@ func TestAPageThatShrankGlidesBackIn(t *testing.T) {
 // past the room the page leaves: a caret's line under the top fade is
 // revealed below it, and the mask stands whole between the fades.
 func TestTheCaretsLineClearsTheTopFade(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.Top, el.Bottom, el.Dock = 96, 128, 80
 	el.viewport = text.Rect{W: 900, H: 600}
@@ -558,6 +571,7 @@ func TestTheCaretsLineClearsTheTopFade(t *testing.T) {
 // lands where its first click did; the next key centres the caret where
 // the glance left it.
 func TestATypewriterClickIsAGlance(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.viewport = text.Rect{W: 900, H: 400}
 	el.Typewriter = true
@@ -648,6 +662,7 @@ func taskBox(t *testing.T, el *Element) text.Rect {
 }
 
 func TestScrollToUnitAndActiveUnitTrackHeadings(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.Top, el.Bottom, el.Dock = 96, 96, 80
 	el.viewport = text.Rect{W: 900, H: 400}
@@ -695,6 +710,7 @@ func TestScrollToUnitAndActiveUnitTrackHeadings(t *testing.T) {
 }
 
 func TestDragSelectionPastViewportEdgeScrollsVertically(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	for range 40 {
 		typeText(el, "line of text filling the vertical viewport")

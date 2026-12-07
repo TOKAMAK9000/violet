@@ -58,6 +58,7 @@ func paths(p Plan) []string {
 // copied beside it, a picture used twice once, and its figures link them,
 // to the assets folder it gets where one is there already.
 func TestPlanSheetLinksItsPicturesWhereTheyGo(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if err := os.Mkdir(filepath.Join(dir, "assets"), 0o755); err != nil {
 		t.Fatal(err)
@@ -105,6 +106,7 @@ func TestPlanSheetLinksItsPicturesWhereTheyGo(t *testing.T) {
 // A group is a folder of its sheets, its groups folders within; a name
 // taken at the destination or in the plan is numbered, and says so.
 func TestPlanFolderMirrorsGroupsAndNumbersWhatIsTaken(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if err := os.Mkdir(filepath.Join(dir, "Work"), 0o755); err != nil {
 		t.Fatal(err)
@@ -150,6 +152,7 @@ func TestPlanFolderMirrorsGroupsAndNumbersWhatIsTaken(t *testing.T) {
 // Typeset, a sheet is written as the PDF the host makes of it, its
 // pictures within it: no assets folder, no front matter.
 func TestATypesetSheetIsWrittenAsItsPDF(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	sheet := Sheet{Title: "Notes", Read: page(t, heading("Notes"))}
 	typeset := func(snap *doc.Snapshot, title string) ([]byte, int, error) {
@@ -177,6 +180,7 @@ func TestATypesetSheetIsWrittenAsItsPDF(t *testing.T) {
 // Front matter heads a sheet's file with its title, times and tags, as
 // YAML reads them back, only where the plan says.
 func TestFrontMatterSaysTheSheet(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 11, 20, 9, 14, 0, 0, time.UTC)
 	sheet := Sheet{Title: "Plan: Q4", Created: at, Updated: at.Add(time.Hour), Tags: []string{"work", "two words", "yes"},
 		Read: page(t, heading("Plan"))}
@@ -202,6 +206,7 @@ func TestFrontMatterSaysTheSheet(t *testing.T) {
 // writes files, and depends on nothing that holds the notebook or shows
 // it, so what it writes is only what the host hands it.
 func TestExportDependsOnlyOnStructure(t *testing.T) {
+	t.Parallel()
 	allowed := []string{"internal/app/markdown", "internal/editor/doc"}
 	for _, dir := range []string{".", "../markdown"} {
 		files, _ := filepath.Glob(filepath.Join(dir, "*.go"))
@@ -230,11 +235,12 @@ func TestExportDependsOnlyOnStructure(t *testing.T) {
 }
 
 func TestWriteRollsBackCreatedArtifactsOnFailure(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	missingPic := filepath.Join(dir, "missing.png")
 	plan, err := PlanFolder(dir, Folder{
 		Name:   "Project",
-		Sheets:  []Sheet{{Title: "Note", Read: page(t, heading("Hello"))}},
+		Sheets: []Sheet{{Title: "Note", Read: page(t, heading("Hello"))}},
 		Folders: []Folder{{
 			Name: "Sub",
 		}},

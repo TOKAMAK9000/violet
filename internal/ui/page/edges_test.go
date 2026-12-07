@@ -40,6 +40,7 @@ func paintReferenceEdges(p *paint.Painter, view geom.RectF, pageBg ui.Color, top
 }
 
 func TestEdgeFadesMatchGradientMasks(t *testing.T) {
+	t.Parallel()
 	for _, appearance := range []theme.Appearance{theme.Daybreak, theme.Starfield} {
 		for _, scale := range []float32{1, 2} {
 			for _, height := range []int{200, 263} {

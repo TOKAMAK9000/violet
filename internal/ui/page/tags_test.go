@@ -23,6 +23,7 @@ func taggedElement(t *testing.T) *Element {
 }
 
 func TestATagBeingWrittenOffersTheNotebooksTags(t *testing.T) {
+	t.Parallel()
 	el := taggedElement(t)
 	typeText(el, "see #oc")
 	el.syncTags()
@@ -42,6 +43,7 @@ func TestATagBeingWrittenOffersTheNotebooksTags(t *testing.T) {
 }
 
 func TestMovingIntoATagOpensNoPicker(t *testing.T) {
+	t.Parallel()
 	el := taggedElement(t)
 	typeText(el, "#ocean x")
 	el.syncTags()
@@ -70,6 +72,7 @@ func TestMovingIntoATagOpensNoPicker(t *testing.T) {
 }
 
 func TestTheTagItIsComesFirstAndMakesNone(t *testing.T) {
+	t.Parallel()
 	rows := tagRows([]string{"Moon", "moonlight", "honeymoon", "sea"}, "moon")
 	if got := fmt.Sprint(rows); got != "[{Moon false} {moonlight false} {honeymoon false}]" {
 		t.Fatalf("rows %s", got)
@@ -86,6 +89,7 @@ func firstText(el *Element) string {
 // Every tag in a line wears its own background, each fading on its own:
 // stretches of one look are told apart by their order.
 func TestEveryTagWearsItsBackground(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	tt := newTester(t, el.View, 900, 600)
 	typeText(el, "#a and #b and #c and #d")
@@ -106,6 +110,7 @@ func TestEveryTagWearsItsBackground(t *testing.T) {
 // The choice stays on the best match as the name is written, until the
 // keys choose; then it stays on the tag chosen while it is offered.
 func TestTheChoiceFollowsTheNameUntilSteered(t *testing.T) {
+	t.Parallel()
 	el := taggedElement(t)
 	typeText(el, "#o")
 	el.syncTags()

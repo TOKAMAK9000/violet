@@ -10,6 +10,7 @@ import (
 // Pressing the counts at the desk's foot shows the sheet's information,
 // and Escape puts it away, leaving the desk as it was.
 func TestTheCountsShowTheSheetsInformation(t *testing.T) {
+	t.Parallel()
 	state, library := libraryState()
 	state.Statistics = "3 words"
 	now := time.Now()
@@ -48,6 +49,7 @@ func TestTheCountsShowTheSheetsInformation(t *testing.T) {
 // The command shows the information of the one sheet selected in the
 // field, and puts it away again.
 func TestTheInformationIsOfTheSheetSelected(t *testing.T) {
+	t.Parallel()
 	state, library, _ := onField(t, 1260, 850)
 	library.info = SheetInfo{SheetItem: SheetItem{ID: "2", Title: "Notes"}}
 	if _, ok := state.InfoSubject(); ok {
@@ -69,6 +71,7 @@ func TestTheInformationIsOfTheSheetSelected(t *testing.T) {
 }
 
 func TestAgoTellsTheLargestUnit(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.Local)
 	for _, tc := range []struct {
 		at   time.Time

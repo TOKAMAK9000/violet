@@ -67,6 +67,7 @@ func TestNotebookRootFirstLaunch(t *testing.T) {
 // theme's change moves the system's chrome, which waits on a running app:
 // policy choices take the same path to the record.)
 func TestWalkthroughChoicesPersist(t *testing.T) {
+	t.Parallel()
 	root, userData := t.TempDir(), t.TempDir()
 	app, err := openApp(root, userData)
 	if err != nil {

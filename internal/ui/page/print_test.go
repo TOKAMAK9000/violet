@@ -19,6 +19,7 @@ import (
 // A page prints as what it shows, still: its text as glyphs, every
 // block in its place, and no caret.
 func TestAPagePrintsWhatItShows(t *testing.T) {
+	t.Parallel()
 	prog, err := manifest.Compile(nil, true)
 	if err != nil {
 		t.Fatal(err)

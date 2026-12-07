@@ -8,6 +8,7 @@ import (
 )
 
 func TestFontStateFamilyResolution(t *testing.T) {
+	t.Parallel()
 	fs := openFonts("")
 	if got := fs.family(fonts.Serif, "", ""); got != "serif" {
 		t.Fatalf("default serif = %q, want %q", got, "serif")
@@ -38,6 +39,7 @@ func TestFontStateFamilyResolution(t *testing.T) {
 }
 
 func TestFontActLatinAndRemoveResetsActiveFont(t *testing.T) {
+	t.Parallel()
 	app, err := OpenAppState(nil)
 	if err != nil {
 		t.Fatal(err)

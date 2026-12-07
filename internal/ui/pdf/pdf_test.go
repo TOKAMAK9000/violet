@@ -31,6 +31,7 @@ func recordLines(n int, width float32) *Drawing {
 
 // A drawing writes as a PDF whose text is glyphs that spell it.
 func TestADrawingWritesAsAPDFOfItsText(t *testing.T) {
+	t.Parallel()
 	var out bytes.Buffer
 	if _, err := Write(&out, recordLines(3, 400), Options{Title: "Tide"}); err != nil {
 		t.Fatal(err)
@@ -49,6 +50,7 @@ func TestADrawingWritesAsAPDFOfItsText(t *testing.T) {
 // A long drawing goes on as many pages as it needs, each cut between
 // lines.
 func TestALongDrawingIsCutBetweenLines(t *testing.T) {
+	t.Parallel()
 	d := recordLines(120, 400)
 	cuts := pagesOf(d, 300)
 	if len(cuts) < 5 {

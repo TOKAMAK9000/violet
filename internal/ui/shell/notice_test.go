@@ -11,6 +11,7 @@ import (
 // What moves a sheet says so in the stats' place, with Undo: pressed, the
 // sheet goes back where it was, and the notice goes.
 func TestAMoveSaysSoAndIsUndone(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	state.trashSheets([]string{"7"})
 	settle(tester)
@@ -29,6 +30,7 @@ func TestAMoveSaysSoAndIsUndone(t *testing.T) {
 // ⌘Z undoes it as Undo does, while the field, not the pill's words, has
 // the keys; the query changing lets the notice go.
 func TestCommandZUndoesAndTheQueryEndsTheNotice(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	state.moveSheets([]string{"7"}, "1")
 	settle(tester)
@@ -50,6 +52,7 @@ func TestCommandZUndoesAndTheQueryEndsTheNotice(t *testing.T) {
 
 // The keys go along the open actions: an arrow onto one, Return to do it.
 func TestTheKeysGoAlongTheActions(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	state.Search()
 	settle(tester)
@@ -68,6 +71,7 @@ func TestTheKeysGoAlongTheActions(t *testing.T) {
 // The `>` commands list what the place can have done, first; what asks
 // again opens the actions with it turned.
 func TestTheCommandsListThePlacesActions(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	if err := tester.Click("Show Trash"); err != nil {
 		t.Fatal(err)
@@ -92,6 +96,7 @@ func TestTheCommandsListThePlacesActions(t *testing.T) {
 // Undo outlives its notice: a change is taken back after the field has
 // looked elsewhere, and Redo does it again; a new change ends the redo.
 func TestUndoOutlivesTheNoticeAndRedoes(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	state.trashSheets([]string{"7"})
 	settle(tester)
@@ -118,6 +123,7 @@ func TestUndoOutlivesTheNoticeAndRedoes(t *testing.T) {
 // A sheet open on the desk, trashed and taken back, comes back to its
 // place in the field and stays closed: the window stays on the field.
 func TestATrashedSheetTakenBackStaysClosed(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	state.Open = []Page{{ID: "7", Column: "7", Title: "Chapter"}}
 	inFront(state, "7")
@@ -145,6 +151,7 @@ func TestATrashedSheetTakenBackStaysClosed(t *testing.T) {
 }
 
 func TestFailedLibraryMutationsDoNotPushUndoAndRespectFocusedTextField(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	library.fail = map[string]bool{
 		"move 7":   true,

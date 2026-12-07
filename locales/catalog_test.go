@@ -11,6 +11,7 @@ import (
 // TestEveryLanguageSaysEveryMessage verifies every locale file holds the exact
 // set of source keys and is compiled into the zero-alloc lookup tables.
 func TestEveryLanguageSaysEveryMessage(t *testing.T) {
+	t.Parallel()
 	keys := func(lang string) []string {
 		data, err := os.ReadFile(lang + ".json")
 		if err != nil {

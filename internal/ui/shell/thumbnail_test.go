@@ -24,6 +24,7 @@ func (f pictureLibrary) Sheets(place Place) []SheetItem {
 // A sheet with a picture shows it small on its card, asking for it by its
 // media, and its row keeps the picture's room whether or not it has come.
 func TestACardShowsItsSheetsFirstPicture(t *testing.T) {
+	t.Parallel()
 	state, library := libraryState()
 	state.Library = pictureLibrary{library}
 	var asked []string

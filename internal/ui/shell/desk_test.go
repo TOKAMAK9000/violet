@@ -91,6 +91,7 @@ func columnsOf(state *State) []string {
 
 // One sheet alone fills the desk, its text at reading measure, centred.
 func TestOneSheetFillsTheDesk(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onDesk(t)
 	var frame SheetFrame
 	state.Sheet = func(c *ui.Ctx, _ Page, f SheetFrame) { frame = f; ui.Text(c, "Body", ui.TextStyle{}) }
@@ -106,6 +107,7 @@ func TestOneSheetFillsTheDesk(t *testing.T) {
 // Two sheets share the desk by halves; more go two or three to a window,
 // three where a third still holds a page.
 func TestSheetsShareTheDeskByHalvesOrThirds(t *testing.T) {
+	t.Parallel()
 	for _, window := range []struct {
 		width  float32
 		sheets []string
@@ -132,6 +134,7 @@ func TestSheetsShareTheDeskByHalvesOrThirds(t *testing.T) {
 
 // A sheet opened in place takes the place of the one in front.
 func TestASheetOpenedInPlaceTakesTheFrontsPlace(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onDesk(t)
 	joining(state, tester, sheetPages("7")...)
 	inFront(state, "1")
@@ -146,6 +149,7 @@ func TestASheetOpenedInPlaceTakesTheFrontsPlace(t *testing.T) {
 // The desk holds its sheets at once, each written in where it stands; the
 // pointer coming onto one brings it in front, and its head closes it.
 func TestTheDeskHoldsItsSheetsAtOnce(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onDesk(t)
 	focused := map[string]bool{}
 	state.Sheet = func(c *ui.Ctx, page Page, frame SheetFrame) {
@@ -199,6 +203,7 @@ func TestTheDeskHoldsItsSheetsAtOnce(t *testing.T) {
 // The strip goes to the sheet that comes in front, and a drag on the line
 // between columns moves it along, coming to rest at a column.
 func TestTheStripFollowsTheFrontAndPansByDrag(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onDesk(t)
 	state.Sheet = func(c *ui.Ctx, page Page, _ SheetFrame) { ui.Text(c, "Body of "+page.ID, ui.TextStyle{}) }
 	state.SelectColumn = func(id string) { inFront(state, id) }
@@ -238,6 +243,7 @@ func TestTheStripFollowsTheFrontAndPansByDrag(t *testing.T) {
 // once it comes to rest near one, the fingers lifted; far from any, it
 // stays where it stopped.
 func TestTheStripPinsToAColumnItComesToRestNear(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onDesk(t)
 	joining(state, tester, sheetPages("7", "8", "9", "10")...)
 	state.desk.strip.ScrollTo(0, 0)
@@ -264,6 +270,7 @@ func TestTheStripPinsToAColumnItComesToRestNear(t *testing.T) {
 
 // The strip stretches past its start, as the lists do, and comes back.
 func TestTheStripStretchesPastItsEnds(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onDesk(t)
 	state.desk.strip.ScrollTo(0, 0)
 	settle(tester)
@@ -282,6 +289,7 @@ func TestTheStripStretchesPastItsEnds(t *testing.T) {
 // The scrubber goes to a column pressed in it, and a drag on it moves the
 // strip, coming to rest at a column.
 func TestTheScrubberMovesTheStrip(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onDesk(t)
 	joining(state, tester, sheetPages("7", "8", "9", "10")...)
 	inFront(state, "7")
@@ -324,6 +332,7 @@ func TestTheScrubberMovesTheStrip(t *testing.T) {
 // A column closing at the strip's end closes up where it is: the strip is
 // not cut back under it at once, but eases back after it.
 func TestClosingAColumnEasesTheStripBack(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onDesk(t)
 	state.Appearance.Motion = true
 	state.CloseColumnID = func(id string) {
@@ -357,6 +366,7 @@ func TestClosingAColumnEasesTheStripBack(t *testing.T) {
 // it brings that sheet in front and gives its page the keyboard, the strip
 // staying where it is, unless a field of the shell is being written in.
 func TestThePointerBringsTheColumnUnderItInFront(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onDesk(t)
 	var claimed []string
 	state.Sheet = func(c *ui.Ctx, page Page, frame SheetFrame) {
@@ -415,6 +425,7 @@ func TestThePointerBringsTheColumnUnderItInFront(t *testing.T) {
 // field, with equal room on its two sides, at every UI size; the sheet's
 // close button stands alone at the head's end.
 func TestTheSheetHeadPutsBackAtItsStartAndCloseAtItsEnd(t *testing.T) {
+	t.Parallel()
 	for _, size := range []float32{12, 16, 24} {
 		state, _ := libraryState()
 		state.Settings.UIFontSize = size
@@ -455,6 +466,7 @@ func TestTheSheetHeadPutsBackAtItsStartAndCloseAtItsEnd(t *testing.T) {
 // opening past the window's edge is travelled to as it opens, only ever
 // forward.
 func TestAColumnOpeningIsTravelledToWhereItSettles(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onDesk(t)
 	state.Appearance.Motion = true
 	state.Open = nil
@@ -497,6 +509,7 @@ func TestAColumnOpeningIsTravelledToWhereItSettles(t *testing.T) {
 // none of; where the traffic lights stand at its start, as on macOS, the
 // head keeps clear of them and its close button goes to the column's end.
 func TestTheSheetHeadKeepsClearOfTheWindowsControls(t *testing.T) {
+	t.Parallel()
 	for _, bar := range []input.TitleBar{{Height: 32, Right: 138}, {Height: 40, Left: 76}} {
 		state, _, tester := onDesk(t)
 		tester.SetTitleBar(bar)

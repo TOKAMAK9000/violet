@@ -12,6 +12,7 @@ import (
 )
 
 func TestFeedbackPulsePlayback(t *testing.T) {
+	t.Parallel()
 	started := time.Unix(100, 0)
 	rows := []decoRow{
 		{box: text.Rect{X: 10, Y: 0, W: 100, H: 20}},
@@ -42,6 +43,7 @@ func TestFeedbackPulsePlayback(t *testing.T) {
 // A pulse appears immediately, holds briefly, then fades to nothing
 // before its annotation deadline.
 func TestFeedbackPulseEnvelope(t *testing.T) {
+	t.Parallel()
 	duration := 620 * time.Millisecond
 	for _, c := range []struct {
 		at  time.Duration
@@ -64,6 +66,7 @@ func TestFeedbackPulseEnvelope(t *testing.T) {
 }
 
 func TestFeedbackPulseHasAVisibleStyle(t *testing.T) {
+	t.Parallel()
 	styles := Theme(theme.DefaultSettings().Semantic())
 	pulse := styles.Resolve([]vocab.Group{vocab.GroupPulse})
 	if pulse.Set&present.SetBackground == 0 || pulse.Set&present.SetLine == 0 || pulse.Background == 0 {
@@ -81,6 +84,7 @@ func TestFeedbackPulseHasAVisibleStyle(t *testing.T) {
 
 // written fades in.
 func TestDecorationsComingIntoViewStandThere(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	el.Editor.Do(vocab.Paste{Text: strings.Repeat("Plain words here.\n\n", 60) + "A #tag far down.\n"}, time.Unix(100, 0))
 	el.Editor.Do(vocab.Move{Unit: vocab.ToPageEdge, Dir: vocab.Backward}, time.Unix(101, 0))

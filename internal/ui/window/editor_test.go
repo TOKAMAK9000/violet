@@ -40,6 +40,7 @@ func pageText(app *AppState) string {
 // Typing into the page edits it through the policies: a heading marker
 // becomes a heading, and Enter starts a paragraph after it.
 func TestTypingEditsThePage(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -65,6 +66,7 @@ func TestTypingEditsThePage(t *testing.T) {
 
 // Notation is shown as ghosts, and the caret steps through them.
 func TestNotationIsShownAsGhosts(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -96,6 +98,7 @@ func TestNotationIsShownAsGhosts(t *testing.T) {
 
 // What is typed into a page is in the notebook when it opens again.
 func TestTypedPageIsSaved(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
 	tester := atTheDesk(t, app)
@@ -120,6 +123,7 @@ func TestTypedPageIsSaved(t *testing.T) {
 
 // A click puts the caret where it lands, and the arrow keys move it.
 func TestClickAndArrowsMoveTheCaret(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -175,6 +179,7 @@ func TestClickAndArrowsMoveTheCaret(t *testing.T) {
 
 // Inside a pair Tab leaves it; out of it Shift-Tab goes back.
 func TestTabLeavesAPairWithItsKeyShown(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -194,6 +199,7 @@ func TestTabLeavesAPairWithItsKeyShown(t *testing.T) {
 }
 
 func TestFindInSheetMarksStepsAndEnds(t *testing.T) {
+	t.Parallel()
 	app := openNotebookApp(t, t.TempDir())
 	typeIntoActivePage(t, app, "tide and tide")
 	app.findInSheet()
@@ -226,6 +232,7 @@ func TestFindInSheetMarksStepsAndEnds(t *testing.T) {
 }
 
 func TestPageActionsCloseTabsByID(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -253,6 +260,7 @@ func TestPageActionsCloseTabsByID(t *testing.T) {
 // A page is titled by its first heading, in its row, as it is written;
 // with no page open the window comes back to the field.
 func TestAPageIsTitledByItsFirstHeading(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)
@@ -279,6 +287,7 @@ func TestAPageIsTitledByItsFirstHeading(t *testing.T) {
 // The caret breathes with nothing else happening, and a press on what takes
 // no focus, as a pane's background, leaves typing to the page.
 func TestTheCaretBreathesWithoutInput(t *testing.T) {
+	t.Parallel()
 	app, err := NewAppState()
 	if err != nil {
 		t.Fatal(err)

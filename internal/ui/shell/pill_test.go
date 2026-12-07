@@ -14,6 +14,7 @@ import (
 // Words written search: the field shows the sheets found, and Return opens
 // the first on the desk.
 func TestWordsWrittenSearchAndReturnOpensTheFirst(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	tester.Type("chap")
 	settle(tester)
@@ -28,6 +29,7 @@ func TestWordsWrittenSearchAndReturnOpensTheFirst(t *testing.T) {
 // The field follows words written in the pill once the writing pauses,
 // not once a key; a ribbon written it follows at once.
 func TestTheFieldFollowsTheWritingAsItPauses(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	step := func(d time.Duration) {
 		tester.Advance(d)
@@ -56,6 +58,7 @@ func TestTheFieldFollowsTheWritingAsItPauses(t *testing.T) {
 // A condition written whole, a space after it, becomes a ribbon, and
 // Backspace with nothing written takes it away.
 func TestAConditionWrittenBecomesARibbon(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	tester.Type("$trash ")
 	settle(tester)
@@ -73,6 +76,7 @@ func TestAConditionWrittenBecomesARibbon(t *testing.T) {
 // Escape lets go of the pill, the query kept; pressed on and on, it
 // never takes the words or the conditions away and never goes anywhere.
 func TestEscapeComesBackOneStepAtATime(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	state.SetFieldQuery("$in:Novel chap")
 	settle(tester)
@@ -96,6 +100,7 @@ func TestEscapeComesBackOneStepAtATime(t *testing.T) {
 // Back and Forward walk the places the field has been, each with what was
 // written in it.
 func TestBackAndForwardWalkThePlaces(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	state.SetFieldQuery("chap")
 	settle(tester)
@@ -127,6 +132,7 @@ func TestBackAndForwardWalkThePlaces(t *testing.T) {
 // value taken becomes a ribbon, and the field answers the query without
 // what is half written, showing no card for the suggestions.
 func TestSuggestionsStandAroundThePillAndTabTakesThem(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	tester.Type("$up")
 	settle(tester)
@@ -162,6 +168,7 @@ func TestSuggestionsStandAroundThePillAndTabTakesThem(t *testing.T) {
 // let go of, only what the query holds. An idle key pressed is written in
 // the pill, for its value to be chosen.
 func TestIdleFiltersStandAroundTheOpenPill(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	settle(tester)
 	if _, ok := tester.Find("Tag"); !ok {
@@ -184,6 +191,7 @@ func TestIdleFiltersStandAroundTheOpenPill(t *testing.T) {
 // A tag pressed is taken and stays for more, pressed again let go; and
 // the pill let go of, the field never answers the half written key.
 func TestTagsToggleAndHalfWrittenKeysNeverReachTheField(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	settle(tester)
 	if err := tester.Click("Tag"); err != nil {
@@ -218,6 +226,7 @@ func TestTagsToggleAndHalfWrittenKeysNeverReachTheField(t *testing.T) {
 // first; a key whose value is written, as a title's, takes the words; a
 // condition's × takes it away, whatever stands after it.
 func TestOpenKeysNarrowTakeAndLetGo(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	settle(tester)
 	if err := tester.Click("Tag"); err != nil {
@@ -262,6 +271,7 @@ func TestOpenKeysNarrowTakeAndLetGo(t *testing.T) {
 // The pill let go of, what was under way in it settles: an open key comes
 // back closed.
 func TestAnOpenKeyClosesAsThePillIsLetGo(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	settle(tester)
 	if err := tester.Click("Tag"); err != nil {
@@ -281,6 +291,7 @@ func TestAnOpenKeyClosesAsThePillIsLetGo(t *testing.T) {
 }
 
 func TestHorizonStatsUpdateAndAnimate(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	search, ok := tester.Find("Search")
 	if !ok {
@@ -368,6 +379,7 @@ func TestHorizonStatsUpdateAndAnimate(t *testing.T) {
 }
 
 func TestRibbonTransitionsMirrorVerticallyAroundPill(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	tester.ClickAt(12, 12)
 	settle(tester)
@@ -417,6 +429,7 @@ func TestRibbonTransitionsMirrorVerticallyAroundPill(t *testing.T) {
 // Window unfocus runs dismiss animations smoothly for the focused search pill
 // and its ribbons rather than snapping in a single frame.
 func TestWindowBlurAnimatesFocusedPillAndRibbonsSmoothly(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	if !tester.Focused("Search") || !state.field.open {
 		t.Fatal("Search pill should start focused and open.")
@@ -464,6 +477,7 @@ func TestWindowBlurAnimatesFocusedPillAndRibbonsSmoothly(t *testing.T) {
 // What is written and narrowed by is cleared beside the count of what it
 // finds, not in the pill; with nothing written, there is no Clear.
 func TestClearStandsBesideTheCount(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	if _, ok := tester.Find("Clear"); ok {
 		t.Fatal("Clear stands with nothing written.")
@@ -553,6 +567,7 @@ func TestTheStatsAreNeverCutInANarrowWindow(t *testing.T) {
 // Mac's buttons do: it stays open, not closing as the press lands and
 // opening again as the place it goes to asks for it.
 func TestPressingTheLaneLeavesThePillOpen(t *testing.T) {
+	t.Parallel()
 	state, _, tester := settingsState(t)
 	for _, label := range []string{"Show settings", "Hide settings", "Show Trash", "Leave Trash", "View as List", "Home"} {
 		if err := tester.Click("Search"); err != nil {
@@ -576,6 +591,7 @@ func TestPressingTheLaneLeavesThePillOpen(t *testing.T) {
 // The actions standing about the pill's end take room as the ribbons do:
 // what stands near moves aside for them rather than under them.
 func TestOpenActionsPushWhatStandsNear(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	settle(tester)
 	// The pill let go of, no keys it offers hold room.

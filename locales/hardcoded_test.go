@@ -25,7 +25,7 @@ var shownFrom = []string{"internal/ui", "internal/app/keymap", "internal/app/set
 
 // sameInEveryLanguage are the strings shown as they are in every language.
 var sameInEveryLanguage = map[string]string{
-	"Incipit":         "the app's name",
+	"Incipit":           "the app's name",
 	"Noto Serif":        "a font family's name",
 	"Noto Sans":         "a font family's name",
 	"NewCMMath-Book":    "a font's name",
@@ -71,6 +71,7 @@ var notShownFields = map[string]bool{
 var wordy = regexp.MustCompile(`\p{L}{2,}`)
 
 func TestNoWordsInTheCode(t *testing.T) {
+	t.Parallel()
 	fset := token.NewFileSet()
 	for _, dir := range shownFrom {
 		err := filepath.WalkDir(filepath.Join("..", dir), func(path string, d fs.DirEntry, err error) error {

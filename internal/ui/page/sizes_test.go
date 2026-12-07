@@ -9,6 +9,7 @@ import (
 // between, its marker with it, and the text after it moves with it; a
 // heading made a paragraph again shrinks back the same way.
 func TestAHeadingGrowsToItsSize(t *testing.T) {
+	t.Parallel()
 	el := newElement(t)
 	typeText(el, "#")
 	tt := newTester(t, el.View, 900, 600)

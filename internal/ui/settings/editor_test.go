@@ -11,6 +11,7 @@ import (
 // The Editor page is the program's catalog: turning a policy off is a
 // policy value, and folds its options away.
 func TestEditorPageTurnsAPolicyOff(t *testing.T) {
+	t.Parallel()
 	product := appsettings.DefaultState()
 	state := New()
 	state.Data = product.Data()
@@ -44,6 +45,7 @@ func TestEditorPageTurnsAPolicyOff(t *testing.T) {
 }
 
 func TestEditorPageOffersNearbyContentSelection(test *testing.T) {
+	test.Parallel()
 	product := appsettings.DefaultState()
 	state := New()
 	state.Query = "Select nearby content from spaces"

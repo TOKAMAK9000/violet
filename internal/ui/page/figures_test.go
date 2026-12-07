@@ -38,6 +38,7 @@ func figurePage(t *testing.T) (*Element, *unitLayout) {
 // empty caption takes no room until the figure is selected; one with text
 // keeps its line.
 func TestAFigureLaysOutFromItsShape(t *testing.T) {
+	t.Parallel()
 	el, u := figurePage(t)
 	if u.box.W != 400 || u.box.H != 300 {
 		t.Fatalf("box %v, want 400×300", u.box)
@@ -67,6 +68,7 @@ func TestAFigureLaysOutFromItsShape(t *testing.T) {
 // A click on the picture selects the figure, which opens its caption's
 // line; a click there is in the caption.
 func TestClicksSelectAFigureOrEnterItsCaption(t *testing.T) {
+	t.Parallel()
 	el, u := figurePage(t)
 	el.Editor.Do(vocab.Place{Node: u.pres.Unit}, time.Unix(300, 0))
 	pl := el.relayout()
@@ -84,6 +86,7 @@ func TestClicksSelectAFigureOrEnterItsCaption(t *testing.T) {
 // Down passes through a figure row by row: its caption, open as the caret
 // arrives, then the text below; Up retraces it.
 func TestVerticalMotionPassesThroughAFigure(t *testing.T) {
+	t.Parallel()
 	for _, caption := range []string{"", "Dawn"} {
 		el, u := figurePage(t)
 		ed := el.Editor
@@ -128,6 +131,7 @@ func TestVerticalMotionPassesThroughAFigure(t *testing.T) {
 
 // A resize grows a centered figure from both sides and commits one span.
 func TestAResizeCommitsOneSpan(t *testing.T) {
+	t.Parallel()
 	el, u := figurePage(t)
 	el.Editor.Do(vocab.Place{Node: u.pres.Unit}, time.Unix(300, 0))
 	el.focused = true
@@ -157,6 +161,7 @@ func TestAResizeCommitsOneSpan(t *testing.T) {
 // ones to the column, tall ones narrowed to a bound, long ones cropped
 // under it, and a writer's span kept.
 func TestFigureSizesReadWell(t *testing.T) {
+	t.Parallel()
 	m := Metrics{Body: 18, Spacing: 1.6, Window: 1280}
 	const col = 640
 	tall := float32(1280 * figureTall) // 640, over 6 lines of 28.8
@@ -204,6 +209,7 @@ func TestFigureSizesReadWell(t *testing.T) {
 // commands, and a menu opened from the keyboard offers those where the
 // selection is, a figure's as a table's, and in text only Look Up.
 func TestMenusOfferWhatIsSelected(t *testing.T) {
+	t.Parallel()
 	el, u := figurePage(t)
 	el.readyMenu(u.x+u.box.X+u.box.W/2, u.y+u.box.Y+u.box.H/2, time.Unix(300, 0))
 	if got := el.menuGroups(); len(got) == 0 || got[0][0] != "figures.copy" {
@@ -233,6 +239,7 @@ func TestMenusOfferWhatIsSelected(t *testing.T) {
 // stands on the line's baseline, as the text typed will; and the keys that
 // take the caret out are gone as it arrives where they pointed.
 func TestAnEmptyCaptionsHintsStandWhereTheyAct(t *testing.T) {
+	t.Parallel()
 	el, _ := figurePage(t)
 	tt := newTester(t, el.View, 700, 520)
 	el.Focus()
@@ -285,6 +292,7 @@ func TestAnEmptyCaptionsHintsStandWhereTheyAct(t *testing.T) {
 // A figure selected whole opens its empty caption's line with its hint,
 // never a blank line; unheld, the line closes with it.
 func TestAnOpenCaptionLineShowsItsHint(t *testing.T) {
+	t.Parallel()
 	el, u := figurePage(t)
 	el.focused = true
 	if el.hinted(u) {
@@ -331,6 +339,7 @@ func jpegWithOrientation(t *testing.T, w, h, orientation int) []byte {
 // Existing notebooks holding un-rotated 400x200 metadata for an EXIF-oriented
 // portrait JPEG reconcile cleanly to a portrait layout once decoded (#23).
 func TestTransposedStoredFigureReconcilesWithUprightBitmap(t *testing.T) {
+	t.Parallel()
 	jpg := jpegWithOrientation(t, 400, 200, 6) // upright is 200x400
 
 	// Synchronous decoding (used by Print / still layouts): portrait on first layout.

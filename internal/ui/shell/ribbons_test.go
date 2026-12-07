@@ -32,6 +32,7 @@ func pressKey(t *testing.T, state *State, tester *shellTester, label string) {
 // as they stand, or, for a key taking words, what is written; none opens
 // empty once something is written.
 func TestEveryKeyOffersItsValues(t *testing.T) {
+	t.Parallel()
 	for _, name := range filterKeys {
 		k := mustKey(name)
 		if k.Takes == query.TakesNothing {
@@ -80,6 +81,7 @@ func TestEveryKeyOffersItsValues(t *testing.T) {
 // What is written stands after the values it starts, so Return takes the
 // first of them, not the letters written.
 func TestWhatIsWrittenStandsAfterTheValuesItStarts(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	pressKey(t, state, tester, "Tag")
 	tester.Type("wo")
@@ -98,6 +100,7 @@ func TestWhatIsWrittenStandsAfterTheValuesItStarts(t *testing.T) {
 // A key holding one value takes a new one in place of the old; tags
 // gather.
 func TestADateTakesThePlaceOfTheOneTaken(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	pressKey(t, state, tester, "Updated")
 	if err := tester.Click("today"); err != nil {
@@ -128,6 +131,7 @@ func TestADateTakesThePlaceOfTheOneTaken(t *testing.T) {
 // query without the key's own value where it holds one; one that would
 // find none is faded.
 func TestValuesSayHowManyTheyWouldFind(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	pressKey(t, state, tester, "Tag")
 	for _, p := range state.valueRibbons() {
@@ -157,6 +161,7 @@ func TestValuesSayHowManyTheyWouldFind(t *testing.T) {
 // The order is offered both ways, and the pill says what the key says of
 // its value.
 func TestTheOrderIsOfferedBothWays(t *testing.T) {
+	t.Parallel()
 	state, _, tester := onField(t, 1260, 850)
 	state.toggleList()
 	settle(tester)
@@ -177,6 +182,7 @@ func TestTheOrderIsOfferedBothWays(t *testing.T) {
 // What the pill offers comes in as it opens, at a list's top as in the
 // field: the pill making room for it never puts it away on the way.
 func TestRibbonsComeInAtOnceWhereverThePillStands(t *testing.T) {
+	t.Parallel()
 	for _, list := range []bool{false, true} {
 		state, library, tester := onField(t, 1260, 850)
 		library.extraSheets = 30
@@ -207,6 +213,7 @@ func TestRibbonsComeInAtOnceWhereverThePillStands(t *testing.T) {
 // clicking an actual ribbon still works, while clicking elsewhere on the
 // blur dismisses the open pill just as clicking blank field does.
 func TestListBackdropBlocksCardPassthroughAndDismissesPill(t *testing.T) {
+	t.Parallel()
 	state, library, tester := onField(t, 1260, 850)
 	library.extraSheets = 30
 	library.rev++
