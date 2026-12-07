@@ -56,32 +56,37 @@ func (m *Menu) overlayItems(rev *ui.State[uint64]) []overlay.MenuItem {
 }
 
 func renderIncipitMenuContainer(c *ui.Ctx, h ui.Handle, st ui.PresenceState, semantic theme.Theme, scale float32) {
+	k := scale / theme.DefaultUIFontSize
 	controls := theme.DefaultControls.Scaled(scale)
 	inset := theme.Space04.DIPs(scale) + 1
 	ink := semantic.Text.Default
 	rim := ink.WithAlpha(0.1)
 	ElevatedSurface(h, semantic, scale, PopoverElevation).
+		MinW(ui.Px(200 * k)).
 		Align(ui.AlignStart, ui.AlignStretch).
 		Radius(controls.PanelRadius).
 		PadAll(inset).
 		Border(ui.Border{Width: Rim, Color: rim}).
-		Shadow(ui.Shadow{OffsetY: 4 * scale / theme.DefaultUIFontSize, Blur: 14 * scale / theme.DefaultUIFontSize, Color: ui.RGBA(0, 0, 0, 0.2)}).
+		Shadow(ui.Shadow{OffsetY: 4 * k, Blur: 14 * k, Color: ui.RGBA(0, 0, 0, 0.2)}).
 		BindOpacity(st.Progress)
 }
 
 func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overlay.MenuRenderItemState, semantic theme.Theme, scale float32, onClose func()) {
+	k := scale / theme.DefaultUIFontSize
 	controls := theme.DefaultControls.Scaled(scale)
 	inset := theme.Space04.DIPs(scale) + 1
-	size := menuText * scale / theme.DefaultUIFontSize
+	size := menuText * k
 	line := theme.RowTitle.LineHeight(scale)
-	padY := theme.Space02.DIPs(scale)
-	padX := 8 * scale / theme.DefaultUIFontSize
+	padY := 4 * k
+	padX := 12 * k
 	ink := semantic.Text.Default
 	rule := ink.WithAlpha(0.12)
 	wash := ink.WithAlpha(0.10)
 
 	if it.Kind == overlay.MenuSeparator {
-		h.H(ui.Px(1)).AlignSelf(ui.AlignStretch).PadXY(0, padY).Bg(rule)
+		h.AlignSelf(ui.AlignStretch).PadXY(padX, 5*k).Body(func() {
+			ui.Box(c).W(ui.Flex(1)).H(ui.Px(1)).Bg(rule)
+		})
 		return
 	}
 	var entry *MenuEntry
@@ -89,10 +94,11 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 		entry = e
 	}
 	if it.Kind == overlay.MenuGroup && entry != nil && entry.palette && entry.submenu != nil {
-		swatchSz := 16 * scale / theme.DefaultUIFontSize
-		ringSz := swatchSz + 4*scale/theme.DefaultUIFontSize
-		gap := 6 * scale / theme.DefaultUIFontSize
-		h.PadXY(padX, padY).Align(ui.AlignStart, ui.AlignCenter).Gap(gap).Body(func() {
+		swatchSz := 16 * k
+		ringSz := swatchSz + 6*k
+		gap := 6 * k
+		h.Pad(ui.Edge{Top: 4 * k, Right: padX, Bottom: 4 * k, Left: padX - 3*k}).
+			Align(ui.AlignStart, ui.AlignCenter).Gap(gap).Body(func() {
 			for i, sw := range entry.submenu.items {
 				sw := sw
 				ui.Key(c, i, func() {
@@ -118,7 +124,7 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 							}
 						})
 					if sw.checked {
-						outer.Border(ui.Border{Width: 1.5, Color: semantic.Accent.Foreground})
+						outer.Border(ui.Border{Width: 1.5 * k, Color: semantic.Accent.Foreground})
 					} else {
 						outer.HoverBg(wash)
 					}
@@ -135,7 +141,7 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 		ink = semantic.Status.Danger.Foreground
 	}
 	h = h.AlignSelf(ui.AlignStretch).Radius(controls.PanelRadius - inset).PadXY(padX, padY).
-		Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space06.DIPs(scale)).
+		Align(ui.AlignStart, ui.AlignCenter).Gap(8 * k).
 		LookTransition(LookSpec(true))
 	if st.Disabled {
 		h = h.Opacity(DisabledOpacity)
@@ -147,7 +153,7 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 		}
 	}
 	h.Body(func() {
-		iconSize := 14 * scale / theme.DefaultUIFontSize
+		iconSize := 14 * k
 		if entry != nil && entry.icon != nil {
 			col := semantic.Icon.Default
 			if entry.danger {
@@ -166,13 +172,13 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 			LineHeight: line / max(size, 1),
 		}).Fg(ink).NoWrap(true).Shrink(0)
 		if it.Shortcut != "" || it.Kind == overlay.MenuSubmenu {
-			ui.Box(c).W(ui.Flex(1)).MinW(ui.Px(theme.Space06.DIPs(scale)))
+			ui.Box(c).W(ui.Flex(1)).MinW(ui.Px(16 * k))
 		}
 		if it.Shortcut != "" {
 			CenteredLabel(c, it.Shortcut, theme.TextXSmall, semantic.Text.Muted).Shrink(0)
 		}
 		if it.Kind == overlay.MenuSubmenu {
-			Icon(c, IconChevronRight.SVG(), 12*scale/theme.DefaultUIFontSize, semantic.Icon.Muted).Shrink(0)
+			Icon(c, IconChevronRight.SVG(), 12*k, semantic.Icon.Muted).Shrink(0)
 		}
 	})
 }
