@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
 	"github.com/ekesti/etch/sys/input"
 )
@@ -527,10 +528,11 @@ func TestFieldLaneControlsStayAnchoredDuringResize(t *testing.T) {
 	}{
 		{label: locales.Home()},
 		{label: locales.ShowTrash()},
-		{label: locales.ViewAsField()},
+		{label: locales.View()},
 		{label: locales.ShowSettings(), foot: true},
 	}
 
+	maxRight := state.laneRoom() + theme.DefaultLayout.ContentGutter
 	type anchor struct {
 		x, y, bottom float32
 	}
@@ -540,8 +542,11 @@ func TestFieldLaneControlsStayAnchoredDuringResize(t *testing.T) {
 		if !ok {
 			t.Fatalf("missing control %q", c.label)
 		}
-		if r.X < 0 || r.X+r.W > state.laneRoom() {
-			t.Fatalf("control %q (%v) outside field lane [0, %v]", c.label, r, state.laneRoom())
+		if abs(r.X-theme.DefaultLayout.ContentGutter) > 0.01 {
+			t.Fatalf("control %q X = %.2f, want %.2f", c.label, r.X, theme.DefaultLayout.ContentGutter)
+		}
+		if r.X < 0 || r.X+r.W > maxRight {
+			t.Fatalf("control %q (%v) outside field left margin [0, %v]", c.label, r, maxRight)
 		}
 		base[i] = anchor{x: r.X, y: r.Y, bottom: 850 - (r.Y + r.H)}
 	}
@@ -560,8 +565,8 @@ func TestFieldLaneControlsStayAnchoredDuringResize(t *testing.T) {
 				if abs(r.X-base[i].x) > 0.01 {
 					t.Fatalf("%dx%d: control %q X drifted from %.2f to %.2f", w, h, c.label, base[i].x, r.X)
 				}
-				if r.X < 0 || r.X+r.W > state.laneRoom() {
-					t.Fatalf("%dx%d: control %q (%v) outside field lane [0, %v]", w, h, c.label, r, state.laneRoom())
+				if r.X < 0 || r.X+r.W > maxRight {
+					t.Fatalf("%dx%d: control %q (%v) outside field left margin [0, %v]", w, h, c.label, r, maxRight)
 				}
 				if c.foot {
 					gotBottom := float32(h) - (r.Y + r.H)

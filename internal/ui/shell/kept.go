@@ -143,8 +143,9 @@ func (s *State) fieldLaneView(c *ui.Ctx, semantic theme.Theme, look stageLook, h
 	lane.Body(func() {
 		barH := titleLine(c)
 		ui.Box(c.Key("title-band")).Float().InsetTop(0).InsetLeft(0).InsetRight(0).H(ui.Px(barH)).DragWindow()
-		size, mid := settingsSize*k, s.laneRoom()/2
-		inset := mid - size/2
+		size := settingsSize * k
+		inset := theme.DefaultLayout.ContentGutter * k
+		mid := inset + size/2
 		homeTop := inset
 		if c.Env().TitleBar.Left > 0 {
 			homeTop = max(inset, barH+theme.DefaultLayout.ChromeGutter*k)
