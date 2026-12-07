@@ -5,6 +5,7 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/profile"
 	"github.com/ekesti/etch/gfx/paint"
 	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/native/macos"
 	"github.com/ekesti/etch/ui"
 )
 
@@ -40,7 +41,7 @@ func (el *Element) showLookUp(c *ui.Ctx, bounds text.Rect) {
 	}
 	ed.lookUp = nil
 	if at, size, ok := el.lookUpPlace(*ask); ok && c != nil {
-		c.ShowDefinition(ask.Text, float64(bounds.X+at.X), float64(bounds.Y+at.Y),
+		macos.ShowDefinition(c.Surface(), ask.Text, float64(bounds.X+at.X), float64(bounds.Y+at.Y),
 			text.Style{Family: el.Prose.Family, Size: size, Weight: 400})
 	}
 }
