@@ -127,12 +127,10 @@ type keyCap struct {
 	x, w   float32
 }
 
-var keycapShapeSys = text.New()
-
 // layoutCaps sets labels as caps, left to right: a square cap for one glyph,
 // a wider one for a word.
 func layoutCaps(c *ui.Ctx, labels []string, style text.Style, geometry chipGeometry) ([]keyCap, float32) {
-	sys := keycapShapeSys
+	sys := text.Shared()
 	if c != nil && c.Runtime() != nil && c.Runtime().Text != nil {
 		sys = c.Runtime().Text
 	}

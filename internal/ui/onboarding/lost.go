@@ -136,7 +136,7 @@ func (s *State) lostView(c *ui.Ctx, semantic theme.Theme, m metrics, animate boo
 				}
 				ui.Box(c).W(ui.Flex(1))
 				components.Button{Key: "begin-anew", Label: locales.OnboardingLostNew(), Style: components.SubtleButton,
-					Disabled: s.finishing, Animate: animate, Action: func() { s.turn(1, s.clock) }}.View(c, semantic)
+					Disabled: s.finishing, Animate: animate, Action: func() { s.turn(1) }}.View(c, semantic)
 			}), 4, animate)
 		})
 	})

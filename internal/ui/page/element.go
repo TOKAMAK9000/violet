@@ -227,6 +227,18 @@ func NewElement(ed *Editor) *Element {
 // Focus gives the page the keyboard focus in the next frame.
 func (el *Element) Focus() { el.focusPending = true }
 
+// SetTextSystem binds sys to the element and its editor so off-tree elements
+// (such as ShowcaseStage) share the host runtime font atlas.
+func (el *Element) SetTextSystem(sys *text.System) {
+	if el == nil {
+		return
+	}
+	el.textSystem = sys
+	if el.Editor != nil {
+		el.Editor.SetTextSystem(sys)
+	}
+}
+
 func (el *Element) metrics(width float32) Metrics {
 	col := el.Prose.Measure(width)
 	return Metrics{

@@ -30,7 +30,7 @@ func measureTextWidth(c *ui.Ctx, txt, features string, size float32) float32 {
 	if c != nil && c.Runtime() != nil && c.Runtime().Text != nil {
 		sys = c.Runtime().Text
 	} else {
-		sys = defaultKeycapTextSys()
+		sys = text.Shared()
 	}
 	l := sys.Layout(text.Params{
 		Text: txt,

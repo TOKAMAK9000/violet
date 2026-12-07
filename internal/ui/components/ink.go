@@ -31,7 +31,10 @@ func InkRing(p *paint.Painter, box geom.RectF, ink ui.Color, width, seed, drawn 
 	if drawn <= 0 || box.W <= 0 || box.H <= 0 {
 		return
 	}
-	const steps = 128
+	steps := 64
+	if max(box.W, box.H) < 32 {
+		steps = 24
+	}
 	const turn = 1.08 // once round and past the start
 	cx, cy := float32(box.X+box.W/2), float32(box.Y+box.H/2)
 	rx, ry := float32(box.W/2)+width*3, float32(box.H/2)+width*3
@@ -45,7 +48,7 @@ func InkRing(p *paint.Painter, box geom.RectF, ink ui.Color, width, seed, drawn 
 	var pb paint.PathBuilder
 	start := float32(-2.4) + 0.15*wobble(seed, 0)
 	for i := 0; i <= steps; i++ {
-		u := float32(i) / steps
+		u := float32(i) / float32(steps)
 		a := float64(start + u*turn*2*math.Pi)
 		c, s := math.Cos(a), math.Sin(a)
 		ex := float32(math.Copysign(math.Pow(math.Abs(c), 2/float64(n)), c))

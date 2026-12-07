@@ -69,7 +69,7 @@ func (s *State) pageView(c *ui.Ctx, semantic theme.Theme, m metrics, animate boo
 			func() { s.look(c, semantic, m, animate) })
 	case pageMac:
 		s.spread(c, semantic, m, animate, locales.OnboardingMacHeadline(), locales.OnboardingMacBody(),
-			func() { s.mac(c, semantic, m, animate) })
+			func() { s.mac(c, semantic, m, animate, now) })
 	case pageDone:
 		s.spread(c, semantic, m, animate, locales.OnboardingDoneHeadline(), "",
 			func() { s.done(c, semantic, m, animate, now) })
@@ -103,7 +103,7 @@ func (s *State) welcome(c *ui.Ctx, semantic theme.Theme, m metrics, animate bool
 		}).Fg(semantic.Text.Muted).Pad(ui.Edge{Top: 6 * m.k}), 2, animate)
 		s.enter(c, ui.Row(c).Pad(ui.Edge{Top: 40 * m.k}).Body(func() {
 			components.Button{Key: "begin", Label: locales.OnboardingBegin(), Style: components.PrimaryButton,
-				Animate: animate, Shortcut: returnKey, Action: func() { s.next(s.clock) }}.View(c, semantic)
+				Animate: animate, Shortcut: returnKey, Action: s.next}.View(c, semantic)
 		}), 3, animate)
 	})
 }
@@ -333,9 +333,9 @@ func (s *State) look(c *ui.Ctx, semantic theme.Theme, m metrics, animate bool) {
 // mac chooses the menus: the system's, or the app's own drawn to match.
 // Over the choice stands a piece of the field, a group's card of sample
 // sheets with the field's own menus on it, to try the menus chosen on.
-func (s *State) mac(c *ui.Ctx, semantic theme.Theme, m metrics, animate bool) {
+func (s *State) mac(c *ui.Ctx, semantic theme.Theme, m metrics, animate bool, now time.Time) {
 	if s.trial == nil {
-		s.trial = shell.NewTrial(s.clock)
+		s.trial = shell.NewTrial(now)
 	}
 	settings := s.settings()
 	settings.UIFontSize = m.scale
@@ -482,7 +482,7 @@ func (s *State) foot(c *ui.Ctx, semantic theme.Theme, m metrics, animate bool, s
 		// The way on comes up with the first page counted, and as its words
 		// change, each button grows or shrinks to them.
 		grow(components.Button{Key: "back", Label: locales.Back(), Style: components.SubtleButton, Disabled: s.finishing, Animate: animate,
-			Shortcut: escapeKey, Action: func() { s.turn(-1, s.clock) }}.View(c, semantic))
+			Shortcut: escapeKey, Action: func() { s.turn(-1) }}.View(c, semantic))
 		label := locales.OnboardingContinue()
 		if s.at == pageDone {
 			if s.finishing {
@@ -492,7 +492,7 @@ func (s *State) foot(c *ui.Ctx, semantic theme.Theme, m metrics, animate bool, s
 			}
 		}
 		grow(components.Button{Key: "continue", Label: label, Style: components.PrimaryButton, Disabled: s.finishing, Animate: animate,
-			Shortcut: returnKey, Action: func() { s.next(s.clock) }}.View(c, semantic))
+			Shortcut: returnKey, Action: s.next}.View(c, semantic))
 	})
 }
 

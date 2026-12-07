@@ -133,6 +133,9 @@ func (s ShowcaseStage) View(c *ui.Ctx) {
 		} else {
 			state.player.Configure(s.Values, now)
 		}
+		if rt := c.Runtime(); rt != nil && rt.Text != nil && state.element != nil {
+			state.element.SetTextSystem(rt.Text)
+		}
 		box := ui.Box(c).W(ui.Pct(1)).H(ui.Px(s.Height)).
 			Radius(s.Radius).Bg(s.Theme.Surface.Page).
 			Border(ui.Border{Width: 1, Color: s.Theme.Border.Variant}).Clip(ui.ClipRounded)
@@ -148,6 +151,9 @@ func (s ShowcaseStage) View(c *ui.Ctx) {
 func (st *stageState) open(e *engine.Engine) appsettings.ShowcasePage {
 	ed := page.NewEditor(e, appsettings.ShowcaseView)
 	st.element = page.NewElement(ed)
+	if st.c != nil && st.c.Runtime() != nil && st.c.Runtime().Text != nil {
+		st.element.SetTextSystem(st.c.Runtime().Text)
+	}
 	st.placed = false
 	return ed
 }

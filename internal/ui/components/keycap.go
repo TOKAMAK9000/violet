@@ -2,7 +2,6 @@ package components
 
 import (
 	"math"
-	"sync"
 	"unicode/utf8"
 
 	"github.com/caelyreth/incipit/internal/ui/theme"
@@ -11,8 +10,6 @@ import (
 	"github.com/ekesti/etch/gfx/text"
 	"github.com/ekesti/etch/ui"
 )
-
-var defaultKeycapTextSys = sync.OnceValue(func() *text.System { return text.New() })
 
 // Keycap is how one key shows wherever keys are named: a cap of the UI
 // face's small text, square for a single glyph and widened for a word.
@@ -50,7 +47,7 @@ func (k Keycap) textSys() *text.System {
 	if k.sys != nil {
 		return k.sys
 	}
-	return defaultKeycapTextSys()
+	return text.Shared()
 }
 
 // glyphDrop is how far below its line's middle a key's glyph stands

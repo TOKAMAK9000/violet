@@ -101,9 +101,7 @@ type State struct {
 	turned   time.Time
 	started  time.Time
 	failure  string
-	// clock is the time of the frame last drawn, which actions turn by.
-	clock  time.Time
-	colors theme.Transition
+	colors   theme.Transition
 	// mark is the brand's, as rasterized.
 	mark   components.BrandMark
 	placed bool
@@ -157,7 +155,7 @@ func (s *State) counted() []page {
 func (s *State) index(p page) int { return max(0, slices.Index(s.pages(), p)) }
 
 // turn shows the page step pages on, back for a negative step.
-func (s *State) turn(step int, now time.Time) {
+func (s *State) turn(step int) {
 	if s.finishing {
 		return
 	}
@@ -166,12 +164,14 @@ func (s *State) turn(step int, now time.Time) {
 	if pages[next] == s.at {
 		return
 	}
-	s.from, s.at, s.turned, s.failure = s.at, pages[next], now, ""
+	// Reset turned so View anchors the transition on the first frame built after turning
+	// rather than inheriting a stale idle clock timestamp.
+	s.from, s.at, s.turned, s.failure = s.at, pages[next], time.Time{}, ""
 	s.bump()
 }
 
 // next goes on, or finishes from the last page.
-func (s *State) next(now time.Time) {
+func (s *State) next() {
 	if s.finishing {
 		return
 	}
@@ -179,7 +179,7 @@ func (s *State) next(now time.Time) {
 		s.finish()
 		return
 	}
-	s.turn(1, now)
+	s.turn(1)
 }
 
 // runFinish runs FinishAsync (if set) or Finish, holding s.finishing true
@@ -337,9 +337,11 @@ func (s *State) bump() {
 func (s *State) View(c *ui.Ctx) {
 	s.stateRev().Get(c)
 	now := c.Now()
-	s.clock = now
 	if s.started.IsZero() {
-		s.started, s.turned = now, now
+		s.started = now
+	}
+	if s.turned.IsZero() {
+		s.turned = now
 	}
 	settings := s.settings()
 	target := settings.Semantic()
@@ -371,14 +373,14 @@ func (s *State) View(c *ui.Ctx) {
 					switch ev.Key {
 					case input.KeyEscape:
 						if s.at != pageWelcome && s.at != pageLost {
-							s.turn(-1, s.clock)
+							s.turn(-1)
 							ev.StopPropagation()
 						}
 					case input.KeyEnter:
 						if s.at == pageLost {
 							s.lookAgain()
 						} else {
-							s.next(s.clock)
+							s.next()
 						}
 						ev.StopPropagation()
 					}

@@ -3,7 +3,6 @@ package page
 import (
 	"math"
 	"strings"
-	"sync"
 	"unicode/utf16"
 	"unicode/utf8"
 
@@ -17,13 +16,11 @@ import (
 	"github.com/ekesti/etch/ui"
 )
 
-var defaultPageTextSystem = sync.OnceValue(func() *text.System { return text.New() })
-
 func (el *Element) textSys() *text.System {
 	if el != nil && el.textSystem != nil {
 		return el.textSystem
 	}
-	return defaultPageTextSystem()
+	return text.Shared()
 }
 
 func (el *Element) scaleFactor() float32 {
@@ -139,7 +136,7 @@ type textLayout struct {
 
 func shapeRichText(sys *text.System, spans []textSpan, base text.Style, shape table.TextShape) *textLayout {
 	if sys == nil {
-		sys = defaultPageTextSystem()
+		sys = text.Shared()
 	}
 	var sb strings.Builder
 	totalBytes := 0

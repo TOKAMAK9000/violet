@@ -2,7 +2,6 @@ package shell
 
 import (
 	"runtime"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -14,19 +13,11 @@ import (
 	"github.com/ekesti/etch/ui"
 )
 
-var (
-	fallbackTextOnce sync.Once
-	fallbackTextSys  *text.System
-)
-
 func shellTextSystem(c *ui.Ctx) *text.System {
 	if c != nil && c.Runtime() != nil && c.Runtime().Text != nil {
 		return c.Runtime().Text
 	}
-	fallbackTextOnce.Do(func() {
-		fallbackTextSys = text.New()
-	})
-	return fallbackTextSys
+	return text.Shared()
 }
 
 // measureText lays out txt at maxW (<=0 disables wrapping) and returns its DIP size.

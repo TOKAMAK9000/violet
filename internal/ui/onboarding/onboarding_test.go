@@ -379,6 +379,45 @@ func TestMotion(t *testing.T) {
 	}
 }
 
+func TestBackAnimationTriggersAfterIdle(t *testing.T) {
+	w := newWalkthrough(t, true, false)
+	w.tester.Advance(1500 * time.Millisecond)
+	w.tester.Frame()
+	if err := w.tester.Click(locales.OnboardingBegin()); err != nil {
+		t.Fatal(err)
+	}
+	w.tester.Advance(1500 * time.Millisecond)
+	w.tester.Frame()
+	if w.at != pageNotebook {
+		t.Fatalf("expected pageNotebook, got %s", w.at.name())
+	}
+	// Sit idle for 5 seconds without rebuilding, then click Back.
+	w.tester.Advance(5 * time.Second)
+	if err := w.tester.Click(locales.Back()); err != nil {
+		t.Fatal(err)
+	}
+	if w.at != pageWelcome {
+		t.Fatalf("expected pageWelcome after Back, got %s", w.at.name())
+	}
+	// Click already stepped the first frame of the Back transition, anchoring s.turned.
+	frameNow := w.tester.tv.View.FrameNow()
+	if !w.turned.Equal(frameNow) {
+		t.Fatalf("expected s.turned (%v) to anchor to current frame time (%v)", w.turned, frameNow)
+	}
+	if got := w.inkAfter(frameNow, 120*time.Millisecond, 1100*time.Millisecond, true); got != 0 {
+		t.Fatalf("expected inkAfter at start of Back transition to be 0, got %v", got)
+	}
+	if got := w.entering(frameNow, 1, true); got != 0 {
+		t.Fatalf("expected entering(order=1) at start of Back transition to be 0, got %v", got)
+	}
+	// After a short advance, the animation progresses smoothly rather than finishing immediately.
+	w.tester.Advance(200 * time.Millisecond)
+	laterNow := w.tester.tv.View.FrameNow()
+	if got := w.inkAfter(laterNow, 120*time.Millisecond, 1100*time.Millisecond, true); got <= 0 || got >= 1 {
+		t.Fatalf("expected inkAfter after 200ms to be mid-transition in (0,1), got %v", got)
+	}
+}
+
 // TestTrialCardTakesTheFieldsMenus right-clicks the sample group on the
 // Mac's page: its menu is the field's, a pin chosen on it shows on the
 // card, and nothing of it reaches what the walkthrough sets up.
