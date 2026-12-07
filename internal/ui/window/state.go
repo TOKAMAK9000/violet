@@ -315,33 +315,39 @@ func (a *AppState) sheetView(c *ui.Ctx, open shell.Page, frame shell.SheetFrame)
 	if moving {
 		invalidateSurface(c.Surface())
 	}
-	box := ui.Col(c.Key("page-" + open.Column)).
-		Access(ui.Access{Role: input.RoleGroup, Label: locales.Page()}).
-		Size(ui.Pct(1), ui.Pct(1))
-	box.Body(func() {
-		el := a.columnElement(session, col)
-		if el == nil {
-			return
-		}
-		el.Theme = semantic
-		el.Prose = frame.Prose
-		el.Top, el.Bottom, el.Dock = frame.Top, frame.Bottom, frame.Dock
-		el.LayoutWidth, el.Inset = frame.LayoutWidth, frame.Inset
-		el.Typewriter = a.Product.Presentation.Typewriter
-		el.Keys = a.Product.Keymap
-		el.UIFontSize = frame.UIFontSize
-		el.Inactive = !a.Shell.OnDesk()
-		// A press on what takes no focus, as a pane's background, leaves
-		// the focus nowhere: typing belongs to the page then, its caret
-		// shown, unless a field of the shell is taking it.
-		if frame.Claim || frame.Focus && !a.Shell.FocusWithin(c) && !a.Shell.Typing() {
-			el.Focus()
-		}
-		ui.Box(c.Key(fmt.Sprintf("editor-%d", el.Editor.View))).W(ui.Pct(1)).H(ui.Flex(1)).Clip(ui.ClipRect).Body(func() {
-			el.View(c)
+	var boxKey ui.NodeKey
+	ui.Key(c, open.Column, func() {
+		box := ui.Col(c).
+			Access(ui.Access{Role: input.RoleGroup, Label: locales.Page()}).
+			Size(ui.Pct(1), ui.Pct(1))
+		box.Body(func() {
+			el := a.columnElement(session, col)
+			if el == nil {
+				return
+			}
+			el.Theme = semantic
+			el.Prose = frame.Prose
+			el.Top, el.Bottom, el.Dock = frame.Top, frame.Bottom, frame.Dock
+			el.LayoutWidth, el.Inset = frame.LayoutWidth, frame.Inset
+			el.Typewriter = a.Product.Presentation.Typewriter
+			el.Keys = a.Product.Keymap
+			el.UIFontSize = frame.UIFontSize
+			el.Inactive = !a.Shell.OnDesk()
+			// A press on what takes no focus, as a pane's background, leaves
+			// the focus nowhere: typing belongs to the page then, its caret
+			// shown, unless a field of the shell is taking it.
+			if frame.Claim || frame.Focus && !a.Shell.FocusWithin(c) && !a.Shell.Typing() {
+				el.Focus()
+			}
+			ui.Key(c, el.Editor.View, func() {
+				ui.Box(c).W(ui.Pct(1)).H(ui.Flex(1)).Clip(ui.ClipRect).Body(func() {
+					el.View(c)
+				})
+			})
 		})
+		boxKey = box.Key()
 	})
-	if front, ok := a.Workspace.Front(); c.FocusWithin(box.Key()) && (!ok || front != col) {
+	if front, ok := a.Workspace.Front(); c.FocusWithin(boxKey) && (!ok || front != col) {
 		if err := a.Workspace.Focus(col); err != nil {
 			a.fail(locales.CouldntGoToSheet(), err)
 			return
@@ -697,7 +703,7 @@ func (a *AppState) View(c *ui.Ctx) {
 	} else {
 		a.settingsShown = false
 	}
-	root := ui.Box(c.Key("app-root")).Fill().
+	root := ui.Box(c).Fill().
 		OnKeyDown(func(ev *ui.InputEvent) {
 			if a.pressedCommands(c, ev) {
 				ev.StopPropagation()

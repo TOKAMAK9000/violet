@@ -420,7 +420,7 @@ func (el *Element) View(c *ui.Ctx) {
 	clk := &ctxClock{c: c}
 	focused := false
 	var contentKey, caretKey ui.NodeKey
-	ui.ZStack(c.KeyStr("page-surface")).Fill().Body(func() {
+	ui.ZStack(c).Fill().Body(func() {
 		if el.Pictures != nil && el.Pictures.Wake == nil {
 			el.Pictures.Wake = func() {
 				if view != nil {
@@ -438,7 +438,7 @@ func (el *Element) View(c *ui.Ctx) {
 			el.contextMenu(m, el.canLookUp)
 		}, func(innerC *ui.Ctx, target ui.Handle) {
 			target.Fill().Body(func() {
-				box := ui.Box(innerC.KeyStr("page-editor")).Fill().Bg(el.Theme.Surface.Page).
+				box := ui.Box(innerC).Fill().Bg(el.Theme.Surface.Page).
 					Access(ui.Access{Role: input.RoleTextField, Label: locales.Page(), Value: el.fieldValue()})
 				if !el.Inactive {
 					box = box.Focusable()
@@ -644,7 +644,7 @@ func (el *Element) View(c *ui.Ctx) {
 						}
 					},
 				}).Body(func() {
-					contentBox := ui.Box(innerC.KeyStr("page-content")).Fill().
+					contentBox := ui.Box(innerC).Fill().
 						Draw(func(p *paint.Painter, bounds geom.RectF) {
 							if build != el.builds || ed.closed {
 								return
@@ -681,7 +681,7 @@ func (el *Element) View(c *ui.Ctx) {
 							}
 						})
 					contentKey = contentBox.Key()
-					caretBox := ui.Box(innerC.KeyStr("page-caret")).Float().Fill().ZOrder(1).PassThrough().
+					caretBox := ui.Box(innerC).Float().Fill().ZOrder(1).PassThrough().
 						Draw(func(p *paint.Painter, bounds geom.RectF) {
 							if build != el.builds || ed.closed {
 								return
@@ -704,10 +704,12 @@ func (el *Element) View(c *ui.Ctx) {
 				})
 			})
 		})
-		ui.After(c.KeyStr("page-clock"), clk.delay > 0, clk.delay, func() {
-			if v := el.view; v != nil {
-				v.RequestFrame()
-			}
+		ui.Key(c, "page-clock", func() {
+			ui.After(c, clk.delay > 0, clk.delay, func() {
+				if v := el.view; v != nil {
+					v.RequestFrame()
+				}
+			})
 		})
 		selNow := el.shownSelection()
 		breathes := focused && el.viewport.W > 0 && el.viewport.H > 0 && !el.reduceMotion && selNow.Kind == doc.SelectText && selNow.IsCollapsed() &&
@@ -717,15 +719,19 @@ func (el *Element) View(c *ui.Ctx) {
 		if breathes && holding {
 			holdDelay = max(wakeAt.Sub(c.Now()), time.Millisecond)
 		}
-		ui.After(c.KeyStr("caret-hold"), breathes && holding, holdDelay, func() {
-			if v := el.view; v != nil {
-				v.RequestFrame()
-			}
+		ui.Key(c, "caret-hold", func() {
+			ui.After(c, breathes && holding, holdDelay, func() {
+				if v := el.view; v != nil {
+					v.RequestFrame()
+				}
+			})
 		})
-		ui.Every(c.KeyStr("caret-breath"), breathes && !holding, motion.CaretInterval, func() {
-			if v := el.view; v != nil {
-				v.RequestDraw(caretKey)
-			}
+		ui.Key(c, "caret-breath", func() {
+			ui.Every(c, breathes && !holding, motion.CaretInterval, func() {
+				if v := el.view; v != nil {
+					v.RequestDraw(caretKey)
+				}
+			})
 		})
 		el.accessUnits(c)
 		el.syncTags()

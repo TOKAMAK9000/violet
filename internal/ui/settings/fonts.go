@@ -100,7 +100,7 @@ func (s *State) typefaceSection(c *ui.Ctx, semantic theme.Theme, sec Section) {
 			Description: locales.ChineseAndJapaneseDescription(),
 			Last:        true,
 		}.View(c, semantic)
-		ui.Col(c.KeyStr("forms")).W(ui.Pct(1)).Pad(ui.PadTRBL(0, 0, theme.Space08.DIPs(scale), 0)).Body(func() {
+		ui.Col(c).W(ui.Pct(1)).Pad(ui.PadTRBL(0, 0, theme.Space08.DIPs(scale), 0)).Body(func() {
 			s.formsOption(c, semantic, "", nil)
 			for _, lang := range fonts.Languages() {
 				if row := s.row(style, lang.Forms); row != nil {
@@ -131,7 +131,7 @@ func (s *State) latinSection(c *ui.Ctx, semantic theme.Theme) {
 		Description: locales.LatinNotoDescription(),
 		Last:        true,
 	}.View(c, semantic)
-	ui.Col(c.KeyStr("latin-forms")).W(ui.Pct(1)).Pad(ui.PadTRBL(0, 0, theme.Space08.DIPs(scale), 0)).Body(func() {
+	ui.Col(c).W(ui.Pct(1)).Pad(ui.PadTRBL(0, 0, theme.Space08.DIPs(scale), 0)).Body(func() {
 		f := row.Face
 		note := s.faceNote(*row, f.Family)
 		chosen := row.Wanted || (row.Kept && values.ProseFont == f.Family)
@@ -307,8 +307,10 @@ func (s *State) heldRow(c *ui.Ctx, semantic theme.Theme, row FontRow, last bool)
 		Indent:      theme.Space16.DIPs(scale),
 		Last:        last,
 		Control: func() {
-			ui.Row(c.KeyStr("held-" + f.ID)).Gap(theme.Space08.DIPs(scale)).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
-				s.heldControl(c, semantic, row)
+			ui.Key(c, f.ID, func() {
+				ui.Row(c).Gap(theme.Space08.DIPs(scale)).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
+					s.heldControl(c, semantic, row)
+				})
 			})
 		},
 		Footer: func() {

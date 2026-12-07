@@ -109,10 +109,12 @@ func (b ToolBar) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 	}
 	if settleWait > 0 {
 		v := c.View()
-		ui.After(c.KeyStr("tb-settle-"+b.Key), true, settleWait, func() {
-			if v != nil {
-				v.RequestFrame()
-			}
+		ui.Key(c, b.Key, func() {
+			ui.After(c, true, settleWait, func() {
+				if v != nil {
+					v.RequestFrame()
+				}
+			})
 		})
 	}
 	if b.Size == 0 {
@@ -146,15 +148,17 @@ func (b ToolBar) run(id string) {
 }
 
 func (b ToolBar) button(c *ui.Ctx, semantic theme.Theme, t Tool) {
-	ui.Box(c.KeyStr("tool-" + t.ID)).Body(func() {
-		IconButton{
-			Key: t.ID, Label: t.Label, Binding: t.Binding, HintSide: b.Side,
-			Icon: t.Icon.SVG(), Style: SubtleButton, Size: b.Size,
-			Selected: t.On, Disabled: !t.Enabled, Animate: b.Animate,
-			IconColor: semantic.Icon.Muted,
-			Action:    func() { b.run(t.ID) },
-		}.View(c, semantic)
-		b.capView(c, semantic, t.Cap, b.Keyed && b.Armed && t.Enabled)
+	ui.Key(c, t.ID, func() {
+		ui.Box(c).Body(func() {
+			IconButton{
+				Key: t.ID, Label: t.Label, Binding: t.Binding, HintSide: b.Side,
+				Icon: t.Icon.SVG(), Style: SubtleButton, Size: b.Size,
+				Selected: t.On, Disabled: !t.Enabled, Animate: b.Animate,
+				IconColor: semantic.Icon.Muted,
+				Action:    func() { b.run(t.ID) },
+			}.View(c, semantic)
+			b.capView(c, semantic, t.Cap, b.Keyed && b.Armed && t.Enabled)
+		})
 	})
 }
 
@@ -172,7 +176,7 @@ func (b ToolBar) capView(c *ui.Ctx, semantic theme.Theme, key string, shown bool
 	}
 	amount := ui.F(target)
 	if b.Animate {
-		amount = ui.Spring(c.KeyStr("cap-"+key), target, Glide(MotionQuick))
+		amount = ui.Spring(c, target, Glide(MotionQuick))
 	}
 	Keycaps(c, style, []string{key}, "").
 		Float().
@@ -192,52 +196,54 @@ func (b ToolBar) choice(c *ui.Ctx, semantic theme.Theme, g ToolGroup) {
 		enabled = enabled || t.Enabled
 	}
 	scale := UIFontSize(c)
-	openSt := ui.Use(c.KeyStr("tb-open-"+g.Key), func() *ui.State[bool] {
-		return ui.NewState(b.Open != nil && *b.Open == g.Key)
-	})
-	wantOpen := b.Open != nil && *b.Open == g.Key
-	if openSt.Peek() != wantOpen {
-		openSt.Set(wantOpen)
-	}
+	ui.Key(c, g.Key, func() {
+		openSt := ui.Use(c, func() *ui.State[bool] {
+			return ui.NewState(b.Open != nil && *b.Open == g.Key)
+		})
+		wantOpen := b.Open != nil && *b.Open == g.Key
+		if openSt.Peek() != wantOpen {
+			openSt.Set(wantOpen)
+		}
 
-	wasOpen := ui.Use(c.KeyStr("tb-was-"+g.Key), func() *bool { return new(bool) })
+		wasOpen := ui.Use(c, func() *bool { return new(bool) })
 
-	ui.Box(c.KeyStr("choice-" + g.Key)).Shrink(0).Body(func() {
-		overlay.Popover(c.KeyStr("pop-"+g.Key), openSt,
-			func(c *ui.Ctx, trigH ui.Handle, opened bool) {
-				if opened && !*wasOpen && b.Open != nil {
-					*b.Open = g.Key
-				} else if !opened && *wasOpen && b.Open != nil && *b.Open == g.Key {
-					*b.Open = ""
-				}
-				*wasOpen = opened
-				choiceButtonView(c, semantic, ChoiceButton{
-					Key: g.Key, Label: label, Tooltip: g.Label, HintSide: b.Side, Size: b.Size,
-					Disabled: !enabled, Animate: b.Animate, Selected: opened,
-				}, trigH, true)
-			},
-			func(c *ui.Ctx, p overlay.PopoverContent) {
-				b.menu(c, semantic, p.Handle, p.Presence, g)
-			},
-			overlay.PopoverOpts{
-				Anchor: ui.AnchorOpts{
-					Side:   ui.AnchorBottom,
-					Align:  ui.AnchorStart,
-					Offset: theme.Space04.DIPs(scale),
-					Margin: 6,
-				},
-				ZOrder:     220,
-				HasPopup:   input.PopupMenu,
-				Label:      label,
-				Transition: PopoverTransition(scale, b.Animate),
-				OnDismiss: func(_ focus.DismissReason) {
-					if b.Open != nil && *b.Open == g.Key {
+		ui.Box(c).Shrink(0).Body(func() {
+			overlay.Popover(c, openSt,
+				func(c *ui.Ctx, trigH ui.Handle, opened bool) {
+					if opened && !*wasOpen && b.Open != nil {
+						*b.Open = g.Key
+					} else if !opened && *wasOpen && b.Open != nil && *b.Open == g.Key {
 						*b.Open = ""
 					}
-					*wasOpen = false
+					*wasOpen = opened
+					choiceButtonView(c, semantic, ChoiceButton{
+						Key: g.Key, Label: label, Tooltip: g.Label, HintSide: b.Side, Size: b.Size,
+						Disabled: !enabled, Animate: b.Animate, Selected: opened,
+					}, trigH, true)
 				},
-			},
-		)
+				func(c *ui.Ctx, p overlay.PopoverContent) {
+					b.menu(c, semantic, p.Handle, p.Presence, g)
+				},
+				overlay.PopoverOpts{
+					Anchor: ui.AnchorOpts{
+						Side:   ui.AnchorBottom,
+						Align:  ui.AnchorStart,
+						Offset: theme.Space04.DIPs(scale),
+						Margin: 6,
+					},
+					ZOrder:     220,
+					HasPopup:   input.PopupMenu,
+					Label:      label,
+					Transition: PopoverTransition(scale, b.Animate),
+					OnDismiss: func(_ focus.DismissReason) {
+						if b.Open != nil && *b.Open == g.Key {
+							*b.Open = ""
+						}
+						*wasOpen = false
+					},
+				},
+			)
+		})
 	})
 }
 
@@ -255,52 +261,54 @@ func (b ToolBar) menu(c *ui.Ctx, semantic theme.Theme, panel ui.Handle, ps ui.Pr
 			ui.Col(c).Gap(0).Body(func() {
 				for _, t := range g.Tools {
 					t := t
-					var states input.AccessStates
-					if t.Enabled {
-						states |= input.AccessFocusable
-					} else {
-						states |= input.AccessDisabled
-					}
-					if t.On {
-						states |= input.AccessChecked
-					}
-					item := control.Button(c.KeyStr("item-"+t.ID), func() {
-						if b.Open != nil {
-							*b.Open = ""
+					ui.Key(c, t.ID, func() {
+						var states input.AccessStates
+						if t.Enabled {
+							states |= input.AccessFocusable
+						} else {
+							states |= input.AccessDisabled
 						}
-						b.run(t.ID)
-					}, control.ButtonOpts{
-						Label:         t.Label,
-						Role:          input.RoleMenuItem,
-						Disabled:      !t.Enabled,
-						PreserveFocus: true,
-					}).
-						Access(ui.Access{Role: input.RoleMenuItem, Label: t.Label, States: states, Actions: input.ActionPress}).
-						H(ui.Px(row)).
-						PadXY(theme.Space08.DIPs(scale), 0).
-						Gap(theme.Space08.DIPs(scale)).
-						Align(ui.AlignStart, ui.AlignCenter).
-						Radius(theme.DefaultControls.Scaled(scale).Radius).
-						LookTransition(LookSpec(b.Animate))
-					if !t.Enabled {
-						item = item.Opacity(ui.F(DisabledOpacity))
-					} else {
-						item = item.HoverBg(semantic.GhostElement.Hover)
-					}
-					item.Body(func() {
-						markSize := 14 * scale / theme.DefaultUIFontSize
-						ui.Box(c).Size(ui.Px(markSize), ui.Px(markSize)).Body(func() {
-							if t.On {
-								Icon(c, IconCheck.SVG(), markSize, semantic.Accent.Foreground)
+						if t.On {
+							states |= input.AccessChecked
+						}
+						item := control.Button(c, func() {
+							if b.Open != nil {
+								*b.Open = ""
+							}
+							b.run(t.ID)
+						}, control.ButtonOpts{
+							Label:         t.Label,
+							Role:          input.RoleMenuItem,
+							Disabled:      !t.Enabled,
+							PreserveFocus: true,
+						}).
+							Access(ui.Access{Role: input.RoleMenuItem, Label: t.Label, States: states, Actions: input.ActionPress}).
+							H(ui.Px(row)).
+							PadXY(theme.Space08.DIPs(scale), 0).
+							Gap(theme.Space08.DIPs(scale)).
+							Align(ui.AlignStart, ui.AlignCenter).
+							Radius(theme.DefaultControls.Scaled(scale).Radius).
+							LookTransition(LookSpec(b.Animate))
+						if !t.Enabled {
+							item = item.Opacity(ui.F(DisabledOpacity))
+						} else {
+							item = item.HoverBg(semantic.GhostElement.Hover)
+						}
+						item.Body(func() {
+							markSize := 14 * scale / theme.DefaultUIFontSize
+							ui.Box(c).Size(ui.Px(markSize), ui.Px(markSize)).Body(func() {
+								if t.On {
+									Icon(c, IconCheck.SVG(), markSize, semantic.Accent.Foreground)
+								}
+							})
+							CenteredLabel(c, t.Label, theme.TextSmall, semantic.Text.Default).W(ui.Flex(1))
+							if t.Binding != "" {
+								CenteredLabel(c, t.Binding, theme.TextXSmall, semantic.Text.Muted)
+							}
+							if b.Keyed && t.Cap != "" {
+								Keycaps(c, style, []string{t.Cap}, "")
 							}
 						})
-						CenteredLabel(c, t.Label, theme.TextSmall, semantic.Text.Default).W(ui.Flex(1))
-						if t.Binding != "" {
-							CenteredLabel(c, t.Binding, theme.TextXSmall, semantic.Text.Muted)
-						}
-						if b.Keyed && t.Cap != "" {
-							Keycaps(c, style, []string{t.Cap}, "")
-						}
 					})
 				}
 			})

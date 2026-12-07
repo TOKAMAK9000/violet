@@ -139,7 +139,7 @@ func (s *State) lostView(c *ui.Ctx, semantic theme.Theme, m metrics, animate boo
 // no notebook, or one that would not open, and why; under it what the
 // last look found.
 func (s *State) lostFolder(c *ui.Ctx, semantic theme.Theme, m metrics, lost *Lost) ui.Handle {
-	return ui.Col(c.Key("lost-folder")).W(ui.Pct(1)).MinW(ui.Px(0)).PadXY(22*m.k, 18*m.k).Gap(8*m.k).
+	return ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).PadXY(22*m.k, 18*m.k).Gap(8*m.k).
 		Radius(m.radius).Bg(semantic.Surface.Page).Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).Body(func() {
 		ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(10*m.k).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
 			components.Icon(c, components.IconFolder.SVG(), 18*m.k, semantic.Text.Muted).Shrink(0)
@@ -155,7 +155,7 @@ func (s *State) lostFolder(c *ui.Ctx, semantic theme.Theme, m metrics, lost *Los
 			Size:       13 * m.k,
 			LineHeight: 1.5,
 		}).Fg(semantic.Text.Default).W(ui.Pct(1)).MinW(ui.Px(0)).Selectable()
-		status := ui.Row(c.Key("status")).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(6*m.k).Align(ui.AlignStart, ui.AlignCenter).
+		status := ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(6*m.k).Align(ui.AlignStart, ui.AlignCenter).
 			Access(ui.Access{Role: input.RoleStatus})
 		status.Body(func() {
 			ink := semantic.Status.Warning.Foreground

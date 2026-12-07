@@ -81,7 +81,7 @@ type selectionHighlight struct {
 // TrackSelection attaches the shared highlight to list. Call it before the
 // list's children; a selected row then marks itself on the returned track.
 func TrackSelection(c *ui.Ctx, list ui.Handle, style SelectionStyle, animate bool) *SelectionTrack {
-	track := ui.Use(c.KeyStr("sel-track"), func() *SelectionTrack {
+	track := ui.Use(c, func() *SelectionTrack {
 		return &SelectionTrack{
 			rowBounds: make(map[ui.NodeKey]geom.RectF),
 			observed:  make(map[ui.NodeKey]bool),

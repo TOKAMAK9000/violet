@@ -127,38 +127,53 @@ func GlideEase(t float32) float32 {
 }
 
 // Follow returns a reactive scope-bound float gliding to target.
-func Follow(c *ui.Ctx, key any, target float32, settle time.Duration, animate bool) float32 {
+func Follow[K comparable](c *ui.Ctx, key K, target float32, settle time.Duration, animate bool) float32 {
 	if c == nil {
 		return target
 	}
-	return ui.AnimateFloatSnap(c.Key(key), target, !animate, Glide(settle))
+	var out float32
+	ui.Key(c, key, func() {
+		out = ui.AnimateFloatSnap(c, target, !animate, Glide(settle))
+	})
+	return out
 }
 
 // FollowSpec returns a reactive scope-bound float animated with spec to target.
-func FollowSpec(c *ui.Ctx, key any, target float32, spec rtmotion.SpringSpec, animate bool) float32 {
+func FollowSpec[K comparable](c *ui.Ctx, key K, target float32, spec rtmotion.SpringSpec, animate bool) float32 {
 	if c == nil {
 		return target
 	}
-	return ui.AnimateFloatSnap(c.Key(key), target, !animate, spec)
+	var out float32
+	ui.Key(c, key, func() {
+		out = ui.AnimateFloatSnap(c, target, !animate, spec)
+	})
+	return out
 }
 
 // FollowFrom returns a reactive scope-bound float seeded at initial when mounted.
-func FollowFrom(c *ui.Ctx, key any, initial, target float32, settle time.Duration, animate bool) float32 {
+func FollowFrom[K comparable](c *ui.Ctx, key K, initial, target float32, settle time.Duration, animate bool) float32 {
 	if c == nil {
 		return target
 	}
-	if !animate {
-		return ui.AnimateFloatSnap(c.Key(key), target, true, Glide(settle))
-	}
-	return ui.AnimateFloatFrom(c.Key(key), initial, target, Glide(settle))
+	var out float32
+	ui.Key(c, key, func() {
+		if !animate {
+			out = ui.AnimateFloatSnap(c, target, true, Glide(settle))
+			return
+		}
+		out = ui.AnimateFloatFrom(c, initial, target, Glide(settle))
+	})
+	return out
 }
 
 // Jump snaps a scope-bound spring track immediately to value.
-func Jump(c *ui.Ctx, key any, value float32) {
+func Jump[K comparable](c *ui.Ctx, key K, value float32) {
 	if c == nil {
 		return
 	}
-	ui.AnimateFloatSnap(c.Key(key), value, true, Glide(MotionNormal))
+	ui.Key(c, key, func() {
+		ui.AnimateFloatSnap(c, value, true, Glide(MotionNormal))
+	})
 }
 
 // Blend composites overlay over base at amount [0..1] in straight-alpha sRGB,

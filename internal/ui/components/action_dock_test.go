@@ -20,15 +20,17 @@ func TestActionDockKeepsDocumentTextInputFocus(t *testing.T) {
 		semantic := settings.Semantic()
 		theme.Provide(c, settings, semantic, func() {
 			ui.Col(c).Fill().PadAll(12).Body(func() {
-				didFocus := ui.Use(c.KeyStr("doc-focus"), func() *bool { return new(bool) })
-				doc := edit.TextInput(c.KeyStr("document"), nil, edit.TextInputOpts{
+				didFocus := ui.Use(c, func() *bool { return new(bool) })
+				docRef := ui.UseRef(c)
+				doc := edit.TextInput(c, nil, edit.TextInputOpts{
 					Buffer:   buf,
 					Label:    "Document",
 					OnChange: func(v string) { text = v },
-				})
+				}).Ref(docRef)
+				_ = doc
 				if !*didFocus {
 					*didFocus = true
-					c.Focus(doc.Key(), ui.FocusOpts{PreventScroll: true})
+					c.Focus(docRef.Key(), ui.FocusOpts{PreventScroll: true})
 				}
 				ActionDock{
 					Key: "actions", Label: "Writing actions",

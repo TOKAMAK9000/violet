@@ -98,7 +98,7 @@ func (b Button) labelView(c *ui.Ctx, ink ui.Color) ui.Handle {
 	if !b.Animate {
 		return CenteredLabel(c, b.Label, theme.TextSmall, ink)
 	}
-	return CenteredLabel(c.KeyStr("label:"+b.Label), b.Label, theme.TextSmall, ink).Shrink(0)
+	return CenteredLabel(c, b.Label, theme.TextSmall, ink).Shrink(0)
 }
 
 func buttonKeycap(semantic theme.Theme, scale float32, style ButtonStyle, selected bool) Keycap {
@@ -232,11 +232,13 @@ func buttonElement(
 			}
 		}
 
-		btn = control.Button(c.KeyStr(options.key), options.action, control.ButtonOpts{
-			Label:         options.label,
-			KeyShortcuts:  keyShortcuts,
-			Disabled:      options.disabled,
-			PreserveFocus: options.preserveFocus || tb != nil,
+		ui.Key(c, options.key, func() {
+			btn = control.Button(c, options.action, control.ButtonOpts{
+				Label:         options.label,
+				KeyShortcuts:  keyShortcuts,
+				Disabled:      options.disabled,
+				PreserveFocus: options.preserveFocus || tb != nil,
+			})
 		})
 	}
 	if tb != nil {

@@ -39,18 +39,20 @@ func (el *Element) accessUnits(c *ui.Ctx) {
 		role, description := accessRole(p)
 		width := max(el.Editor.metrics.Width-u.x, 1)
 		height := max(u.h, 1)
-		ui.Box(c.KeyStr(u.accessKey)).
-			Float().
-			Pos(el.column+u.x, top+u.y).
-			Size(ui.Px(width), ui.Px(height)).
-			PassThrough().
-			Access(ui.Access{
-				Role:        role,
-				Label:       accessName(p),
-				Value:       p.Value(),
-				Description: description,
-				Level:       p.Level,
-			})
+		ui.Key(c, u.accessKey, func() {
+			ui.Box(c).
+				Float().
+				Pos(el.column+u.x, top+u.y).
+				Size(ui.Px(width), ui.Px(height)).
+				PassThrough().
+				Access(ui.Access{
+					Role:        role,
+					Label:       accessName(p),
+					Value:       p.Value(),
+					Description: description,
+					Level:       p.Level,
+				})
+		})
 	}
 }
 

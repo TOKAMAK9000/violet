@@ -12,33 +12,37 @@ import (
 // far as done says, from 0 to 1.
 func ProgressRing(c *ui.Ctx, key string, size, width, done float32, track, ink ui.Color, label string) ui.Handle {
 	done = max(0, min(done, 1))
-	return ui.Box(c.KeyStr(key)).Size(ui.Px(size), ui.Px(size)).Shrink(0).
-		Access(ui.Access{Role: input.RoleImage, Label: label}).
-		Draw(func(p *paint.Painter, r geom.RectF) {
-			cx := float32(r.X + r.W/2)
-			cy := float32(r.Y + r.H/2)
-			rad := (float32(min(r.W, r.H)) - width) / 2
-			var ring paint.PathBuilder
-			topCircle(&ring, cx, cy, rad)
-			p.StrokePath(ring.Commands(), width, track.Paint())
-			if done > 0 {
-				var arc paint.PathBuilder
-				topCircle(&arc, cx, cy, rad)
-				strokeStyled(p, trimPath(arc.Commands(), done), svg.StrokeStyle{
-					Width: width,
-					Cap:   svg.CapRound,
-					Join:  svg.JoinRound,
-				}, ink.Paint())
-			}
-			if done >= 1 {
-				var check paint.PathBuilder
-				in := rad - width
-				check.MoveTo(cx-in*0.55, cy+in*0.02)
-				check.LineTo(cx-in*0.12, cy+in*0.45)
-				check.LineTo(cx+in*0.6, cy-in*0.4)
-				p.StrokePath(check.Commands(), width*0.85, ink.Paint())
-			}
-		})
+	var out ui.Handle
+	ui.Key(c, key, func() {
+		out = ui.Box(c).Size(ui.Px(size), ui.Px(size)).Shrink(0).
+			Access(ui.Access{Role: input.RoleImage, Label: label}).
+			Draw(func(p *paint.Painter, r geom.RectF) {
+				cx := float32(r.X + r.W/2)
+				cy := float32(r.Y + r.H/2)
+				rad := (float32(min(r.W, r.H)) - width) / 2
+				var ring paint.PathBuilder
+				topCircle(&ring, cx, cy, rad)
+				p.StrokePath(ring.Commands(), width, track.Paint())
+				if done > 0 {
+					var arc paint.PathBuilder
+					topCircle(&arc, cx, cy, rad)
+					strokeStyled(p, trimPath(arc.Commands(), done), svg.StrokeStyle{
+						Width: width,
+						Cap:   svg.CapRound,
+						Join:  svg.JoinRound,
+					}, ink.Paint())
+				}
+				if done >= 1 {
+					var check paint.PathBuilder
+					in := rad - width
+					check.MoveTo(cx-in*0.55, cy+in*0.02)
+					check.LineTo(cx-in*0.12, cy+in*0.45)
+					check.LineTo(cx+in*0.6, cy-in*0.4)
+					p.StrokePath(check.Commands(), width*0.85, ink.Paint())
+				}
+			})
+	})
+	return out
 }
 
 func topCircle(path *paint.PathBuilder, cx, cy, r float32) {

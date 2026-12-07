@@ -52,17 +52,20 @@ func (s Swatch) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 	if s.Selected {
 		states |= input.AccessChecked | input.AccessSelected
 	}
-	button := control.Button(c.KeyStr(s.Key), s.Action, control.ButtonOpts{
-		Label:         s.Label,
-		Role:          input.RoleRadio,
-		PreserveFocus: true,
-	}).
-		Focusable().
-		Access(ui.Access{Role: input.RoleRadio, Label: s.Label, States: states, Actions: input.ActionPress}).
-		Size(ui.Px(size), ui.Px(size)).
-		Radius(size/2).
-		Bg(s.Color).
-		Border(ui.Border{Width: 2 * scale / theme.DefaultUIFontSize, Color: ring})
+	var button ui.Handle
+	ui.Key(c, s.Key, func() {
+		button = control.Button(c, s.Action, control.ButtonOpts{
+			Label:         s.Label,
+			Role:          input.RoleRadio,
+			PreserveFocus: true,
+		}).
+			Focusable().
+			Access(ui.Access{Role: input.RoleRadio, Label: s.Label, States: states, Actions: input.ActionPress}).
+			Size(ui.Px(size), ui.Px(size)).
+			Radius(size/2).
+			Bg(s.Color).
+			Border(ui.Border{Width: 2 * scale / theme.DefaultUIFontSize, Color: ring})
+	})
 	return Hint(c, semantic, button, s.Label, "", HintAbove)
 }
 
@@ -76,44 +79,46 @@ type MenuButton struct {
 
 func (b MenuButton) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 	scale := UIFontSize(c)
-	open := ui.Use(c.KeyStr("mb-open-"+b.Key), func() *ui.State[bool] {
-		return ui.NewState(false)
-	})
-	var m Menu
-	if b.Build != nil {
-		b.Build(&m)
-	}
 	var trig ui.Handle
-	overlay.Menu(c.KeyStr(b.Key), open, m.overlayItems(c.Surface()),
-		func(c *ui.Ctx, h ui.Handle, opened bool) {
-			trig = IconButton{
-				Key:       b.Key + "-btn",
-				Label:     b.Label,
-				Icon:      b.Icon,
-				Style:     SubtleButton,
-				Size:      CompactButton,
-				Selected:  opened,
-				IconColor: semantic.Icon.Muted,
-				Animate:   b.Animate,
-				Action: func() {
-					open.Set(!open.Peek())
-				},
-			}.View(c, semantic)
-			// Attach overlay.Menu's accessibility & keyboard handling onto trig.
-			_ = h
-		},
-		func(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overlay.MenuRenderItemState) {
-			renderIncipitMenuItem(c, h, it, st, semantic, scale, func() { open.Set(false) })
-		},
-		overlay.MenuOpts{
-			Label:      b.Label,
-			ZOrder:     240,
-			Transition: PopoverTransition(scale, b.Animate),
-			RenderContainer: func(c *ui.Ctx, h ui.Handle, st ui.PresenceState) {
-				renderIncipitMenuContainer(c, h, st, semantic, scale)
+	ui.Key(c, b.Key, func() {
+		open := ui.Use(c, func() *ui.State[bool] {
+			return ui.NewState(false)
+		})
+		var m Menu
+		if b.Build != nil {
+			b.Build(&m)
+		}
+		overlay.Menu(c, open, m.overlayItems(c.Surface()),
+			func(c *ui.Ctx, h ui.Handle, opened bool) {
+				trig = IconButton{
+					Key:       b.Key + "-btn",
+					Label:     b.Label,
+					Icon:      b.Icon,
+					Style:     SubtleButton,
+					Size:      CompactButton,
+					Selected:  opened,
+					IconColor: semantic.Icon.Muted,
+					Animate:   b.Animate,
+					Action: func() {
+						open.Set(!open.Peek())
+					},
+				}.View(c, semantic)
+				// Attach overlay.Menu's accessibility & keyboard handling onto trig.
+				_ = h
 			},
-		},
-	)
+			func(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overlay.MenuRenderItemState) {
+				renderIncipitMenuItem(c, h, it, st, semantic, scale, func() { open.Set(false) })
+			},
+			overlay.MenuOpts{
+				Label:      b.Label,
+				ZOrder:     240,
+				Transition: PopoverTransition(scale, b.Animate),
+				RenderContainer: func(c *ui.Ctx, h ui.Handle, st ui.PresenceState) {
+					renderIncipitMenuContainer(c, h, st, semantic, scale)
+				},
+			},
+		)
+	})
 	return trig
 }
 
@@ -180,29 +185,33 @@ type NumberField struct {
 func (n NumberField) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 	scale := UIFontSize(c)
 	metrics := theme.DefaultControls.Scaled(scale)
-	return ui.Row(c.KeyStr(n.Key)).H(ui.Px(metrics.Height)).Shrink(0).Align(ui.AlignStart, ui.AlignCenter).
-		Gap(theme.Space04.DIPs(scale)).PadXY(theme.Space04.DIPs(scale), 0).
-		Radius(metrics.Radius).Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).
-		Bg(semantic.Surface.Inset).Body(func() {
-		IconButton{
-			Key: "decrease", Label: locales.Decrease(n.Label), Icon: IconMinus.SVG(),
-			Style: SubtleButton, Size: CompactButton, Disabled: !n.CanDecrease,
-			Animate: n.Animate, IconColor: semantic.Icon.Muted, Action: n.Decrease,
-		}.View(c, semantic)
-		ui.Box(c).MinW(ui.Px(58*scale/theme.DefaultUIFontSize)).
-			Align(ui.AlignCenter, ui.AlignCenter).Body(func() {
-			pt := theme.TextSmall.Size(scale)
-			Lift(ui.Text(c, n.Value, ui.TextStyle{
-				Family:     theme.UIFontFamily,
-				Size:       pt,
-				LineHeight: theme.TextSmall.LineHeight(scale) / max(pt, 1),
-				Features:   "tnum",
-			}).Fg(semantic.Text.Default).MaxLines(1), capLift(c, pt))
+	var out ui.Handle
+	ui.Key(c, n.Key, func() {
+		out = ui.Row(c).H(ui.Px(metrics.Height)).Shrink(0).Align(ui.AlignStart, ui.AlignCenter).
+			Gap(theme.Space04.DIPs(scale)).PadXY(theme.Space04.DIPs(scale), 0).
+			Radius(metrics.Radius).Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).
+			Bg(semantic.Surface.Inset).Body(func() {
+			IconButton{
+				Key: "decrease", Label: locales.Decrease(n.Label), Icon: IconMinus.SVG(),
+				Style: SubtleButton, Size: CompactButton, Disabled: !n.CanDecrease,
+				Animate: n.Animate, IconColor: semantic.Icon.Muted, Action: n.Decrease,
+			}.View(c, semantic)
+			ui.Box(c).MinW(ui.Px(58*scale/theme.DefaultUIFontSize)).
+				Align(ui.AlignCenter, ui.AlignCenter).Body(func() {
+				pt := theme.TextSmall.Size(scale)
+				Lift(ui.Text(c, n.Value, ui.TextStyle{
+					Family:     theme.UIFontFamily,
+					Size:       pt,
+					LineHeight: theme.TextSmall.LineHeight(scale) / max(pt, 1),
+					Features:   "tnum",
+				}).Fg(semantic.Text.Default).MaxLines(1), capLift(c, pt))
+			})
+			IconButton{
+				Key: "increase", Label: locales.Increase(n.Label), Icon: IconPlus.SVG(),
+				Style: SubtleButton, Size: CompactButton, Disabled: !n.CanIncrease,
+				Animate: n.Animate, IconColor: semantic.Icon.Muted, Action: n.Increase,
+			}.View(c, semantic)
 		})
-		IconButton{
-			Key: "increase", Label: locales.Increase(n.Label), Icon: IconPlus.SVG(),
-			Style: SubtleButton, Size: CompactButton, Disabled: !n.CanIncrease,
-			Animate: n.Animate, IconColor: semantic.Icon.Muted, Action: n.Increase,
-		}.View(c, semantic)
 	})
+	return out
 }

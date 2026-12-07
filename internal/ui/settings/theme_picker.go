@@ -102,20 +102,27 @@ func (s *State) themePickerRow(c *ui.Ctx, semantic theme.Theme, dark bool, label
 	}
 	scale := s.Theme.UIFontSize
 	animate := s.motion(c)
-	openSt := ui.Use(c.KeyStr("theme-picker-open-"+slotKey), func() *ui.State[bool] {
-		return ui.NewState(false)
+	var (
+		openSt  *ui.State[bool]
+		revSt   *ui.State[uint64]
+		wasOpen *bool
+	)
+	ui.Key(c, slotKey, func() {
+		openSt = ui.Use(c, func() *ui.State[bool] {
+			return ui.NewState(false)
+		})
+		revSt = ui.Use(c, func() *ui.State[uint64] {
+			return ui.NewState[uint64](0)
+		})
+		wantOpen := s.themePicker.isOpen(dark)
+		if openSt.Peek() != wantOpen {
+			openSt.Set(wantOpen)
+		}
+		if wantOpen {
+			revSt.Set(revSt.Peek() + 1)
+		}
+		wasOpen = ui.Use(c, func() *bool { return new(bool) })
 	})
-	revSt := ui.Use(c.KeyStr("theme-picker-rev-"+slotKey), func() *ui.State[uint64] {
-		return ui.NewState[uint64](0)
-	})
-	wantOpen := s.themePicker.isOpen(dark)
-	if openSt.Peek() != wantOpen {
-		openSt.Set(wantOpen)
-	}
-	if wantOpen {
-		revSt.Set(revSt.Peek() + 1)
-	}
-	wasOpen := ui.Use(c.KeyStr("theme-picker-was-"+slotKey), func() *bool { return new(bool) })
 
 	components.SettingRow{
 		Label:       label,
@@ -123,41 +130,43 @@ func (s *State) themePickerRow(c *ui.Ctx, semantic theme.Theme, dark bool, label
 		Reset:       reset,
 		ResetIcon:   components.IconUndo.SVG(),
 		Control: func() {
-			overlay.Popover(c.KeyStr("theme-picker-popover-"+slotKey), openSt,
-				func(c *ui.Ctx, trigH ui.Handle, opened bool) {
-					if opened && !*wasOpen {
-						s.themePicker = themePickerState{open: true, dark: dark}
-					} else if !opened && *wasOpen && s.themePicker.dark == dark {
-						s.themePicker.open = false
-					}
-					s.themePicker.wasOpen = *wasOpen
-					*wasOpen = opened
-					choicePopoverTrigger(c, trigH, semantic, themeDisplayName(current), opened, animate)
-				},
-				func(c *ui.Ctx, p overlay.PopoverContent) {
-					_ = revSt.Get(c)
-					items := s.themePickerItems(dark, current.Spec.ID)
-					s.themePickerPanel(c, semantic, p, dark, items, label, revSt)
-				},
-				overlay.PopoverOpts{
-					Anchor: ui.AnchorOpts{
-						Side:   ui.AnchorBottom,
-						Align:  ui.AnchorStart,
-						Offset: theme.Space04.DIPs(scale),
-						Margin: 8,
-					},
-					ZOrder:     220,
-					HasPopup:   input.PopupDialog,
-					Label:      themeDisplayName(current),
-					Transition: components.PopoverTransition(scale, animate),
-					OnDismiss: func(_ focus.DismissReason) {
-						if s.themePicker.dark == dark {
+			ui.Key(c, slotKey, func() {
+				overlay.Popover(c, openSt,
+					func(c *ui.Ctx, trigH ui.Handle, opened bool) {
+						if opened && !*wasOpen {
+							s.themePicker = themePickerState{open: true, dark: dark}
+						} else if !opened && *wasOpen && s.themePicker.dark == dark {
 							s.themePicker.open = false
 						}
-						*wasOpen = false
+						s.themePicker.wasOpen = *wasOpen
+						*wasOpen = opened
+						choicePopoverTrigger(c, trigH, semantic, themeDisplayName(current), opened, animate)
 					},
-				},
-			)
+					func(c *ui.Ctx, p overlay.PopoverContent) {
+						_ = revSt.Get(c)
+						items := s.themePickerItems(dark, current.Spec.ID)
+						s.themePickerPanel(c, semantic, p, dark, items, label, revSt)
+					},
+					overlay.PopoverOpts{
+						Anchor: ui.AnchorOpts{
+							Side:   ui.AnchorBottom,
+							Align:  ui.AnchorStart,
+							Offset: theme.Space04.DIPs(scale),
+							Margin: 8,
+						},
+						ZOrder:     220,
+						HasPopup:   input.PopupDialog,
+						Label:      themeDisplayName(current),
+						Transition: components.PopoverTransition(scale, animate),
+						OnDismiss: func(_ focus.DismissReason) {
+							if s.themePicker.dark == dark {
+								s.themePicker.open = false
+							}
+							*wasOpen = false
+						},
+					},
+				)
+			})
 		},
 	}.View(c, semantic)
 }
@@ -203,22 +212,24 @@ func (s *State) customThemesRow(c *ui.Ctx, semantic theme.Theme, scale float32, 
 					}.View(c, semantic)
 				})
 				if len(s.ThemeIssues) > 0 {
-					ui.Col(c.KeyStr("theme-issues-box")).W(ui.Pct(1)).MinW(ui.Px(0)).
-						PadXY(theme.Space12.DIPs(scale), theme.Space08.DIPs(scale)).
-						Gap(theme.Space02.DIPs(scale)).
-						Radius(controls.InnerRadius).
-						Border(ui.Border{Width: components.Rim, Color: semantic.Status.Warning.Border}).
-						Bg(semantic.Status.Warning.Background).Body(func() {
-						components.Label(c, locales.ThemeLoadIssues(len(s.ThemeIssues)), theme.TextSmall, semantic.Status.Warning.Foreground).
-							W(ui.Pct(1)).MinW(ui.Px(0))
-						for _, issue := range s.ThemeIssues[:min(3, len(s.ThemeIssues))] {
-							line := issue.Name
-							if issue.Err != nil {
-								line = fmt.Sprintf("%s: %v", issue.Name, issue.Err)
+					ui.Key(c, "theme-issues", func() {
+						ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).
+							PadXY(theme.Space12.DIPs(scale), theme.Space08.DIPs(scale)).
+							Gap(theme.Space02.DIPs(scale)).
+							Radius(controls.InnerRadius).
+							Border(ui.Border{Width: components.Rim, Color: semantic.Status.Warning.Border}).
+							Bg(semantic.Status.Warning.Background).Body(func() {
+							components.Label(c, locales.ThemeLoadIssues(len(s.ThemeIssues)), theme.TextSmall, semantic.Status.Warning.Foreground).
+								W(ui.Pct(1)).MinW(ui.Px(0))
+							for _, issue := range s.ThemeIssues[:min(3, len(s.ThemeIssues))] {
+								line := issue.Name
+								if issue.Err != nil {
+									line = fmt.Sprintf("%s: %v", issue.Name, issue.Err)
+								}
+								components.Label(c, line, theme.TextXSmall, semantic.Text.Muted).
+									W(ui.Pct(1)).MinW(ui.Px(0)).MaxLines(2).Truncate(ui.TruncateEnd)
 							}
-							components.Label(c, line, theme.TextXSmall, semantic.Text.Muted).
-								W(ui.Pct(1)).MinW(ui.Px(0)).MaxLines(2).Truncate(ui.TruncateEnd)
-						}
+						})
 					})
 				}
 			})
@@ -364,7 +375,7 @@ func (s *State) themePickerPanel(
 				return
 			}
 
-			ui.Col(c.KeyStr("theme-picker-list")).W(ui.Pct(1)).MaxH(ui.Px(280*k)).
+			ui.Col(c).W(ui.Pct(1)).MaxH(ui.Px(280*k)).
 				ScrollState(s.themePicker.scroll, ui.ScrollOpts{Axes: ui.ScrollVertical}).Body(func() {
 				ui.Col(c).W(ui.Pct(1)).PadEnd(theme.Space12.DIPs(scale)).Gap(theme.Space02.DIPs(scale)).Body(func() {
 					for i, item := range items {
@@ -389,19 +400,20 @@ func (s *State) themePickerOption(
 ) {
 	scale := s.Theme.UIFontSize
 	v := c.View()
-	ui.Row(c.KeyStr("theme-opt-wrap-" + item.entry.Spec.ID)).W(ui.Pct(1)).MinW(ui.Px(0)).
-		Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space04.DIPs(scale)).Body(func() {
-		activate := func() {
-			s.chooseThemeScheme(dark, item.entry.Spec.ID)
-			s.themePicker.open = false
-			pop.Close()
-			v.RequestFrame()
-		}
-		states := input.AccessFocusable
-		if item.selected {
-			states |= input.AccessSelected
-		}
-		row := ui.Row(c.KeyStr("theme-opt-" + item.entry.Spec.ID)).
+	ui.Key(c, item.entry.Spec.ID, func() {
+		ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).
+			Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space04.DIPs(scale)).Body(func() {
+			activate := func() {
+				s.chooseThemeScheme(dark, item.entry.Spec.ID)
+				s.themePicker.open = false
+				pop.Close()
+				v.RequestFrame()
+			}
+			states := input.AccessFocusable
+			if item.selected {
+				states |= input.AccessSelected
+			}
+			row := ui.Row(c).
 			Focusable().PreserveFocus().Cursor(input.CursorPointer).
 			Access(ui.Access{
 				Role:    input.RoleListItem,
@@ -470,6 +482,7 @@ func (s *State) themePickerOption(
 				},
 			}.View(c, semantic)
 		}
+		})
 	})
 }
 

@@ -91,19 +91,21 @@ func (s *State) SectionView(c *ui.Ctx, semantic theme.Theme, id, words string) {
 		}
 		for _, sec := range s.appendSections(nil, category, query, key) {
 			scale := s.Theme.UIFontSize
-			ui.Col(c.KeyStr("settings-section-"+id)).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(theme.Space08.DIPs(scale)).Body(func() {
-				components.Label(c, sec.Category.Title(), theme.TextXSmall, semantic.Text.Muted).
-					PadXY(theme.Space04.DIPs(scale), 0)
-				switch sec.Category {
-				case appsettings.Appearance:
-					s.appearanceSection(c, semantic, sec)
-				case appsettings.Editor:
-					s.editorSection(c, semantic, sec.Key, query)
-				case appsettings.Notebook:
-					s.notebookSection(c, semantic, sec)
-				case appsettings.Keymap:
-					s.keymapSection(c, semantic, sec, query)
-				}
+			ui.Key(c, id, func() {
+				ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(theme.Space08.DIPs(scale)).Body(func() {
+					components.Label(c, sec.Category.Title(), theme.TextXSmall, semantic.Text.Muted).
+						PadXY(theme.Space04.DIPs(scale), 0)
+					switch sec.Category {
+					case appsettings.Appearance:
+						s.appearanceSection(c, semantic, sec)
+					case appsettings.Editor:
+						s.editorSection(c, semantic, sec.Key, query)
+					case appsettings.Notebook:
+						s.notebookSection(c, semantic, sec)
+					case appsettings.Keymap:
+						s.keymapSection(c, semantic, sec, query)
+					}
+				})
 			})
 		}
 		return

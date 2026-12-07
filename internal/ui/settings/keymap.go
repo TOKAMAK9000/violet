@@ -173,67 +173,73 @@ func (s *State) shortcutRow(
 	host := "row-" + string(shortcut.Command)
 	recording := s.keyEditing == shortcut.Command && s.keyHost == host
 	v := c.View()
-	hovered := ui.Use(c.KeyStr("sc-hov-"+string(shortcut.Command)), func() *bool { return new(bool) })
-	hoverTarget := float32(0)
-	if *hovered && !recording {
-		hoverTarget = 1
-	}
-	hover := components.Follow(c, "sc-hov-f-"+string(shortcut.Command), hoverTarget, components.MotionQuick, animate)
-	block := ui.Col(c.KeyStr("shortcut-" + string(shortcut.Command))).
-		Shrink(0).W(ui.Pct(1)).MinW(ui.Px(0)).
-		OnHover(func(entered bool) {
-			*hovered = entered
-			v.RequestFrame()
-		})
+	ui.Key(c, shortcut.Command, func() {
+		hovered := ui.Use(c, func() *bool { return new(bool) })
+		hoverTarget := float32(0)
+		if *hovered && !recording {
+			hoverTarget = 1
+		}
+		hover := components.Follow(c, "sc-hov-f-"+string(shortcut.Command), hoverTarget, components.MotionQuick, animate)
+		block := ui.Col(c).
+			Shrink(0).W(ui.Pct(1)).MinW(ui.Px(0)).
+			OnHover(func(entered bool) {
+				*hovered = entered
+				v.RequestFrame()
+			})
 
-	swap := func(key string, grow float32, content func()) {
-		part := ui.Row(c.KeyStr(key)).Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space12.DIPs(scale))
-		if grow > 0 {
-			part = part.W(ui.Flex(grow)).MinW(ui.Px(0))
-		} else {
-			part = part.Shrink(0)
-		}
-		if animate {
-			part = part.LayoutTransition(components.Settle(components.MotionNormal))
-		}
-		part.Body(content)
-	}
-	block.Body(func() {
-		ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).Align(ui.AlignStart, ui.AlignCenter).
-			MinH(ui.Px(theme.DefaultControls.Scaled(scale).Row+theme.Space08.DIPs(scale))).
-			Gap(theme.Space12.DIPs(scale)).
-			Pad(ui.PadTRBL(theme.Space08.DIPs(scale), inset, theme.Space08.DIPs(scale), start)).
-			Body(func() {
-				ui.Row(c).W(ui.Flex(1)).MinW(ui.Px(0)).Align(ui.AlignStart, ui.AlignCenter).
-					Gap(theme.Space08.DIPs(scale)).Body(func() {
-					components.Label(c, shortcut.Label, theme.TextDefault, semantic.Text.Default).
-						MinW(ui.Px(0)).MaxLines(1).Truncate(ui.TruncateEnd)
-					if shortcut.Overridden {
-						s.tag(c, semantic, locales.Custom())
-					}
-					s.policyBadge(c, semantic, shortcut)
-				})
-				if recording {
-					conflict := s.keyConflict
-					swap("capture", 1.6, func() {
-						// As tall as the keys it stands in for, so the row
-						// keeps its height.
-						line := s.shortcutCapture(shortcut.Command, true, conflict)
-						line.Height = keysHeight(scale)
-						s.captureLine(c, semantic, line)
-					})
-					return
+		swap := func(key string, grow float32, content func()) {
+			ui.Key(c, key, func() {
+				part := ui.Row(c).Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space12.DIPs(scale))
+				if grow > 0 {
+					part = part.W(ui.Flex(grow)).MinW(ui.Px(0))
+				} else {
+					part = part.Shrink(0)
 				}
-				swap("keys", 0, func() {
-					s.shortcutActions(c, semantic, shortcut, hover)
-					s.shortcutKeys(c, semantic, shortcut, host)
-				})
-			})
-		if !last {
-			ui.Row(c).W(ui.Pct(1)).PadStart(start).Body(func() {
-				components.HorizontalDivider(c, semantic, components.VariantDivider)
+				if animate {
+					part = part.LayoutTransition(components.Settle(components.MotionNormal))
+				}
+				part.Body(content)
 			})
 		}
+		block.Body(func() {
+			ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).Align(ui.AlignStart, ui.AlignCenter).
+				MinH(ui.Px(theme.DefaultControls.Scaled(scale).Row+theme.Space08.DIPs(scale))).
+				Gap(theme.Space12.DIPs(scale)).
+				Pad(ui.PadTRBL(theme.Space08.DIPs(scale), inset, theme.Space08.DIPs(scale), start)).
+				Body(func() {
+					ui.Row(c).W(ui.Flex(1)).MinW(ui.Px(0)).Align(ui.AlignStart, ui.AlignCenter).
+						Gap(theme.Space08.DIPs(scale)).Body(func() {
+						components.Label(c, shortcut.Label, theme.TextDefault, semantic.Text.Default).
+							MinW(ui.Px(0)).MaxLines(1).Truncate(ui.TruncateEnd)
+						if shortcut.Overridden {
+							ui.Key(c, "custom", func() {
+								s.tag(c, semantic, locales.Custom())
+							})
+						}
+						s.policyBadge(c, semantic, shortcut)
+					})
+					if recording {
+						conflict := s.keyConflict
+						swap("capture", 1.6, func() {
+							// As tall as the keys it stands in for, so the row
+							// keeps its height.
+							line := s.shortcutCapture(shortcut.Command, true, conflict)
+							line.Height = keysHeight(scale)
+							s.captureLine(c, semantic, line)
+						})
+						return
+					}
+					swap("keys", 0, func() {
+						s.shortcutActions(c, semantic, shortcut, hover)
+						s.shortcutKeys(c, semantic, shortcut, host)
+					})
+				})
+			if !last {
+				ui.Row(c).W(ui.Pct(1)).PadStart(start).Body(func() {
+					components.HorizontalDivider(c, semantic, components.VariantDivider)
+				})
+			}
+		})
 	})
 }
 
@@ -284,17 +290,18 @@ func (s *State) shortcutKeys(c *ui.Ctx, semantic theme.Theme, shortcut appsettin
 	animate := s.motion(c)
 	v := c.View()
 	tkey := triggerKey(host, shortcut.Command)
-	nodeKey := c.KeyStrID("keys-" + string(shortcut.Command))
+	btnRef := ui.UseRef(c)
 	// The keys draw their own ring, the one a key in a sentence draws, for
 	// a focus the keyboard brought; given back after recording, quietly.
-	ring := s.keyRing(c, nodeKey, tkey, false, animate)
+	ring := s.keyRing(c, btnRef, tkey, false, animate)
 
 	activate := func() {
 		s.startRecording(shortcut.Command, host)
 		v.RequestFrame()
 	}
 
-	button := ui.Row(c.KeyStr("keys-" + string(shortcut.Command))).
+	button := ui.Row(c).
+		Ref(btnRef).
 		Focusable().
 		Cursor(input.CursorPointer).
 		Access(ui.Access{
@@ -332,19 +339,23 @@ func (s *State) shortcutKeys(c *ui.Ctx, semantic theme.Theme, shortcut appsettin
 	}
 	button.Body(func() {
 		if len(shortcut.Bindings) == 0 {
-			ui.Row(c.KeyStr("unbound")).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
-				components.CenteredLabel(c, locales.AddShortcut(), theme.TextSmall, semantic.Text.Muted)
+			ui.Key(c, "unbound", func() {
+				ui.Row(c).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
+					components.CenteredLabel(c, locales.AddShortcut(), theme.TextSmall, semantic.Text.Muted)
+				})
 			})
 			return
 		}
 		for _, binding := range shortcut.Bindings {
 			binding := binding
-			ui.Row(c.KeyStr(binding.String())).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
-				s.keycaps(c, semantic, binding, false)
+			ui.Key(c, binding.String(), func() {
+				ui.Row(c).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
+					s.keycaps(c, semantic, binding, false)
+				})
 			})
 		}
 	})
-	s.returnFocus(c, button.Key(), tkey)
+	s.returnFocus(c, btnRef, tkey)
 }
 
 // keysHeight is how tall a row's keys stand, and the capture line that
@@ -363,7 +374,7 @@ func (s *State) keycaps(c *ui.Ctx, semantic theme.Theme, chord keymap.Chord, com
 
 func (s *State) tag(c *ui.Ctx, semantic theme.Theme, text string) {
 	scale := s.Theme.UIFontSize
-	tag := ui.Row(c.KeyStr("tag-" + text))
+	tag := ui.Row(c)
 	components.BadgeFrame(tag, scale).
 		Bg(semantic.Surface.Inset).Body(func() {
 		components.CenteredLabel(c, text, theme.TextXSmall, semantic.Text.Muted)
@@ -389,7 +400,7 @@ func (s *State) policyBadge(c *ui.Ctx, semantic theme.Theme, shortcut appsetting
 			s.Find(title)
 		}
 	}
-	badge := ui.Row(c.KeyStr("policy-" + string(shortcut.Command))).
+	badge := ui.Row(c).
 		Access(ui.Access{
 			Role:    input.RoleButton,
 			Label:   locales.OpenPolicy(title),

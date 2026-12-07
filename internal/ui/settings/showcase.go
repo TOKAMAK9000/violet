@@ -123,21 +123,23 @@ func (st *stageState) scheduleDraw(v *ui.View, delay time.Duration) {
 // paints nothing and so plays nothing.
 func (s ShowcaseStage) View(c *ui.Ctx) {
 	animate := s.Animate && !c.Env().Preferences.ReduceMotion
-	state := ui.Use(c.KeyStr("showcase-st-"+s.Key), func() *stageState { return &stageState{} })
-	state.c = c
-	state.view = c.View()
-	now := c.Now()
-	if state.player == nil {
-		state.player = appsettings.NewShowcasePlayer(s.Script, s.Policy, s.Values, state.open, now)
-	} else {
-		state.player.Configure(s.Values, now)
-	}
-	box := ui.Box(c.KeyStr(s.Key)).W(ui.Pct(1)).H(ui.Px(s.Height)).
-		Radius(s.Radius).Bg(s.Theme.Surface.Page).
-		Border(ui.Border{Width: 1, Color: s.Theme.Border.Variant}).Clip(ui.ClipRounded)
-	state.boxKey = box.Key()
-	box.Draw(func(p *paint.Painter, rect geom.RectF) {
-		state.paint(p, rect, s, animate)
+	ui.Key(c, s.Key, func() {
+		state := ui.Use(c, func() *stageState { return &stageState{} })
+		state.c = c
+		state.view = c.View()
+		now := c.Now()
+		if state.player == nil {
+			state.player = appsettings.NewShowcasePlayer(s.Script, s.Policy, s.Values, state.open, now)
+		} else {
+			state.player.Configure(s.Values, now)
+		}
+		box := ui.Box(c).W(ui.Pct(1)).H(ui.Px(s.Height)).
+			Radius(s.Radius).Bg(s.Theme.Surface.Page).
+			Border(ui.Border{Width: 1, Color: s.Theme.Border.Variant}).Clip(ui.ClipRounded)
+		state.boxKey = box.Key()
+		box.Draw(func(p *paint.Painter, rect geom.RectF) {
+			state.paint(p, rect, s, animate)
+		})
 	})
 }
 

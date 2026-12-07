@@ -80,13 +80,17 @@ type SettingGroup struct {
 
 func (g SettingGroup) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 	scale := UIFontSize(c)
-	return ui.Col(c.KeyStr(g.Key)).
-		Access(ui.Access{Role: input.RoleGroup, Label: g.Label}).
-		Shrink(0).W(ui.Pct(1)).MinW(ui.Px(0)).
-		Radius(theme.DefaultControls.Scaled(scale).PanelRadius).
-		Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).
-		Bg(semantic.Surface.Page).Clip(ui.ClipRounded).
-		Body(g.Children)
+	var out ui.Handle
+	ui.Key(c, g.Key, func() {
+		out = ui.Col(c).
+			Access(ui.Access{Role: input.RoleGroup, Label: g.Label}).
+			Shrink(0).W(ui.Pct(1)).MinW(ui.Px(0)).
+			Radius(theme.DefaultControls.Scaled(scale).PanelRadius).
+			Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).
+			Bg(semantic.Surface.Page).Clip(ui.ClipRounded).
+			Body(g.Children)
+	})
+	return out
 }
 
 // SectionHeader titles a SettingGroup.

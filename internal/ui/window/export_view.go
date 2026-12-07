@@ -71,7 +71,7 @@ func (a *AppState) exportView(c *ui.Ctx) {
 	theme.Provide(c, a.Shell.Settings, semantic, func() {
 		components.Menus(c, semantic, a.Shell.Settings.DrawnMenus, func() {
 			m := newExportMetrics(c)
-			ui.Col(c.KeyStr("export-root")).
+			ui.Col(c).
 				Fill().
 				Bg(semantic.Surface.Background).
 				PadAll(m.pad).
@@ -184,7 +184,7 @@ func (a *AppState) exportSummary(job *exportJob) string {
 
 // panel is a bordered surface holding a part of the window.
 func panel(c *ui.Ctx, semantic theme.Theme, m exportMetrics, key string) ui.Handle {
-	return ui.Col(c.Key(key)).MinSize(ui.Px(0), ui.Px(0)).Radius(m.radius).
+	return ui.Col(c).MinSize(ui.Px(0), ui.Px(0)).Radius(m.radius).
 		Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).Bg(semantic.Surface.Page).Clip(ui.ClipRounded)
 }
 
@@ -204,7 +204,7 @@ func (a *AppState) exportFiles(c *ui.Ctx, semantic theme.Theme, m exportMetrics,
 				W(ui.Flex(1)).MinW(ui.Px(0)).MaxLines(1)
 			a.exportPlace(c, semantic, m, job)
 		})
-		ui.Box(c.Key("export-tree")).W(ui.Pct(1)).H(ui.Flex(1)).MinH(ui.Px(0)).
+		ui.Box(c).W(ui.Pct(1)).H(ui.Flex(1)).MinH(ui.Px(0)).
 			Scroll(ui.ScrollOpts{Axes: ui.ScrollVertical}).Body(func() {
 			ui.Col(c).W(ui.Pct(1)).PadAll(theme.Space06.DIPs(m.scale)).Body(func() {
 				a.exportTree(c, semantic, m, job)
@@ -286,35 +286,37 @@ func (a *AppState) exportTree(c *ui.Ctx, semantic theme.Theme, m exportMetrics, 
 // exportRow is one file of the plan in the list.
 func (a *AppState) exportRow(c *ui.Ctx, semantic theme.Theme, m exportMetrics, job *exportJob, f export.File, lead float32) {
 	chosen := f.Path == job.shown
-	row := control.Button(c.Key("file:"+f.Path), func() {
-		job.shown = f.Path
-		invalidateSurface(c.Surface())
-	}, control.ButtonOpts{
-		Label:         f.Name(),
-		PreserveFocus: true,
-	}).W(ui.Pct(1)).H(ui.Px(m.row)).
-		Pad(ui.PadTRBL(0, theme.Space08.DIPs(m.scale), 0, lead)).
-		Gap(theme.Space08.DIPs(m.scale)).
-		Align(ui.AlignStart, ui.AlignCenter).
-		Radius(m.inner).
-		LookTransition(components.LookSpec(true))
-	if chosen {
-		row = row.Bg(semantic.Surface.Chosen)
-	} else {
-		row = row.Bg(ui.Transparent).HoverBg(semantic.Element.Hover)
-	}
-	row.Body(func() {
-		components.Icon(c, fileIcon(f).SVG(), m.icon, fileInk(semantic, f)).Shrink(0)
-		components.CenteredLabel(c, f.Name(), theme.RowTitle, semantic.Text.Default).
-			Truncate(ui.TruncateMiddle).MinW(ui.Px(0)).W(ui.Flex(1))
-		if f.Wanted != "" {
-			badge := components.BadgeFrame(ui.Row(c), m.scale).Bg(semantic.Status.Warning.Background).Body(func() {
-				components.CenteredLabel(c, locales.ExportRenamed(), theme.TextXSmall, semantic.Status.Warning.Foreground)
-			})
-			components.Hint(c, semantic, badge, locales.ExportRenamedHint(f.Wanted), "", components.HintAbove)
+	ui.Key(c, f.Path, func() {
+		row := control.Button(c, func() {
+			job.shown = f.Path
+			invalidateSurface(c.Surface())
+		}, control.ButtonOpts{
+			Label:         f.Name(),
+			PreserveFocus: true,
+		}).W(ui.Pct(1)).H(ui.Px(m.row)).
+			Pad(ui.PadTRBL(0, theme.Space08.DIPs(m.scale), 0, lead)).
+			Gap(theme.Space08.DIPs(m.scale)).
+			Align(ui.AlignStart, ui.AlignCenter).
+			Radius(m.inner).
+			LookTransition(components.LookSpec(true))
+		if chosen {
+			row = row.Bg(semantic.Surface.Chosen)
+		} else {
+			row = row.Bg(ui.Transparent).HoverBg(semantic.Element.Hover)
 		}
-		components.CenteredLabel(c, fileMeasure(*job.plan, f), theme.RowMeta, semantic.Text.Muted).
-			Shrink(0).FontFeatures("tnum")
+		row.Body(func() {
+			components.Icon(c, fileIcon(f).SVG(), m.icon, fileInk(semantic, f)).Shrink(0)
+			components.CenteredLabel(c, f.Name(), theme.RowTitle, semantic.Text.Default).
+				Truncate(ui.TruncateMiddle).MinW(ui.Px(0)).W(ui.Flex(1))
+			if f.Wanted != "" {
+				badge := components.BadgeFrame(ui.Row(c), m.scale).Bg(semantic.Status.Warning.Background).Body(func() {
+					components.CenteredLabel(c, locales.ExportRenamed(), theme.TextXSmall, semantic.Status.Warning.Foreground)
+				})
+				components.Hint(c, semantic, badge, locales.ExportRenamedHint(f.Wanted), "", components.HintAbove)
+			}
+			components.CenteredLabel(c, fileMeasure(*job.plan, f), theme.RowMeta, semantic.Text.Muted).
+				Shrink(0).FontFeatures("tnum")
+		})
 	})
 }
 
@@ -408,33 +410,35 @@ func previewText(c *ui.Ctx, semantic theme.Theme, m exportMetrics, plan export.P
 	size := theme.RowNote.Size(m.scale)
 	lineH := size * 1.55
 	gutter := float32(len(strconv.Itoa(len(lines))))*size*0.62 + 4*m.k
-	ui.Box(c.Key("preview:"+f.Path)).H(ui.Flex(1)).MinH(ui.Px(0)).W(ui.Pct(1)).
-		Scroll(ui.ScrollOpts{Axes: ui.ScrollVertical}).Body(func() {
-		ui.Col(c).W(ui.Pct(1)).PadAll(m.inset).Body(func() {
-			for i, line := range lines {
-				ink := semantic.Text.Default
-				if i < front {
-					ink = semantic.Accent.Foreground
+	ui.Key(c, f.Path, func() {
+		ui.Box(c).H(ui.Flex(1)).MinH(ui.Px(0)).W(ui.Pct(1)).
+			Scroll(ui.ScrollOpts{Axes: ui.ScrollVertical}).Body(func() {
+			ui.Col(c).W(ui.Pct(1)).PadAll(m.inset).Body(func() {
+				for i, line := range lines {
+					ink := semantic.Text.Default
+					if i < front {
+						ink = semantic.Accent.Foreground
+					}
+					ui.Row(c).W(ui.Pct(1)).Gap(m.inset).Align(ui.AlignStart, ui.AlignStart).Body(func() {
+						ui.Text(c, strconv.Itoa(i+1), ui.TextStyle{
+							Family:     theme.MonoFontFamily,
+							Size:       size * 0.9,
+							LineHeight: lineH / max(size*0.9, 1),
+						}).Fg(semantic.Text.Muted).W(ui.Px(gutter)).Shrink(0).
+							TextAlign(ui.TextAlignEnd).FontFeatures("tnum").PassThrough()
+						ui.Text(c, line, ui.TextStyle{
+							Family:     theme.MonoFontFamily,
+							Size:       size,
+							LineHeight: lineH / max(size, 1),
+						}).Fg(ink).W(ui.Flex(1)).MinW(ui.Px(0))
+					})
 				}
-				ui.Row(c).W(ui.Pct(1)).Gap(m.inset).Align(ui.AlignStart, ui.AlignStart).Body(func() {
-					ui.Text(c, strconv.Itoa(i+1), ui.TextStyle{
-						Family:     theme.MonoFontFamily,
-						Size:       size * 0.9,
-						LineHeight: lineH / max(size*0.9, 1),
-					}).Fg(semantic.Text.Muted).W(ui.Px(gutter)).Shrink(0).
-						TextAlign(ui.TextAlignEnd).FontFeatures("tnum").PassThrough()
-					ui.Text(c, line, ui.TextStyle{
-						Family:     theme.MonoFontFamily,
-						Size:       size,
-						LineHeight: lineH / max(size, 1),
-					}).Fg(ink).W(ui.Flex(1)).MinW(ui.Px(0))
-				})
-			}
-			if more > 0 {
-				ui.Row(c).Pad(ui.PadTRBL(4*m.k, 0, 0, gutter+m.inset)).Body(func() {
-					components.Label(c, locales.ExportMoreLines(more), theme.RowNote, semantic.Text.Muted)
-				})
-			}
+				if more > 0 {
+					ui.Row(c).Pad(ui.PadTRBL(4*m.k, 0, 0, gutter+m.inset)).Body(func() {
+						components.Label(c, locales.ExportMoreLines(more), theme.RowNote, semantic.Text.Muted)
+					})
+				}
+			})
 		})
 	})
 }
@@ -553,7 +557,7 @@ func exportFailure(c *ui.Ctx, semantic theme.Theme, m exportMetrics, err error) 
 
 func exportProgressBar(c *ui.Ctx, semantic theme.Theme, frac float64, width, height float32) {
 	frac = max(0, min(1, frac))
-	control.Progress(c.KeyStr("export-progress"), frac, control.ProgressOpts{Max: 1}).
+	control.Progress(c, frac, control.ProgressOpts{Max: 1}).
 		Size(ui.Px(width), ui.Px(height)).Shrink(0).
 		Radius(height/2).Bg(semantic.Surface.Inset).Clip(ui.ClipRounded).
 		Body(func() {

@@ -26,60 +26,63 @@ func (s Switch) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 	thumb := height - 6*k
 	outerWidth := width + 12*k
 
-	checkedSt := ui.Use(c.KeyStr("sw-st-"+s.Key), func() *ui.State[bool] {
-		return ui.NewState(s.Selected)
-	})
-	if checkedSt.Peek() != s.Selected {
-		checkedSt.Set(s.Selected)
-	}
-
-	target := float32(0)
-	if s.Selected {
-		target = 1
-	}
-	progress := ui.F(target)
-	if s.Animate && !s.Disabled {
-		progress = ui.Spring(c.KeyStr("sw-p-"+s.Key), target, Glide(MotionNormal))
-	}
-
-	border := Rim
-	margin := (height - thumb) / 2
-	travel := width - thumb - 2*margin
-
-	h := control.Switch(c.KeyStr(s.Key), checkedSt, func(c *ui.Ctx, h ui.Handle, on bool) {
-		trackCol := ui.Mix(c, semantic.Element.Selected, semantic.Accent.Foreground, progress)
-		thumbCol := ui.Mix(c, semantic.Text.Muted, semantic.Accent.OnAccent, progress)
-
-		h = h.Size(ui.Px(outerWidth), ui.Px(metrics.Height)).
-			Align(ui.AlignCenter, ui.AlignCenter)
-		if s.Disabled {
-			h = h.Opacity(ui.F(DisabledOpacity))
-		}
-		trackFocused := c.IsFocusVisible(h.Key())
-		trackBorder := ui.Transparent
-		if trackFocused {
-			trackBorder = semantic.Border.Focused
-		}
-		h.Body(func() {
-			ui.Box(c.KeyStr("track")).
-				Size(ui.Px(width), ui.Px(height)).
-				Radius(height/2).
-				Border(ui.Border{Width: border, Color: trackBorder}).
-				Bg(trackCol).
-				Body(func() {
-					ui.Box(c.KeyStr("thumb")).
-						Pos(margin-border, margin-border).
-						Float().
-						TranslateX(ui.Lerp(c, 0, travel, progress)).
-						Size(ui.Px(thumb), ui.Px(thumb)).
-						Radius(thumb / 2).
-						Bg(thumbCol)
-				})
+	var h ui.Handle
+	ui.Key(c, s.Key, func() {
+		checkedSt := ui.Use(c, func() *ui.State[bool] {
+			return ui.NewState(s.Selected)
 		})
-	}, control.SwitchOpts{
-		Label:    s.Label,
-		Disabled: s.Disabled,
-		OnChange: s.Action,
+		if checkedSt.Peek() != s.Selected {
+			checkedSt.Set(s.Selected)
+		}
+
+		target := float32(0)
+		if s.Selected {
+			target = 1
+		}
+		progress := ui.F(target)
+		if s.Animate && !s.Disabled {
+			progress = ui.Spring(c, target, Glide(MotionNormal))
+		}
+
+		border := Rim
+		margin := (height - thumb) / 2
+		travel := width - thumb - 2*margin
+
+		h = control.Switch(c, checkedSt, func(c *ui.Ctx, h ui.Handle, on bool) {
+			trackCol := ui.Mix(c, semantic.Element.Selected, semantic.Accent.Foreground, progress)
+			thumbCol := ui.Mix(c, semantic.Text.Muted, semantic.Accent.OnAccent, progress)
+
+			h = h.Size(ui.Px(outerWidth), ui.Px(metrics.Height)).
+				Align(ui.AlignCenter, ui.AlignCenter)
+			if s.Disabled {
+				h = h.Opacity(ui.F(DisabledOpacity))
+			}
+			trackFocused := c.IsFocusVisible(h.Key())
+			trackBorder := ui.Transparent
+			if trackFocused {
+				trackBorder = semantic.Border.Focused
+			}
+			h.Body(func() {
+				ui.Box(c).
+					Size(ui.Px(width), ui.Px(height)).
+					Radius(height/2).
+					Border(ui.Border{Width: border, Color: trackBorder}).
+					Bg(trackCol).
+					Body(func() {
+						ui.Box(c).
+							Pos(margin-border, margin-border).
+							Float().
+							TranslateX(ui.Lerp(c, 0, travel, progress)).
+							Size(ui.Px(thumb), ui.Px(thumb)).
+							Radius(thumb / 2).
+							Bg(thumbCol)
+					})
+			})
+		}, control.SwitchOpts{
+			Label:    s.Label,
+			Disabled: s.Disabled,
+			OnChange: s.Action,
+		})
 	})
 	return h
 }

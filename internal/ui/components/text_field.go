@@ -39,87 +39,57 @@ func (f TextField) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 		height, ts, iconSize = metrics.Row, theme.TextDefault, metrics.Icon
 	}
 
-	slot := ui.Use(c.KeyStr("tf-"+f.Key), func() *textFieldSlot {
-		initVal := ""
-		if f.Value != nil {
-			initVal = *f.Value
+	var field ui.Handle
+	ui.Key(c, f.Key, func() {
+		slot := ui.Use(c, func() *textFieldSlot {
+			initVal := ""
+			if f.Value != nil {
+				initVal = *f.Value
+			}
+			b := edit.NewTextBuffer(initVal)
+			return &textFieldSlot{buf: b, lastSynced: initVal}
+		})
+		if f.Value != nil && *f.Value != slot.lastSynced && *f.Value != slot.buf.Text() {
+			slot.buf.SelectAll()
+			slot.buf.ReplaceText(nil, *f.Value)
+			slot.lastSynced = *f.Value
 		}
-		b := edit.NewTextBuffer(initVal)
-		return &textFieldSlot{buf: b, lastSynced: initVal}
-	})
-	if f.Value != nil && *f.Value != slot.lastSynced && *f.Value != slot.buf.Text() {
-		slot.buf.SelectAll()
-		slot.buf.ReplaceText(nil, *f.Value)
-		slot.lastSynced = *f.Value
-	}
 
-	var inputKey ui.NodeKey
-	pt := ts.Size(scale)
-	style := text.Style{
-		Family:     theme.UIFontFamily,
-		Size:       pt,
-		LineHeight: ts.LineHeight(scale) / max(pt, 1),
-	}
-
-	borderCol := semantic.Border.Variant
-	field := ui.Row(c.KeyStr("tf-row-"+f.Key)).
-		W(ui.Pct(1)).
-		H(ui.Px(height)).
-		MinW(ui.Px(0)).
-		Pad(ui.PadTRBL(0, theme.Space04.DIPs(scale), 0, theme.Space08.DIPs(scale))).
-		Align(ui.AlignStart, ui.AlignCenter).
-		Gap(theme.Space06.DIPs(scale)).
-		Radius(metrics.Radius).
-		Border(ui.Border{Width: 1, Color: borderCol}).
-		Bg(semantic.Surface.Inset).
-		Cursor(input.CursorText)
-
-	field.Body(func() {
-		if f.Icon != nil {
-			Icon(c, f.Icon, iconSize, semantic.Icon.Muted)
+		inputRef := ui.UseRef(c)
+		pt := ts.Size(scale)
+		style := text.Style{
+			Family:     theme.UIFontFamily,
+			Size:       pt,
+			LineHeight: ts.LineHeight(scale) / max(pt, 1),
 		}
-		phCol := semantic.Text.Muted
-		fgCol := semantic.Text.Default
-		ti := edit.TextInput(c.KeyStr(f.Key), nil, edit.TextInputOpts{
-			Buffer:           slot.buf,
-			Placeholder:      f.Placeholder,
-			Style:            style,
-			TextColor:        &fgCol,
-			PlaceholderColor: &phCol,
-			Label:            f.Label,
-			OnChange: func(v string) {
-				slot.lastSynced = v
-				if f.Value != nil {
-					*f.Value = v
-				}
-				if f.Changed != nil {
-					f.Changed()
-				}
-			},
-			OnSubmit: func(_ string) {
-				if f.Submit != nil {
-					f.Submit()
-				}
-			},
-		}).W(ui.Flex(1)).MinW(ui.Px(0)).Clip(ui.ClipRect)
-		inputKey = ti.Key()
-		curVal := slot.buf.Text()
-		if f.Value != nil && *f.Value != "" {
-			curVal = *f.Value
-		}
-		if curVal != "" && f.ClearIcon != nil {
-			IconButton{
-				Key:       f.Key + "-clear",
-				Label:     locales.Clear(),
-				Icon:      f.ClearIcon,
-				Style:     SubtleButton,
-				Size:      CompactButton,
-				IconColor: semantic.Icon.Muted,
-				Animate:   f.Animate,
-				Action: func() {
-					slot.buf.SelectAll()
-					slot.buf.ReplaceText(nil, "")
-					v := slot.buf.Text()
+
+		borderCol := semantic.Border.Variant
+		field = ui.Row(c).
+			W(ui.Pct(1)).
+			H(ui.Px(height)).
+			MinW(ui.Px(0)).
+			Pad(ui.PadTRBL(0, theme.Space04.DIPs(scale), 0, theme.Space08.DIPs(scale))).
+			Align(ui.AlignStart, ui.AlignCenter).
+			Gap(theme.Space06.DIPs(scale)).
+			Radius(metrics.Radius).
+			Border(ui.Border{Width: 1, Color: borderCol}).
+			Bg(semantic.Surface.Inset).
+			Cursor(input.CursorText)
+
+		field.Body(func() {
+			if f.Icon != nil {
+				Icon(c, f.Icon, iconSize, semantic.Icon.Muted)
+			}
+			phCol := semantic.Text.Muted
+			fgCol := semantic.Text.Default
+			edit.TextInput(c, nil, edit.TextInputOpts{
+				Buffer:           slot.buf,
+				Placeholder:      f.Placeholder,
+				Style:            style,
+				TextColor:        &fgCol,
+				PlaceholderColor: &phCol,
+				Label:            f.Label,
+				OnChange: func(v string) {
 					slot.lastSynced = v
 					if f.Value != nil {
 						*f.Value = v
@@ -127,22 +97,54 @@ func (f TextField) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 					if f.Changed != nil {
 						f.Changed()
 					}
-					if inputKey != 0 {
-						c.Focus(inputKey, ui.FocusOpts{PreventScroll: true})
+				},
+				OnSubmit: func(_ string) {
+					if f.Submit != nil {
+						f.Submit()
 					}
 				},
-			}.View(c, semantic)
+			}).Ref(inputRef).W(ui.Flex(1)).MinW(ui.Px(0)).Clip(ui.ClipRect)
+			curVal := slot.buf.Text()
+			if f.Value != nil && *f.Value != "" {
+				curVal = *f.Value
+			}
+			if curVal != "" && f.ClearIcon != nil {
+				IconButton{
+					Key:       f.Key + "-clear",
+					Label:     locales.Clear(),
+					Icon:      f.ClearIcon,
+					Style:     SubtleButton,
+					Size:      CompactButton,
+					IconColor: semantic.Icon.Muted,
+					Animate:   f.Animate,
+					Action: func() {
+						slot.buf.SelectAll()
+						slot.buf.ReplaceText(nil, "")
+						v := slot.buf.Text()
+						slot.lastSynced = v
+						if f.Value != nil {
+							*f.Value = v
+						}
+						if f.Changed != nil {
+							f.Changed()
+						}
+						if inputRef.Key() != 0 {
+							c.Focus(inputRef.Key(), ui.FocusOpts{PreventScroll: true})
+						}
+					},
+				}.View(c, semantic)
+			}
+		})
+
+		if inputRef.Key() != 0 {
+			if (f.AutoFocus && !slot.didAutoFocus) || f.FocusRequested {
+				slot.didAutoFocus = true
+				c.Focus(inputRef.Key(), ui.FocusOpts{PreventScroll: true})
+			}
+			if inputRef.IsFocused() {
+				field = field.Border(ui.Border{Width: 1, Color: semantic.Border.Focused})
+			}
 		}
 	})
-
-	if inputKey != 0 {
-		if (f.AutoFocus && !slot.didAutoFocus) || f.FocusRequested {
-			slot.didAutoFocus = true
-			c.Focus(inputKey, ui.FocusOpts{PreventScroll: true})
-		}
-		if c.IsFocused(inputKey) {
-			field = field.Border(ui.Border{Width: 1, Color: semantic.Border.Focused})
-		}
-	}
 	return field
 }

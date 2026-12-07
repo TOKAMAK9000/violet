@@ -82,83 +82,87 @@ func (s *State) captureLine(c *ui.Ctx, semantic theme.Theme, line captureLine) {
 	t := components.Follow(c, "capture-edge-"+line.Key, warnFrac, components.MotionNormal, animate)
 	edgeCol := mixColor(semantic.Border.Focused, semantic.Status.Warning.Foreground, t)
 
-	slot := ui.Use(c.KeyStr("cap-slot-"+line.Key), func() *captureSlot { return &captureSlot{} })
-	slot.line = line
-	slot.live = line.Live
-	slot.canceling = false
-	slot.cancel = line.Cancel
-	v := c.View()
+	ui.Key(c, line.Key, func() {
+		slot := ui.Use(c, func() *captureSlot { return &captureSlot{} })
+		slot.line = line
+		slot.live = line.Live
+		slot.canceling = false
+		slot.cancel = line.Cancel
+		v := c.View()
 
-	capH := ui.Row(c.KeyStr(line.Key)).
-		Access(ui.Access{Role: input.RoleTextField, Label: message}).
-		H(ui.Px(height)).W(ui.Pct(1)).MinW(ui.Px(0)).Align(ui.AlignStart, ui.AlignCenter).
-		Pad(ui.PadTRBL(0, theme.Space06.DIPs(scale), 0, theme.Space12.DIPs(scale))).
-		Radius(metrics.Radius).
-		Bg(semantic.Surface.Inset).
-		Border(ui.Border{Width: 1, Color: edgeCol}).
-		Clip(ui.ClipRounded)
+		capH := ui.Row(c).
+			Access(ui.Access{Role: input.RoleTextField, Label: message}).
+			H(ui.Px(height)).W(ui.Pct(1)).MinW(ui.Px(0)).Align(ui.AlignStart, ui.AlignCenter).
+			Pad(ui.PadTRBL(0, theme.Space06.DIPs(scale), 0, theme.Space12.DIPs(scale))).
+			Radius(metrics.Radius).
+			Bg(semantic.Surface.Inset).
+			Border(ui.Border{Width: 1, Color: edgeCol}).
+			Clip(ui.ClipRounded)
 
-	if line.Live {
-		capH = capH.FocusNode(ui.FocusNode{
-			CaptureShortcuts: true,
-			OnBlur: func() {
-				if slot.live && !slot.canceling && slot.cancel != nil {
-					slot.canceling = true
-					slot.cancel()
+		if line.Live {
+			capH = capH.FocusNode(ui.FocusNode{
+				CaptureShortcuts: true,
+				OnBlur: func() {
+					if slot.live && !slot.canceling && slot.cancel != nil {
+						slot.canceling = true
+						slot.cancel()
+						v.RequestFrame()
+					}
+				},
+			}).Input(ui.Input{
+				OnCommand: func(ev *ui.InputEvent) {
+					ev.StopPropagation()
+				},
+				OnKeyDown: func(ev *ui.InputEvent) {
+					cur := slot.line
+					switch {
+					case ev.Mods == 0 && ev.Key == input.KeyEscape:
+						slot.canceling = true
+						if cur.Cancel != nil {
+							cur.Cancel()
+						}
+					case ev.Mods == 0 && ev.Key == input.KeyEnter && cur.Conflict != nil &&
+						!cur.Conflict.Reserved && cur.Replace != nil:
+						slot.canceling = true
+						cur.Replace()
+					case ev.Mods == 0 && cur.Clear != nil &&
+						(ev.Key == input.KeyBackspace || ev.Key == input.KeyDelete):
+						slot.canceling = true
+						cur.Clear()
+					default:
+						raw := input.SurfaceEvent{
+							Kind: ev.Kind, Key: ev.Key, PhysicalKey: ev.PhysicalKey,
+							Code: ev.Code, Mods: ev.Mods, Repeat: ev.Repeat, Text: ev.Text,
+						}
+						if chords := keymap.EventChords(raw, keymap.PlatformCurrent); len(chords) > 0 && cur.Chosen != nil {
+							cur.Chosen(chords[0])
+						}
+					}
+					ev.StopPropagation()
 					v.RequestFrame()
-				}
-			},
-		}).Input(ui.Input{
-			OnCommand: func(ev *ui.InputEvent) {
-				ev.StopPropagation()
-			},
-			OnKeyDown: func(ev *ui.InputEvent) {
-				cur := slot.line
-				switch {
-				case ev.Mods == 0 && ev.Key == input.KeyEscape:
-					slot.canceling = true
-					if cur.Cancel != nil {
-						cur.Cancel()
-					}
-				case ev.Mods == 0 && ev.Key == input.KeyEnter && cur.Conflict != nil &&
-					!cur.Conflict.Reserved && cur.Replace != nil:
-					slot.canceling = true
-					cur.Replace()
-				case ev.Mods == 0 && cur.Clear != nil &&
-					(ev.Key == input.KeyBackspace || ev.Key == input.KeyDelete):
-					slot.canceling = true
-					cur.Clear()
-				default:
-					raw := input.SurfaceEvent{
-						Kind: ev.Kind, Key: ev.Key, PhysicalKey: ev.PhysicalKey,
-						Code: ev.Code, Mods: ev.Mods, Repeat: ev.Repeat, Text: ev.Text,
-					}
-					if chords := keymap.EventChords(raw, keymap.PlatformCurrent); len(chords) > 0 && cur.Chosen != nil {
-						cur.Chosen(chords[0])
-					}
-				}
-				ev.StopPropagation()
-				v.RequestFrame()
-			},
-		})
-		if !slot.wasLive || !c.IsFocused(capH.Key()) {
-			c.Focus(capH.Key(), ui.FocusOpts{Quiet: true, PreventScroll: true})
-		}
-	}
-	slot.wasLive = line.Live
-	_ = edge
-
-	capH.Body(func() {
-		ui.Row(c.KeyStr(state+message)).W(ui.Flex(1)).Shrink(1).MinW(ui.Px(0)).
-			Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space06.DIPs(scale)).Body(func() {
-			icon, tint := components.IconKeyboard, semantic.Icon.Accent
-			if state != captureRecording {
-				icon, tint = components.IconWarning, semantic.Status.Warning.Foreground
+				},
+			})
+			if !slot.wasLive || !c.IsFocused(capH.Key()) {
+				c.Focus(capH.Key(), ui.FocusOpts{Quiet: true, PreventScroll: true})
 			}
-			components.Icon(c, icon.SVG(), 16*scale/theme.DefaultUIFontSize, tint)
-			components.CenteredLabel(c, message, theme.TextSmall, semantic.Text.Default).
-				W(ui.Flex(1)).Shrink(1).MinW(ui.Px(0))
-			s.captureTrailing(c, semantic, state, line)
+		}
+		slot.wasLive = line.Live
+		_ = edge
+
+		capH.Body(func() {
+			ui.Key(c, state+message, func() {
+				ui.Row(c).W(ui.Flex(1)).Shrink(1).MinW(ui.Px(0)).
+					Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space06.DIPs(scale)).Body(func() {
+					icon, tint := components.IconKeyboard, semantic.Icon.Accent
+					if state != captureRecording {
+						icon, tint = components.IconWarning, semantic.Status.Warning.Foreground
+					}
+					components.Icon(c, icon.SVG(), 16*scale/theme.DefaultUIFontSize, tint)
+					components.CenteredLabel(c, message, theme.TextSmall, semantic.Text.Default).
+						W(ui.Flex(1)).Shrink(1).MinW(ui.Px(0))
+					s.captureTrailing(c, semantic, state, line)
+				})
+			})
 		})
 	})
 }

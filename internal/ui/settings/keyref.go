@@ -184,110 +184,116 @@ func (s *State) keyChip(
 	recordingNow := s.keyEditing == command && s.keyHost == host
 	v := c.View()
 
-	chipH := ui.Box(c.KeyStr("key-" + host + "-" + string(command)))
-	st := ui.Use(c.KeyStr("chip-"+host+"-"+string(command)), func() *chipState { return &chipState{} })
-	style := text.Style{
-		Family:     theme.UIFontFamily,
-		Size:       geometry.glyph,
-		LineHeight: 1.25,
-		Features:   "tnum",
-	}
-
-	swap := float32(1)
-	if animate {
-		swap = components.Follow(c, "chip-swap-"+tkey, 1, components.MotionPanel, animate)
-	}
-	if st.key != key {
-		caps, width := layoutCaps(c, labels, style, geometry)
-		if st.key != "" && animate {
-			st.leaving, st.leavingW = st.at(swap)
-			sp := ui.UseSpringState(c.KeyStr("chip-swap-"+tkey), 0, components.Glide(components.MotionPanel))
-			sp.Set(0)
-			sp.AnimateTo(1, components.Glide(components.MotionPanel))
-			swap = 0
+	chipRef := ui.UseRef(c)
+	var ring float32
+	ui.Key(c, struct{ host, cmd string }{host, string(command)}, func() {
+		chipH := ui.Box(c).Ref(chipRef)
+		st := ui.Use(c, func() *chipState { return &chipState{} })
+		style := text.Style{
+			Family:     theme.UIFontFamily,
+			Size:       geometry.glyph,
+			LineHeight: 1.25,
+			Features:   "tnum",
 		}
-		st.key, st.shown, st.shownW = key, caps, width
-	}
-	if swap >= 1 {
-		st.leaving = nil
-	}
-	ease := components.Smoothstep(swap)
-	width := st.shownW
-	if st.leaving != nil {
-		width = st.leavingW + (st.shownW-st.leavingW)*ease
-	}
 
-	recording := float32(0)
-	if recordingNow {
-		recording = 1
-	}
-	if animate {
-		recording = components.Follow(c, "chip-rec-"+tkey, recording, components.MotionQuick, animate)
-	}
-	hoverTarget := float32(0)
-	if editable && st.hovered {
-		hoverTarget = 1
-	}
-	hover := components.Follow(c, "chip-hov-"+tkey, hoverTarget, components.MotionQuick, animate)
-	ring := s.keyRing(c, chipH.Key(), tkey, recordingNow, animate)
-
-	height := geometry.cap + 2*geometry.margin
-	_ = fontSize
-	activate := func() {
-		if editable {
-			s.startRecording(command, host)
-			v.RequestFrame()
+		swap := float32(1)
+		if animate {
+			swap = components.Follow(c, "chip-swap-"+tkey, 1, components.MotionPanel, animate)
 		}
-	}
+		if st.key != key {
+			caps, width := layoutCaps(c, labels, style, geometry)
+			if st.key != "" && animate {
+				st.leaving, st.leavingW = st.at(swap)
+				var sp *ui.SpringState
+				ui.Key(c, "chip-swap-"+tkey, func() {
+					sp = ui.UseSpringState(c, 0, components.Glide(components.MotionPanel))
+				})
+				sp.Set(0)
+				sp.AnimateTo(1, components.Glide(components.MotionPanel))
+				swap = 0
+			}
+			st.key, st.shown, st.shownW = key, caps, width
+		}
+		if swap >= 1 {
+			st.leaving = nil
+		}
+		ease := components.Smoothstep(swap)
+		width := st.shownW
+		if st.leaving != nil {
+			width = st.leavingW + (st.shownW-st.leavingW)*ease
+		}
 
-	var states input.AccessStates
-	if editable {
-		states = input.AccessFocusable
-		chipH = chipH.
-			Focusable().
-			Cursor(input.CursorPointer).
-			OnHover(func(entered bool) {
-				st.hovered = entered
+		recording := float32(0)
+		if recordingNow {
+			recording = 1
+		}
+		if animate {
+			recording = components.Follow(c, "chip-rec-"+tkey, recording, components.MotionQuick, animate)
+		}
+		hoverTarget := float32(0)
+		if editable && st.hovered {
+			hoverTarget = 1
+		}
+		hover := components.Follow(c, "chip-hov-"+tkey, hoverTarget, components.MotionQuick, animate)
+		ring = s.keyRing(c, chipRef, tkey, recordingNow, animate)
+
+		height := geometry.cap + 2*geometry.margin
+		_ = fontSize
+		activate := func() {
+			if editable {
+				s.startRecording(command, host)
 				v.RequestFrame()
-			}).
-			OnFocus(func(bool) { v.RequestFrame() }).
-			OnBlur(func() { v.RequestFrame() }).
-			OnClick(func(*ui.InputEvent) { activate() }).
-			OnKeyDown(func(ev *ui.InputEvent) {
-				if ev.Key == input.KeyEnter || ev.Key == input.KeySpace {
-					activate()
-					ev.StopPropagation()
-				}
-			})
-	}
-	chipH = chipH.
-		Size(ui.Px(width+2*geometry.margin), ui.Px(height)).
-		Shrink(0).
-		Access(ui.Access{
-			Role:    input.RoleButton,
-			Label:   shortcutLabel(shortcut, command),
-			States:  states,
-			Actions: input.ActionPress,
-			OnAction: func(kind input.AccessActionKind, _ input.SurfaceEvent) bool {
-				if kind == input.AccessPress && editable {
-					activate()
-					return true
-				}
-				return false
-			},
-		})
-	s.returnFocus(c, chipH.Key(), tkey)
+			}
+		}
 
-	ink := semantic.Text.Default
-	if unbound {
-		ink = semantic.Text.Muted
-	}
-	ink = mixColor(ink, semantic.Accent.Foreground, recording)
-	face := mixColor(components.Blend(semantic.Surface.Inset, semantic.GhostElement.Hover, hover),
-		semantic.Accent.Muted, recording)
-	edge := mixColor(semantic.Border.Variant, semantic.Border.Focused, ring)
-	shown, leaving := st.shown, st.leaving
-	out, in := swapGlyphs(swap)
+		var states input.AccessStates
+		if editable {
+			states = input.AccessFocusable
+			chipH = chipH.
+				Focusable().
+				Cursor(input.CursorPointer).
+				OnHover(func(entered bool) {
+					st.hovered = entered
+					v.RequestFrame()
+				}).
+				OnFocus(func(bool) { v.RequestFrame() }).
+				OnBlur(func() { v.RequestFrame() }).
+				OnClick(func(*ui.InputEvent) { activate() }).
+				OnKeyDown(func(ev *ui.InputEvent) {
+					if ev.Key == input.KeyEnter || ev.Key == input.KeySpace {
+						activate()
+						ev.StopPropagation()
+					}
+				})
+		}
+		chipH = chipH.
+			Size(ui.Px(width+2*geometry.margin), ui.Px(height)).
+			Shrink(0).
+			Access(ui.Access{
+				Role:    input.RoleButton,
+				Label:   shortcutLabel(shortcut, command),
+				States:  states,
+				Actions: input.ActionPress,
+				OnAction: func(kind input.AccessActionKind, _ input.SurfaceEvent) bool {
+					if kind == input.AccessPress && editable {
+						activate()
+						return true
+					}
+					return false
+				},
+			})
+		s.returnFocus(c, chipRef, tkey)
+
+		ink := semantic.Text.Default
+		if unbound {
+			ink = semantic.Text.Muted
+		}
+		ink = mixColor(ink, semantic.Accent.Foreground, recording)
+		face := mixColor(components.Blend(semantic.Surface.Inset, semantic.GhostElement.Hover, hover),
+			semantic.Accent.Muted, recording)
+		edge := mixColor(semantic.Border.Variant, semantic.Border.Focused, ring)
+		shown, leaving := st.shown, st.leaving
+		out, in := swapGlyphs(swap)
 	lift := components.UIOpticalLift(c, geometry.glyph)
 
 	chipH.Draw(func(p *paint.Painter, r geom.RectF) {
@@ -337,6 +343,7 @@ func (s *State) keyChip(
 			}
 			p.PopClip()
 		}
+	})
 	})
 }
 

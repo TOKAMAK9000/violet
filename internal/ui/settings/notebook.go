@@ -1,8 +1,6 @@
 package settings
 
 import (
-	"fmt"
-
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
@@ -83,7 +81,7 @@ func (s *State) notebookSection(c *ui.Ctx, semantic theme.Theme, sec Section) {
 				ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).
 					Pad(ui.PadTRBL(0, inset, theme.Space12.DIPs(scale), inset)).
 					Gap(theme.Space06.DIPs(scale)).Body(func() {
-					ui.Row(c.KeyStr("notebook-path-box")).W(ui.Pct(1)).MinW(ui.Px(0)).
+					ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).
 						Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space08.DIPs(scale)).
 						PadXY(theme.Space12.DIPs(scale), theme.Space08.DIPs(scale)).
 						Radius(controls.InnerRadius).
@@ -132,10 +130,10 @@ func (s *State) notebookSection(c *ui.Ctx, semantic theme.Theme, sec Section) {
 			desc = locales.NotebookBackupsCount(len(s.Backups))
 		}
 		hasBackups := len(s.Backups) > 0 && s.RestoreBackup != nil
-		openSt := ui.Use(c.KeyStr("backups-open"), func() *ui.State[bool] {
+		openSt := ui.Use(c, func() *ui.State[bool] {
 			return ui.NewState(false)
 		})
-		revSt := ui.Use(c.KeyStr("backups-rev"), func() *ui.State[uint64] {
+		revSt := ui.Use(c, func() *ui.State[uint64] {
 			return ui.NewState[uint64](0)
 		})
 		wantOpen := s.backupsOpen && hasBackups
@@ -145,7 +143,7 @@ func (s *State) notebookSection(c *ui.Ctx, semantic theme.Theme, sec Section) {
 		if wantOpen {
 			revSt.Set(revSt.Peek() + 1)
 		}
-		wasOpen := ui.Use(c.KeyStr("backups-was"), func() *bool { return new(bool) })
+		wasOpen := ui.Use(c, func() *bool { return new(bool) })
 
 		components.SettingRow{
 			Label:       locales.NotebookBackups(),
@@ -163,7 +161,7 @@ func (s *State) notebookSection(c *ui.Ctx, semantic theme.Theme, sec Section) {
 					}.View(c, semantic)
 					return
 				}
-				overlay.Popover(c.KeyStr("backups-popover"), openSt,
+				overlay.Popover(c, openSt,
 					func(c *ui.Ctx, trigH ui.Handle, opened bool) {
 						if opened != *wasOpen {
 							s.backupsOpen = opened
@@ -211,7 +209,7 @@ func (s *State) backupsPanel(c *ui.Ctx, semantic theme.Theme, pop overlay.Popove
 		Access(ui.Access{Role: input.RoleDialog, Label: locales.NotebookBackups()})
 
 	panel.Body(func() {
-		ui.Col(c.KeyStr("backups-popover-list")).W(ui.Pct(1)).MaxH(ui.Px(260*k)).
+		ui.Col(c).W(ui.Pct(1)).MaxH(ui.Px(260*k)).
 			Scroll(ui.ScrollOpts{Axes: ui.ScrollVertical}).Body(func() {
 			ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(theme.Space02.DIPs(scale)).Body(func() {
 				for i, option := range s.Backups {
@@ -224,7 +222,9 @@ func (s *State) backupsPanel(c *ui.Ctx, semantic theme.Theme, pop overlay.Popove
 						}
 						v.RequestFrame()
 					}
-					row := ui.Row(c.KeyStr(fmt.Sprintf("backup-opt-%d", i))).
+					var row ui.Handle
+					ui.Key(c, i, func() {
+						row = ui.Row(c).
 						Focusable().PreserveFocus().Cursor(input.CursorPointer).
 						Access(ui.Access{
 							Role:    input.RoleListItem,
@@ -252,6 +252,7 @@ func (s *State) backupsPanel(c *ui.Ctx, semantic theme.Theme, pop overlay.Popove
 							W(ui.Flex(1)).MinW(ui.Px(0)).MaxLines(1).Truncate(ui.TruncateEnd)
 						components.Label(c, option.Size, theme.TextXSmall, semantic.Text.Muted).
 							Shrink(0).MaxLines(1)
+					})
 					})
 				}
 			})

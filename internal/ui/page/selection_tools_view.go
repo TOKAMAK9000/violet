@@ -40,10 +40,12 @@ type toolsRenderState struct {
 func (el *Element) selectionToolsView(c *ui.Ctx, pl *pageLayout, focused bool) {
 	t := &el.tools
 	r, wait, ok := el.toolsAnchor(c, pl, focused)
-	ui.After(c.KeyStr("tools-rest"), wait > 0, wait, func() {
-		if v := el.view; v != nil {
-			v.RequestFrame()
-		}
+	ui.Key(c, "tools-rest", func() {
+		ui.After(c, wait > 0, wait, func() {
+			if v := el.view; v != nil {
+				v.RequestFrame()
+			}
+		})
 	})
 	t.shown = ok
 	if !ok {
@@ -53,14 +55,14 @@ func (el *Element) selectionToolsView(c *ui.Ctx, pl *pageLayout, focused bool) {
 		// frame's time, so the track moves with the text as it glides.
 		el.stepViewport(c.Now(), el.animate)
 	}
-	cache := ui.Use(c.KeyStr("tools-view-cache"), func() *toolsViewCache { return &toolsViewCache{} })
+	cache := ui.Use(c, func() *toolsViewCache { return &toolsViewCache{} })
 	if ok {
 		cache.r, cache.valid = r, true
 	}
 	if !cache.valid {
 		return
 	}
-	snapSt := ui.Use(c.KeyStr("tools-snap"), func() *ui.State[toolsRenderState] {
+	snapSt := ui.Use(c, func() *ui.State[toolsRenderState] {
 		return ui.NewState(toolsRenderState{})
 	})
 	curSnap := toolsRenderState{
@@ -77,7 +79,7 @@ func (el *Element) selectionToolsView(c *ui.Ctx, pl *pageLayout, focused bool) {
 		snapSt.Set(curSnap)
 	}
 	animate := el.animate
-	ui.Presence(c.KeyStr("selection-tools-pres"), ok, toolsTransition(animate, t.rise), func(c *ui.Ctx, st ui.PresenceState) {
+	ui.Presence(c, ok, toolsTransition(animate, t.rise), func(c *ui.Ctx, st ui.PresenceState) {
 		cur := snapSt.Get(c)
 		r := cur.r
 		semantic := el.Theme
@@ -92,7 +94,7 @@ func (el *Element) selectionToolsView(c *ui.Ctx, pl *pageLayout, focused bool) {
 		if st.Exiting {
 			trackOpacity = st.Progress
 		}
-		track := ui.Box(c.KeyStr("selection-tools-track")).Float().Pos(0, 0).
+		track := ui.Box(c).Float().Pos(0, 0).
 			Size(ui.Px(cur.viewW), ui.Px(trackH)).
 			TranslateY(ui.F(-cur.offset)).PassThrough().
 			ZOrder(1).Opacity(trackOpacity)
@@ -105,7 +107,7 @@ func (el *Element) selectionToolsView(c *ui.Ctx, pl *pageLayout, focused bool) {
 			placed := ui.Use(c, func() *bool { return new(bool) })
 			side := components.HintAbove
 			move := false
-			holder := ui.Row(c.KeyStr("selection-tools")).Float().Pos(0, 0).
+			holder := ui.Row(c).Float().Pos(0, 0).
 				Size(ui.Px(cur.viewW), ui.Px(trackH)).
 				Align(ui.AlignStart, ui.AlignStart).PassThrough()
 			if size.W <= 0 {
@@ -120,7 +122,7 @@ func (el *Element) selectionToolsView(c *ui.Ctx, pl *pageLayout, focused bool) {
 				if !above {
 					y, rise, side = r.Y+r.H+cur.top+gap, -rise, components.HintBelow
 				}
-				shown := ui.AnimateFloatSnap(c.KeyStr("rise"), 1, !animate, components.Settle(components.MotionNormal))
+				shown := ui.AnimateFloatSnap(c, 1, !animate, components.Settle(components.MotionNormal))
 				visOpacity := max(shown, 0.004)
 				holder = holder.Pad(ui.Edge{Top: y, Left: x}).Opacity(ui.F(visOpacity)).TranslateY(ui.F(rise * (1 - shown)))
 				t.rise = rise

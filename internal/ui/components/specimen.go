@@ -43,96 +43,99 @@ func (s Specimen) View(c *ui.Ctx, semantic theme.Theme, preview func()) ui.Handl
 		ink = semantic.Accent.Foreground
 	}
 
-	st := ui.Use(c.KeyStr("spec-"+s.Key), func() *specimenState {
-		return &specimenState{
-			hovered: ui.NewState(false),
-			pressed: ui.NewState(false),
+	var out ui.Handle
+	ui.Key(c, s.Key, func() {
+		st := ui.Use(c, func() *specimenState {
+			return &specimenState{
+				hovered: ui.NewState(false),
+				pressed: ui.NewState(false),
+			}
+		})
+		ringTarget := float32(0)
+		if s.Selected {
+			ringTarget = 1
 		}
-	})
-	ringTarget := float32(0)
-	if s.Selected {
-		ringTarget = 1
-	}
-	ring := ui.AnimateFloatSnap(c.KeyStr("spec-ring-"+s.Key), ringTarget, !s.Animate, Glide(inkDraw))
+		ring := ui.AnimateFloatSnap(c, ringTarget, !s.Animate, Glide(inkDraw))
 
-	pressedVal := float32(0)
-	if st.pressed.Get(c) {
-		pressedVal = 1
-	}
-	press := ui.AnimateFloatSnap(c.KeyStr("spec-press-"+s.Key), pressedVal, !s.Animate, Glide(MotionQuick))
-
-	var states input.AccessStates = input.AccessFocusable
-	if s.Selected {
-		states |= input.AccessChecked | input.AccessSelected
-	}
-
-	renderCard := func(c *ui.Ctx, base ui.Handle) ui.Handle {
-		h := base
-		if h.Key() == 0 {
-			h = control.Button(c.KeyStr(s.Key), s.Action, control.ButtonOpts{
-				Label:         s.Title,
-				Description:   s.Caption,
-				Role:          input.RoleRadio,
-				PreserveFocus: true,
-			})
-		} else {
-			h = h.AddOnClick(func(_ *ui.InputEvent) {
-				if s.Action != nil {
-					s.Action()
-				}
-			}).PreserveFocus()
+		pressedVal := float32(0)
+		if st.pressed.Get(c) {
+			pressedVal = 1
 		}
-		h = h.Focusable().
-			Access(ui.Access{Role: input.RoleRadio, Label: s.Title, Description: s.Caption, States: states, Actions: input.ActionPress}).
-			PadAll(pad).
-			Radius(controls.PanelRadius).
-			W(ui.Flex(1)).Shrink(1).MinW(ui.Px(0)).
-			Bg(semantic.Surface.Page).
-			Hover(ui.Style{}.Bg(Blend(semantic.Surface.Page, semantic.Surface.Elevated, 0.5)).Border(ui.Border{Width: 1, Color: semantic.Border.Default})).
-			Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).
-			LookTransition(LookSpec(s.Animate)).
-			Input(ui.Input{
-				OnPointerHover: func(entered bool, _ *ui.InputEvent) { st.hovered.Set(entered) },
-				OnPointerDown:  func(_ *ui.InputEvent) { st.pressed.Set(true) },
-				OnPointerUp:    func(_ *ui.InputEvent) { st.pressed.Set(false) },
-				OnPointerCancel: func(_ *ui.InputEvent) {
-					st.pressed.Set(false)
-				},
-			}).
-			Scale(ui.F(1 - 0.012*press)).
-			DrawOver(func(p *paint.Painter, r geom.RectF) {
-				if ring <= 0.001 {
-					return
-				}
-				InkRing(p, geom.RectF{X: r.X + 2, Y: r.Y + 2, W: r.W - 4, H: r.H - 4}, ink, 2*scale/theme.DefaultUIFontSize, s.Seed, ring)
-			})
-		h.Body(func() {
-			ui.Col(c).W(ui.Pct(1)).Gap(theme.Space08.DIPs(scale)).Body(func() {
-				ui.Box(c).W(ui.Pct(1)).Radius(controls.InnerRadius).Clip(ui.ClipRounded).Body(preview)
-				ui.Col(c).W(ui.Pct(1)).Pad(ui.PadTRBL(0, theme.Space04.DIPs(scale), theme.Space02.DIPs(scale), theme.Space04.DIPs(scale))).
-					Gap(theme.Space02.DIPs(scale)).Body(func() {
-					pt := theme.TextDefault.Size(scale)
-					ui.Text(c, s.Title, ui.TextStyle{
-						Family:     theme.UIFontFamily,
-						Size:       pt,
-						LineHeight: theme.TextDefault.LineHeight(scale) / max(pt, 1),
-						Weight:     600,
-					}).Fg(semantic.Text.Heading).MaxLines(1)
-					if s.Caption != "" {
-						Label(c, s.Caption, theme.TextSmall, semantic.Text.Muted)
+		press := ui.AnimateFloatSnap(c, pressedVal, !s.Animate, Glide(MotionQuick))
+
+		var states input.AccessStates = input.AccessFocusable
+		if s.Selected {
+			states |= input.AccessChecked | input.AccessSelected
+		}
+
+		renderCard := func(c *ui.Ctx, base ui.Handle) ui.Handle {
+			h := base
+			if h.Key() == 0 {
+				h = control.Button(c, s.Action, control.ButtonOpts{
+					Label:         s.Title,
+					Description:   s.Caption,
+					Role:          input.RoleRadio,
+					PreserveFocus: true,
+				})
+			} else {
+				h = h.AddOnClick(func(_ *ui.InputEvent) {
+					if s.Action != nil {
+						s.Action()
 					}
+				}).PreserveFocus()
+			}
+			h = h.Focusable().
+				Access(ui.Access{Role: input.RoleRadio, Label: s.Title, Description: s.Caption, States: states, Actions: input.ActionPress}).
+				PadAll(pad).
+				Radius(controls.PanelRadius).
+				W(ui.Flex(1)).Shrink(1).MinW(ui.Px(0)).
+				Bg(semantic.Surface.Page).
+				Hover(ui.Style{}.Bg(Blend(semantic.Surface.Page, semantic.Surface.Elevated, 0.5)).Border(ui.Border{Width: 1, Color: semantic.Border.Default})).
+				Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).
+				LookTransition(LookSpec(s.Animate)).
+				Input(ui.Input{
+					OnPointerHover: func(entered bool, _ *ui.InputEvent) { st.hovered.Set(entered) },
+					OnPointerDown:  func(_ *ui.InputEvent) { st.pressed.Set(true) },
+					OnPointerUp:    func(_ *ui.InputEvent) { st.pressed.Set(false) },
+					OnPointerCancel: func(_ *ui.InputEvent) {
+						st.pressed.Set(false)
+					},
+				}).
+				Scale(ui.F(1 - 0.012*press)).
+				DrawOver(func(p *paint.Painter, r geom.RectF) {
+					if ring <= 0.001 {
+						return
+					}
+					InkRing(p, geom.RectF{X: r.X + 2, Y: r.Y + 2, W: r.W - 4, H: r.H - 4}, ink, 2*scale/theme.DefaultUIFontSize, s.Seed, ring)
+				})
+			h.Body(func() {
+				ui.Col(c).W(ui.Pct(1)).Gap(theme.Space08.DIPs(scale)).Body(func() {
+					ui.Box(c).W(ui.Pct(1)).Radius(controls.InnerRadius).Clip(ui.ClipRounded).Body(preview)
+					ui.Col(c).W(ui.Pct(1)).Pad(ui.PadTRBL(0, theme.Space04.DIPs(scale), theme.Space02.DIPs(scale), theme.Space04.DIPs(scale))).
+						Gap(theme.Space02.DIPs(scale)).Body(func() {
+						pt := theme.TextDefault.Size(scale)
+						ui.Text(c, s.Title, ui.TextStyle{
+							Family:     theme.UIFontFamily,
+							Size:       pt,
+							LineHeight: theme.TextDefault.LineHeight(scale) / max(pt, 1),
+							Weight:     600,
+						}).Fg(semantic.Text.Heading).MaxLines(1)
+						if s.Caption != "" {
+							Label(c, s.Caption, theme.TextSmall, semantic.Text.Muted)
+						}
+					})
 				})
 			})
-		})
-		return h
-	}
+			return h
+		}
 
-	if s.Menu != nil {
-		var out ui.Handle
-		AttachContextMenu(c, semantic, s.Title, s.Menu, func(c *ui.Ctx, h ui.Handle) {
-			out = renderCard(c, h)
-		})
-		return out
-	}
-	return renderCard(c, ui.Handle{})
+		if s.Menu != nil {
+			AttachContextMenu(c, semantic, s.Title, s.Menu, func(c *ui.Ctx, h ui.Handle) {
+				out = renderCard(c, h)
+			})
+			return
+		}
+		out = renderCard(c, ui.Handle{})
+	})
+	return out
 }

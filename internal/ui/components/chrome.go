@@ -29,17 +29,22 @@ func RevealMargin(c *ui.Ctx) float32 { return theme.Space08.DIPs(UIFontSize(c)) 
 
 // Settled holds maximum room briefly when content shrinks so collapsing rows do
 // not abruptly clip shrinking siblings.
-func Settled(c *ui.Ctx, key any, natural float32, settle time.Duration, animate bool) float32 {
-	held := ui.Use(c.Key(key), func() *float32 {
-		v := natural
-		return &v
+func Settled[K comparable](c *ui.Ctx, key K, natural float32, settle time.Duration, animate bool) float32 {
+	var out float32
+	ui.Key(c, key, func() {
+		held := ui.Use(c, func() *float32 {
+			v := natural
+			return &v
+		})
+		if !animate || natural >= *held {
+			*held = natural
+			ui.AnimateFloatSnap(c, natural, true, Glide(settle))
+			out = natural
+			return
+		}
+		cur := ui.AnimateFloatSnap(c, natural, false, Glide(settle))
+		*held = cur
+		out = max(cur, natural)
 	})
-	if !animate || natural >= *held {
-		*held = natural
-		ui.AnimateFloatSnap(c.Key(key), natural, true, Glide(settle))
-		return natural
-	}
-	cur := ui.AnimateFloatSnap(c.Key(key), natural, false, Glide(settle))
-	*held = cur
-	return max(cur, natural)
+	return out
 }

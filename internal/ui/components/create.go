@@ -46,62 +46,65 @@ func (a CreateArea) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 		reveal, labelReveal = a.Reveal, a.LabelReveal
 	}
 
-	st := ui.Use(c.KeyStr("ca-"+a.Key), func() *createAreaState {
-		return &createAreaState{
-			hovered: ui.NewState(false),
-			focused: ui.NewState(false),
-			pressed: ui.NewState(false),
-		}
-	})
-	lit := st.hovered.Get(c) || st.focused.Get(c)
-	hoverTarget := float32(0)
-	if lit {
-		hoverTarget = 1
-	}
-	hover := ui.AnimateFloatSnap(c.KeyStr("ca-h-"+a.Key), hoverTarget, !a.Animate, Glide(HoverOut))
-	pressTarget := float32(0)
-	if st.pressed.Get(c) {
-		pressTarget = 1
-	}
-	press := ui.AnimateFloatSnap(c.KeyStr("ca-p-"+a.Key), pressTarget, !a.Animate, Glide(MotionQuick))
-
-	line := Blend(semantic.Border.Default, semantic.Accent.Foreground, hover)
-	fill := Blend(ui.Transparent, semantic.Accent.Tint, hover)
-	ink := Blend(semantic.Text.Muted, semantic.Accent.Foreground, hover)
-
-	area := control.Button(c.KeyStr(a.Key), a.Action, control.ButtonOpts{
-		Label:         a.Label,
-		PreserveFocus: true,
-	}).
-		Focusable().
-		W(ui.Pct(1)).H(ui.Px(metrics.Height)).Shrink(0).
-		PadXY(theme.Space08.DIPs(scale), 0).
-		Align(ui.AlignStart, ui.AlignCenter).
-		Gap(theme.Space06.DIPs(scale)).
-		Radius(metrics.Radius).
-		Bg(fill).
-		Scale(ui.F(1 - 0.02*press)).
-		Input(ui.Input{
-			OnPointerHover:  func(entered bool, _ *ui.InputEvent) { st.hovered.Set(entered) },
-			OnPointerDown:   func(_ *ui.InputEvent) { st.pressed.Set(true) },
-			OnPointerUp:     func(_ *ui.InputEvent) { st.pressed.Set(false) },
-			OnPointerCancel: func(_ *ui.InputEvent) { st.pressed.Set(false) },
-		}).
-		OnFocus(func(visible bool) { st.focused.Set(visible) }).
-		OnBlur(func() { st.focused.Set(false) }).
-		Draw(func(p *paint.Painter, r geom.RectF) {
-			DashedOutline(p, r, metrics.Radius, 1, line)
+	var area ui.Handle
+	ui.Key(c, a.Key, func() {
+		st := ui.Use(c, func() *createAreaState {
+			return &createAreaState{
+				hovered: ui.NewState(false),
+				focused: ui.NewState(false),
+				pressed: ui.NewState(false),
+			}
 		})
-	if a.Compact {
-		area = area.PadXY(0, 0).Align(ui.AlignCenter, ui.AlignCenter)
-	}
-	area.Body(func() {
-		Icon(c, icon.SVG(), 16*scale/theme.DefaultUIFontSize, ink).Shrink(0).Opacity(ui.F(reveal))
-		if a.Compact {
-			return
+		lit := st.hovered.Get(c) || st.focused.Get(c)
+		hoverTarget := float32(0)
+		if lit {
+			hoverTarget = 1
 		}
-		CenteredLabel(c, a.Text, theme.TextSmall, ink).MinW(ui.Px(0)).
-			Opacity(ui.F(labelReveal)).TranslateX(ui.F(a.LabelShift))
+		hover := ui.AnimateFloatSnap(c, hoverTarget, !a.Animate, Glide(HoverOut))
+		pressTarget := float32(0)
+		if st.pressed.Get(c) {
+			pressTarget = 1
+		}
+		press := ui.AnimateFloatSnap(c, pressTarget, !a.Animate, Glide(MotionQuick))
+
+		line := Blend(semantic.Border.Default, semantic.Accent.Foreground, hover)
+		fill := Blend(ui.Transparent, semantic.Accent.Tint, hover)
+		ink := Blend(semantic.Text.Muted, semantic.Accent.Foreground, hover)
+
+		area = control.Button(c, a.Action, control.ButtonOpts{
+			Label:         a.Label,
+			PreserveFocus: true,
+		}).
+			Focusable().
+			W(ui.Pct(1)).H(ui.Px(metrics.Height)).Shrink(0).
+			PadXY(theme.Space08.DIPs(scale), 0).
+			Align(ui.AlignStart, ui.AlignCenter).
+			Gap(theme.Space06.DIPs(scale)).
+			Radius(metrics.Radius).
+			Bg(fill).
+			Scale(ui.F(1 - 0.02*press)).
+			Input(ui.Input{
+				OnPointerHover:  func(entered bool, _ *ui.InputEvent) { st.hovered.Set(entered) },
+				OnPointerDown:   func(_ *ui.InputEvent) { st.pressed.Set(true) },
+				OnPointerUp:     func(_ *ui.InputEvent) { st.pressed.Set(false) },
+				OnPointerCancel: func(_ *ui.InputEvent) { st.pressed.Set(false) },
+			}).
+			OnFocus(func(visible bool) { st.focused.Set(visible) }).
+			OnBlur(func() { st.focused.Set(false) }).
+			Draw(func(p *paint.Painter, r geom.RectF) {
+				DashedOutline(p, r, metrics.Radius, 1, line)
+			})
+		if a.Compact {
+			area = area.PadXY(0, 0).Align(ui.AlignCenter, ui.AlignCenter)
+		}
+		area.Body(func() {
+			Icon(c, icon.SVG(), 16*scale/theme.DefaultUIFontSize, ink).Shrink(0).Opacity(ui.F(reveal))
+			if a.Compact {
+				return
+			}
+			CenteredLabel(c, a.Text, theme.TextSmall, ink).MinW(ui.Px(0)).
+				Opacity(ui.F(labelReveal)).TranslateX(ui.F(a.LabelShift))
+		})
 	})
 	return area
 }

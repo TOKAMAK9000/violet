@@ -41,7 +41,7 @@ func (s *State) typefacePreview(c *ui.Ctx, semantic theme.Theme) {
 	k := scale / theme.DefaultUIFontSize
 	inset := theme.Space16.DIPs(scale)
 	family := s.previewFamily()
-	ui.Col(c.KeyStr("typeface-preview")).W(ui.Pct(1)).MinW(ui.Px(0)).Body(func() {
+	ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).Body(func() {
 		ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).PadXY(inset, theme.Space12.DIPs(scale)).
 			Body(func() {
 				ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).PadXY(theme.Space16.DIPs(scale), theme.Space12.DIPs(scale)).
@@ -107,10 +107,10 @@ func (s *State) fontPickerRow(c *ui.Ctx, semantic theme.Theme) {
 	}
 	scale := s.Theme.UIFontSize
 	animate := s.motion(c)
-	openSt := ui.Use(c.KeyStr("font-picker-open"), func() *ui.State[bool] {
+	openSt := ui.Use(c, func() *ui.State[bool] {
 		return ui.NewState(false)
 	})
-	revSt := ui.Use(c.KeyStr("font-picker-rev"), func() *ui.State[uint64] {
+	revSt := ui.Use(c, func() *ui.State[uint64] {
 		return ui.NewState[uint64](0)
 	})
 	if openSt.Peek() != s.fontPicker.open {
@@ -119,7 +119,7 @@ func (s *State) fontPickerRow(c *ui.Ctx, semantic theme.Theme) {
 	if s.fontPicker.open {
 		revSt.Set(revSt.Peek() + 1)
 	}
-	wasOpen := ui.Use(c.KeyStr("font-picker-was"), func() *bool { return new(bool) })
+	wasOpen := ui.Use(c, func() *bool { return new(bool) })
 
 	components.SettingRow{
 		Label:       locales.ProseFont(),
@@ -127,7 +127,7 @@ func (s *State) fontPickerRow(c *ui.Ctx, semantic theme.Theme) {
 		Reset:       reset,
 		ResetIcon:   components.IconUndo.SVG(),
 		Control: func() {
-			overlay.Popover(c.KeyStr("font-picker-popover"), openSt,
+			overlay.Popover(c, openSt,
 				func(c *ui.Ctx, trigH ui.Handle, opened bool) {
 					if opened && !*wasOpen {
 						s.fontPicker.query = ""
@@ -334,7 +334,7 @@ func (s *State) fontPickerPanel(
 				return
 			}
 
-			ui.Col(c.KeyStr("font-picker-list")).W(ui.Pct(1)).MaxH(ui.Px(260*k)).
+			ui.Col(c).W(ui.Pct(1)).MaxH(ui.Px(260*k)).
 				ScrollState(s.fontPicker.scroll, ui.ScrollOpts{Axes: ui.ScrollVertical}).Body(func() {
 				ui.Col(c).W(ui.Pct(1)).Gap(theme.Space02.DIPs(scale)).Body(func() {
 					for i, item := range items {
@@ -368,7 +368,8 @@ func (s *State) fontPickerOption(
 	if item.selected {
 		states |= input.AccessSelected
 	}
-	row := ui.Row(c.KeyStr(item.key)).
+	ui.Key(c, item.key, func() {
+		row := ui.Row(c).
 		Focusable().PreserveFocus().Cursor(input.CursorPointer).
 		Access(ui.Access{
 			Role:    input.RoleListItem,
@@ -418,5 +419,6 @@ func (s *State) fontPickerOption(
 				components.CenteredLabel(c, item.badge, theme.TextXSmall, semantic.Tag.Foreground)
 			})
 		}
+	})
 	})
 }

@@ -177,13 +177,15 @@ func (s *State) cards(categories ...appsettings.Category) func(*ui.Ctx) {
 	return func(c *ui.Ctx) {
 		semantic := s.Theme.Semantic()
 		theme.Provide(c, s.Theme, semantic, func() {
-			ui.Col(c.KeyStr("cards")).Fill().Bg(semantic.Surface.Background).PadAll(16).Gap(24).Body(func() {
+			ui.Col(c).Fill().Bg(semantic.Surface.Background).PadAll(16).Gap(24).Body(func() {
 				for _, sec := range s.Sections(s.Query) {
 					if len(categories) > 0 && !slices.Contains(categories, sec.Category) {
 						continue
 					}
-					ui.Col(c.KeyStr(sec.ID())).W(ui.Px(560)).Shrink(0).Body(func() {
-						s.SectionView(c, semantic, sec.ID(), s.Query)
+					ui.Key(c, sec.ID(), func() {
+						ui.Col(c).W(ui.Px(560)).Shrink(0).Body(func() {
+							s.SectionView(c, semantic, sec.ID(), s.Query)
+						})
 					})
 				}
 			})

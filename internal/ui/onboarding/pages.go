@@ -86,7 +86,7 @@ func (s *State) welcome(c *ui.Ctx, semantic theme.Theme, m metrics, animate bool
 			invalidate(c)
 		}
 		height := markHeight * m.k
-		mark := ui.Box(c.Key("mark")).Size(ui.Px(height*components.BrandAspect()), ui.Px(height)).
+		mark := ui.Box(c).Size(ui.Px(height*components.BrandAspect()), ui.Px(height)).
 			Access(ui.Access{Role: input.RoleImage, Label: locales.OnboardingTitle()})
 		mark.Draw(func(p *paint.Painter, r geom.RectF) {
 			s.mark.Paint(p, r, semantic.Text.Heading, drawn)
@@ -157,7 +157,7 @@ func (s *State) choiceRow(c *ui.Ctx, m metrics, label string, order int, animate
 // whether a notebook is there already, with the way to choose another.
 func (s *State) notebook(c *ui.Ctx, semantic theme.Theme, m metrics, animate bool) {
 	holds := s.Host.Holds != nil && s.Host.Holds(s.root)
-	folder := ui.Col(c.Key("folder")).W(ui.Pct(1)).MinW(ui.Px(0)).PadXY(28*m.k, 24*m.k).Gap(10*m.k).
+	folder := ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).PadXY(28*m.k, 24*m.k).Gap(10*m.k).
 		Radius(m.radius).Bg(semantic.Surface.Page).Border(ui.Border{Width: 1, Color: semantic.Border.Variant})
 	folder.Body(func() {
 		ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(10*m.k).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
@@ -339,7 +339,7 @@ func (s *State) mac(c *ui.Ctx, semantic theme.Theme, m metrics, animate bool) {
 	}
 	settings := s.settings()
 	settings.UIFontSize = m.scale
-	s.enter(c, ui.Row(c.Key("trial-area")).W(ui.Pct(1)).PadAll(18*m.k).Justify(ui.AlignCenter).
+	s.enter(c, ui.Row(c).W(ui.Pct(1)).PadAll(18*m.k).Justify(ui.AlignCenter).
 		Radius(m.radius).Bg(semantic.Surface.Inset).Body(func() {
 		s.trial.View(c, semantic, settings, trialWidth*m.k, animate)
 	}), 3, animate)
@@ -450,13 +450,13 @@ func (s *State) foot(c *ui.Ctx, semantic theme.Theme, m metrics, animate bool, s
 		}
 		return el.LayoutTransition(footTransition(animate))
 	}
-	row := ui.Row(c.Key("foot")).W(ui.Pct(1)).Align(ui.AlignStart, ui.AlignCenter).Gap(16*m.k).Pad(ui.Edge{Top: 20 * m.k})
+	row := ui.Row(c).W(ui.Pct(1)).Align(ui.AlignStart, ui.AlignCenter).Gap(16*m.k).Pad(ui.Edge{Top: 20 * m.k})
 	if shown < 1 {
 		row.Opacity(ui.F(shown))
 	}
 	row.Body(func() {
 		step := 22 * m.k
-		track := ui.Box(c.Key("track")).Size(ui.Px(float32(len(pages)-1)*step+16*m.k), ui.Px(24*m.k)).Shrink(0).
+		track := ui.Box(c).Size(ui.Px(float32(len(pages)-1)*step+16*m.k), ui.Px(24*m.k)).Shrink(0).
 			Access(ui.Access{Role: input.RoleImage, Label: count})
 		ring := float32(at)
 		ring = components.Follow(c, "foot-ring", ring, components.MotionScene, animate)

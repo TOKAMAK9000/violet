@@ -33,14 +33,16 @@ func (f *selectionFixture) view(c *ui.Ctx) {
 		list.Body(func() {
 			for index := range f.tops {
 				idx := index
-				row := ui.Row(c.KeyStr(fmt.Sprintf("row-%d", idx))).
-					AccessLabel(input.RoleListItem, fmt.Sprintf("Row %d", idx)).
-					W(ui.Pct(1)).
-					H(ui.Px(32))
-				if f.selected == idx {
-					f.track.Mark(row)
-				}
-				f.at[idx] = f.track.At(row)
+				ui.Key(c, idx, func() {
+					row := ui.Row(c).
+						AccessLabel(input.RoleListItem, fmt.Sprintf("Row %d", idx)).
+						W(ui.Pct(1)).
+						H(ui.Px(32))
+					if f.selected == idx {
+						f.track.Mark(row)
+					}
+					f.at[idx] = f.track.At(row)
+				})
 			}
 		})
 	})
@@ -184,7 +186,7 @@ func TestHoverEasesInQuicklyAndOutGently(t *testing.T) {
 	tv, err := uitest.NewTestView(func(c *ui.Ctx) {
 		theme.Provide(c, settings, semantic, func() {
 			ui.Col(c).W(ui.Px(240)).PadAll(20).Body(func() {
-				ui.Row(c.KeyStr("row")).
+				ui.Row(c).
 					AccessLabel(input.RoleListItem, "Hover me").
 					W(ui.Pct(1)).
 					H(ui.Px(32)).

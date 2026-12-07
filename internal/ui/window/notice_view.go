@@ -31,8 +31,10 @@ func (n *NoticeCenter) View(c *ui.Ctx, semantic theme.Theme, animate bool, botto
 
 	if nextTimerKey != "" {
 		surf := c.Surface()
-		ui.After(c.KeyStr(nextTimerKey), true, nextDelay, func() {
-			invalidateSurface(surf)
+		ui.Key(c, nextTimerKey, func() {
+			ui.After(c, true, nextDelay, func() {
+				invalidateSurface(surf)
+			})
 		})
 	}
 	if len(snapshot) == 0 {
@@ -41,14 +43,14 @@ func (n *NoticeCenter) View(c *ui.Ctx, semantic theme.Theme, animate bool, botto
 
 	scale := components.UIFontSize(c)
 	margin := theme.Space16.DIPs(scale)
-	ui.Box(c.KeyStr("notice-viewport")).
+	ui.Box(c).
 		Fill().
 		PassThrough().
 		Portal(ui.PortalOpts{ZOrder: 150}).
 		Align(ui.AlignEnd, ui.AlignEnd).
 		Pad(ui.PadTRBL(margin, margin, bottom+margin, margin)).
 		Body(func() {
-			ui.Col(c.KeyStr("notice-stack")).
+			ui.Col(c).
 				Align(ui.AlignEnd, ui.AlignStart).
 				Gap(theme.Space08.DIPs(scale)).
 				OnHover(func(entered bool) {
@@ -58,12 +60,14 @@ func (n *NoticeCenter) View(c *ui.Ctx, semantic theme.Theme, animate bool, botto
 				Body(func() {
 					for _, entry := range snapshot {
 						entry := entry
-						if !animate {
-							noticeToastCard(c, n, entry, semantic, scale, animate, false, ui.F(1))
-							continue
-						}
-						ui.Presence(c.Key(fmt.Sprintf("notice-%s-%d", entry.id, entry.seq)), !entry.exiting, noticeTransition(animate), func(c *ui.Ctx, ps ui.PresenceState) {
-							noticeToastCard(c, n, entry, semantic, scale, animate, ps.Entering, ps.Progress)
+						ui.Key(c, fmt.Sprintf("notice-%s-%d", entry.id, entry.seq), func() {
+							if !animate {
+								noticeToastCard(c, n, entry, semantic, scale, animate, false, ui.F(1))
+								return
+							}
+							ui.Presence(c, !entry.exiting, noticeTransition(animate), func(c *ui.Ctx, ps ui.PresenceState) {
+								noticeToastCard(c, n, entry, semantic, scale, animate, ps.Entering, ps.Progress)
+							})
 						})
 					}
 				})
@@ -156,7 +160,7 @@ func noticeToastCard(
 	shown := entry.notice
 	rise := 12 * k
 	root := components.ElevatedSurface(
-		ui.Row(c.Key(fmt.Sprintf("toast-%s-%d", entry.id, entry.seq))),
+		ui.Row(c),
 		semantic, scale, components.PanelElevation,
 	).
 		W(ui.Px(toastWidth*k)).

@@ -13,7 +13,7 @@ import (
 func (s *State) languageRows(c *ui.Ctx, semantic theme.Theme) {
 	scale := s.Theme.UIFontSize
 	components.SettingRow{Label: locales.Language(), Description: locales.LanguageDescription(), Last: true}.View(c, semantic)
-	ui.Col(c.KeyStr("languages")).W(ui.Pct(1)).MinW(ui.Px(0)).Pad(ui.Edge{Bottom: theme.Space08.DIPs(scale)}).Body(func() {
+	ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).Pad(ui.Edge{Bottom: theme.Space08.DIPs(scale)}).Body(func() {
 		s.choiceView(c, semantic, s.languageOption("", locales.LanguageSystem(), locales.LanguageSystemNote()))
 		for _, tag := range s.Languages {
 			s.choiceView(c, semantic, s.languageOption(tag, i18n.Autonym(tag), ""))

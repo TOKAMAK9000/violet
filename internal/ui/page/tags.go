@@ -247,7 +247,7 @@ func (el *Element) tagPickerView(c *ui.Ctx, focused bool) {
 		rows  []tagRow
 		valid bool
 	}
-	cache := ui.Use(c.KeyStr("tag-picker-cache"), func() *tagPickerCache { return &tagPickerCache{} })
+	cache := ui.Use(c, func() *tagPickerCache { return &tagPickerCache{} })
 	if open {
 		cache.start = start
 		cache.rows = append(cache.rows[:0], tp.rows...)
@@ -267,7 +267,7 @@ func (el *Element) tagPickerView(c *ui.Ctx, focused bool) {
 			Curve:    components.GlideEase,
 		}
 	}
-	ui.Presence(c.KeyStr("tag-picker-pres"), open, tr, func(c *ui.Ctx, st ui.PresenceState) {
+	ui.Presence(c, open, tr, func(c *ui.Ctx, st ui.PresenceState) {
 		rows := cache.rows
 		semantic := el.Theme
 		metrics := theme.DefaultControls.Scaled(scale)
@@ -286,10 +286,10 @@ func (el *Element) tagPickerView(c *ui.Ctx, focused bool) {
 			tp.above = r.Y+r.H+gap+most > el.viewport.H && r.Y-gap-most >= 0
 			tp.placed = true
 		}
-		animHeight := ui.AnimateFloatSnap(c.KeyStr("tag-picker-h"), height, !animate, components.Settle(components.MotionNormal))
-		chosenTop := ui.AnimateFloatSnap(c.KeyStr("tag-chosen-top"), pad+float32(tp.chosen)*row, !animate, components.Settle(components.MotionNormal))
+		animHeight := ui.AnimateFloatSnap(c, height, !animate, components.Settle(components.MotionNormal))
+		chosenTop := ui.AnimateFloatSnap(c, pad+float32(tp.chosen)*row, !animate, components.Settle(components.MotionNormal))
 		left := max(0, min(r.X-border-pad-inset-chipPad, el.viewport.W-width))
-		panel := ui.Col(c.KeyStr("tag-picker")).Float().
+		panel := ui.Col(c).Float().
 			W(ui.Px(width)).H(ui.Px(animHeight)).PadAll(pad).Clip(ui.ClipRect).
 			Opacity(st.Progress).
 			PresenceEffect(st, ui.PresenceSlide(0, rise)).
@@ -319,7 +319,7 @@ func (el *Element) tagPickerView(c *ui.Ctx, focused bool) {
 			})
 		panel.Body(func() {
 			// The chosen row's fill, under the rows, sliding as the choice moves.
-			ui.Box(c.KeyStr("tag-chosen")).Float().
+			ui.Box(c).Float().
 				InsetLeft(pad).InsetRight(pad).InsetTop(chosenTop).H(ui.Px(row)).
 				Radius(metrics.PanelRadius - pad).Bg(semantic.GhostElement.Hover).ZOrder(-1)
 			slide := components.Settle(components.MotionNormal)
@@ -333,19 +333,22 @@ func (el *Element) tagPickerView(c *ui.Ctx, focused bool) {
 				if i == tp.chosen {
 					states |= input.AccessSelected
 				}
-				btn := kitctrl.Button(c.KeyStr(key), func() {
-					el.pickTag(i, time.Now())
-					el.Focus()
-					c.RequestFrame()
-				}, kitctrl.ButtonOpts{
-					Label:         label,
-					PreserveFocus: true,
-				}).
-					H(ui.Px(row)).W(ui.Pct(1)).Shrink(0).
-					PadXY(inset, 0).Align(ui.AlignSpaceBetween, ui.AlignCenter).
-					Gap(theme.Space06.DIPs(scale)).
-					Bg(ui.Transparent).
-					Access(ui.Access{Role: input.RoleListItem, Label: label, States: states, Actions: input.ActionPress})
+				var btn ui.Handle
+				ui.Key(c, key, func() {
+					btn = kitctrl.Button(c, func() {
+						el.pickTag(i, time.Now())
+						el.Focus()
+						c.RequestFrame()
+					}, kitctrl.ButtonOpts{
+						Label:         label,
+						PreserveFocus: true,
+					}).
+						H(ui.Px(row)).W(ui.Pct(1)).Shrink(0).
+						PadXY(inset, 0).Align(ui.AlignSpaceBetween, ui.AlignCenter).
+						Gap(theme.Space06.DIPs(scale)).
+						Bg(ui.Transparent).
+						Access(ui.Access{Role: input.RoleListItem, Label: label, States: states, Actions: input.ActionPress})
+				})
 				if animate {
 					btn = btn.LayoutTransition(slide)
 				}

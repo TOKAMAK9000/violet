@@ -1,8 +1,6 @@
 package components
 
 import (
-	"fmt"
-
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
 	"github.com/ekesti/etch/gfx/text"
@@ -88,44 +86,49 @@ func (n *RollingNumber) View(c *ui.Ctx, key string, value int, size, lineH float
 
 	targetW := measureTextWidth(c, Thousands(n.current), "tnum", size)
 	spring := Settle(MotionPanel)
-	w := ui.AnimateFloatSnap(c.KeyStr("roll-w-"+key), targetW, !animate, spring)
-	w = max(0, w)
+	var w float32
+	ui.Key(c, key, func() {
+		w = ui.AnimateFloatSnap(c, targetW, !animate, spring)
+		w = max(0, w)
 
-	kept := n.entries[:0]
-	ui.Box(c.KeyStr(key)).Size(ui.Px(w), ui.Px(lineH)).Shrink(0).Clip(ui.ClipRect).Body(func() {
-		for i := range n.entries {
-			e := n.entries[i]
-			yTarget := float32(0)
-			aTarget := float32(1)
-			if !e.active {
-				yTarget = -e.exitDir
-				aTarget = 0
-			}
-			initialY := e.mountDir
-			initialA := float32(1)
-			if e.mountDir != 0 {
-				initialA = 0
-			}
-			y := ui.F(yTarget)
-			a := ui.F(aTarget)
-			if animate {
-				y = ui.SpringFrom(c.KeyStr(fmt.Sprintf("ry-%d", e.seq)), initialY, yTarget, spring)
-				a = ui.SpringFrom(c.KeyStr(fmt.Sprintf("ra-%d", e.seq)), initialA, aTarget, spring)
-				e.mountDir = 0
-			}
-			ui.Text(c.KeyInt(e.seq), Thousands(e.value), ui.TextStyle{
-				Family:     theme.UIFontFamily,
-				Size:       size,
-				LineHeight: lineH / max(size, 1),
-				Features:   "tnum",
-			}).NoWrap(true).Fg(ink).Pos(0, 0).TranslateY(ui.Lerp(c, 0, lineH, y)).Opacity(a)
+		kept := n.entries[:0]
+		ui.Box(c).Size(ui.Px(w), ui.Px(lineH)).Shrink(0).Clip(ui.ClipRect).Body(func() {
+			for i := range n.entries {
+				e := n.entries[i]
+				yTarget := float32(0)
+				aTarget := float32(1)
+				if !e.active {
+					yTarget = -e.exitDir
+					aTarget = 0
+				}
+				initialY := e.mountDir
+				initialA := float32(1)
+				if e.mountDir != 0 {
+					initialA = 0
+				}
+				y := ui.F(yTarget)
+				a := ui.F(aTarget)
+				ui.Key(c, e.seq, func() {
+					if animate {
+						y = ui.SpringFrom(c, initialY, yTarget, spring)
+						a = ui.SpringFrom(c, initialA, aTarget, spring)
+						e.mountDir = 0
+					}
+					ui.Text(c, Thousands(e.value), ui.TextStyle{
+						Family:     theme.UIFontFamily,
+						Size:       size,
+						LineHeight: lineH / max(size, 1),
+						Features:   "tnum",
+					}).NoWrap(true).Fg(ink).Pos(0, 0).TranslateY(ui.Lerp(c, 0, lineH, y)).Opacity(a)
+				})
 
-			if e.active || (animate && a.Value() > 0.01) {
-				kept = append(kept, e)
+				if e.active || (animate && a.Value() > 0.01) {
+					kept = append(kept, e)
+				}
 			}
-		}
+		})
+		n.entries = kept
 	})
-	n.entries = kept
 	return w
 }
 
@@ -133,14 +136,17 @@ func (n *RollingNumber) View(c *ui.Ctx, key string, value int, size, lineH float
 // clip box and returns the current animated width.
 func AnimatedText(c *ui.Ctx, key, txt string, size, lineH float32, ink ui.Color, animate bool) float32 {
 	targetW := measureTextWidth(c, txt, "", size)
-	w := ui.AnimateFloatSnap(c.KeyStr("anim-w-"+key), targetW, !animate, Settle(MotionPanel))
-	w = max(0, w)
-	ui.Box(c.KeyStr(key)).Size(ui.Px(w), ui.Px(lineH)).Shrink(0).Clip(ui.ClipRect).Body(func() {
-		ui.Text(c, txt, ui.TextStyle{
-			Family:     theme.UIFontFamily,
-			Size:       size,
-			LineHeight: lineH / max(size, 1),
-		}).NoWrap(true).Fg(ink).Pos(0, 0)
+	var w float32
+	ui.Key(c, key, func() {
+		w = ui.AnimateFloatSnap(c, targetW, !animate, Settle(MotionPanel))
+		w = max(0, w)
+		ui.Box(c).Size(ui.Px(w), ui.Px(lineH)).Shrink(0).Clip(ui.ClipRect).Body(func() {
+			ui.Text(c, txt, ui.TextStyle{
+				Family:     theme.UIFontFamily,
+				Size:       size,
+				LineHeight: lineH / max(size, 1),
+			}).NoWrap(true).Fg(ink).Pos(0, 0)
+		})
 	})
 	return w
 }

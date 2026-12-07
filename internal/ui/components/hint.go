@@ -30,11 +30,7 @@ type hintState struct {
 // Hint attaches a virtual-clock delayed hover tooltip in the shell's raised
 // hairline material to el without disturbing focus or layout wrappers.
 func Hint(c *ui.Ctx, semantic theme.Theme, el ui.Handle, label, binding string, side HintSide) ui.Handle {
-	if label == "" || c == nil {
-		return el
-	}
-	trigKey := el.Key()
-	if trigKey == 0 {
+	if label == "" || c == nil || el.Key() == 0 {
 		return el
 	}
 	scale := UIFontSize(c)
@@ -53,33 +49,34 @@ func Hint(c *ui.Ctx, semantic theme.Theme, el ui.Handle, label, binding string, 
 		anchor = ui.AnchorOpts{Side: ui.AnchorTop, Align: ui.AnchorCenter, Offset: gap, Margin: 6}
 	}
 
-	ui.ScopeWhen(c.Key(uint64(trigKey)^0x68696e74), true, func(c *ui.Ctx) {
-		st := ui.Use(c, func() *hintState {
-			return &hintState{
-				hovered: ui.NewState(false),
-				shown:   ui.NewState(false),
-			}
-		})
+	trigRef := ui.UseRef(c)
+	st := ui.Use(c, func() *hintState {
+		return &hintState{
+			hovered: ui.NewState(false),
+			shown:   ui.NewState(false),
+		}
+	})
+	el = el.Ref(trigRef).AddOnHover(func(entered bool) {
+		st.hovered.Set(entered)
+		if !entered {
+			st.shown.Set(false)
+		}
+	})
+
+	ui.Scope(c, func(c *ui.Ctx) {
 		hovered := st.hovered.Get(c)
 		shown := st.shown.Get(c)
 
-		el = el.AddOnHover(func(entered bool) {
-			st.hovered.Set(entered)
-			if !entered {
-				st.shown.Set(false)
-			}
-		})
-
-		ui.After(c.KeyStr("hint-delay"), hovered && !shown, theme.TooltipDelay, func() {
+		ui.After(c, hovered && !shown, theme.TooltipDelay, func() {
 			if st.hovered.Peek() {
 				st.shown.Set(true)
 			}
 		})
 
-		ui.Presence(c.KeyStr("hint-presence"), shown, PopoverTransition(scale, true), func(c *ui.Ctx, ps ui.PresenceState) {
+		ui.Presence(c, shown, PopoverTransition(scale, true), func(c *ui.Ctx, ps ui.PresenceState) {
 			ElevatedSurface(
-				ui.Box(c.KeyStr("hint-box")).
-					AnchorTo(trigKey, anchor).
+				ui.Box(c).
+					AnchorTo(trigRef, anchor).
 					Portal(ui.PortalOpts{ZOrder: 200}).PassThrough().
 					PadXY(8*k, 4*k).
 					Shadow(ui.Shadow{OffsetY: 2 * k, Blur: 10 * k, Color: ui.RGBA(0, 0, 0, 0.14)}).

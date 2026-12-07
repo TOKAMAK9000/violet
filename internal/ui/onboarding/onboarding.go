@@ -337,7 +337,7 @@ func (s *State) View(c *ui.Ctx) {
 	theme.Provide(c, settings, semantic, func() {
 		components.Menus(c, semantic, settings.DrawnMenus, func() {
 			m := newMetrics(c)
-			root := ui.Box(c.Key("onboarding")).Fill().Clip(ui.ClipRect).
+			root := ui.Box(c).Fill().Clip(ui.ClipRect).
 				Bg(semantic.Surface.Background).DragWindow().
 				CaptureShortcuts(true).
 				OnKeyDown(func(ev *ui.InputEvent) {
@@ -369,7 +369,7 @@ func (s *State) View(c *ui.Ctx) {
 				// the window: room around it, never stretched thin.
 				ui.Col(c).Fill().Pad(ui.Edge{Top: m.top, Right: m.pad, Bottom: m.pad, Left: m.pad}).
 					Align(ui.AlignStart, ui.AlignCenter).Body(func() {
-					page := ui.Col(c.Key("page")).W(ui.Pct(1)).MaxW(ui.Px(m.measure)).H(ui.Flex(1)).MinH(ui.Px(0))
+					page := ui.Col(c).W(ui.Pct(1)).MaxW(ui.Px(m.measure)).H(ui.Flex(1)).MinH(ui.Px(0))
 					// The way on comes up as the first page counted shows, and goes
 					// back to the cover.
 					foot := float32(0)
@@ -378,8 +378,10 @@ func (s *State) View(c *ui.Ctx) {
 					}
 					foot = components.Follow(c, "foot", foot, components.MotionPanel, animate)
 					page.Body(func() {
-						body := ui.Col(c.KeyInt(int(s.at))).W(ui.Pct(1)).H(ui.Flex(1)).MinH(ui.Px(0)).Justify(ui.AlignCenter)
-						body.Body(func() { s.pageView(c, semantic, m, animate, now) })
+						ui.Key(c, s.at, func() {
+							body := ui.Col(c).W(ui.Pct(1)).H(ui.Flex(1)).MinH(ui.Px(0)).Justify(ui.AlignCenter)
+							body.Body(func() { s.pageView(c, semantic, m, animate, now) })
+						})
 						s.foot(c, semantic, m, animate, foot)
 					})
 				})

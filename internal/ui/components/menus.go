@@ -277,35 +277,37 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 		h.PadXY(padX, padY).Align(ui.AlignStart, ui.AlignCenter).Gap(gap).Body(func() {
 			for i, sw := range entry.submenu.items {
 				sw := sw
-				var swStates input.AccessStates
-				swStates |= input.AccessFocusable
-				if sw.checked {
-					swStates |= input.AccessChecked
-				}
-				outer := ui.Box(c.KeyInt(i)).Size(ui.Px(ringSz), ui.Px(ringSz)).Radius(ringSz / 2).
-					Align(ui.AlignCenter, ui.AlignCenter).Cursor(input.CursorPointer).
-					Access(ui.Access{
-						Role:    input.RoleRadio,
-						Label:   sw.label,
-						States:  swStates,
-						Actions: input.ActionPress,
-					}).
-					OnClick(func(*ui.InputEvent) {
-						if sw.onSelect != nil {
-							sw.onSelect()
-						}
-						if onClose != nil {
-							onClose()
-						}
+				ui.Key(c, i, func() {
+					var swStates input.AccessStates
+					swStates |= input.AccessFocusable
+					if sw.checked {
+						swStates |= input.AccessChecked
+					}
+					outer := ui.Box(c).Size(ui.Px(ringSz), ui.Px(ringSz)).Radius(ringSz / 2).
+						Align(ui.AlignCenter, ui.AlignCenter).Cursor(input.CursorPointer).
+						Access(ui.Access{
+							Role:    input.RoleRadio,
+							Label:   sw.label,
+							States:  swStates,
+							Actions: input.ActionPress,
+						}).
+						OnClick(func(*ui.InputEvent) {
+							if sw.onSelect != nil {
+								sw.onSelect()
+							}
+							if onClose != nil {
+								onClose()
+							}
+						})
+					if sw.checked {
+						outer.Border(ui.Border{Width: 1.5, Color: semantic.Accent.Foreground})
+					} else {
+						outer.HoverBg(wash)
+					}
+					outer.Body(func() {
+						ui.Box(c).Size(ui.Px(swatchSz), ui.Px(swatchSz)).Radius(swatchSz / 2).
+							Bg(sw.swatch).PassThrough()
 					})
-				if sw.checked {
-					outer.Border(ui.Border{Width: 1.5, Color: semantic.Accent.Foreground})
-				} else {
-					outer.HoverBg(wash)
-				}
-				outer.Body(func() {
-					ui.Box(c.KeyStr("dot")).Size(ui.Px(swatchSz), ui.Px(swatchSz)).Radius(swatchSz / 2).
-						Bg(sw.swatch).PassThrough()
 				})
 			}
 		})
@@ -346,7 +348,7 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 			LineHeight: line / max(size, 1),
 		}).Fg(ink).NoWrap(true).Shrink(0)
 		if it.Shortcut != "" || it.Kind == overlay.MenuSubmenu {
-			ui.Box(c.KeyStr("spacer")).W(ui.Flex(1)).MinW(ui.Px(theme.Space06.DIPs(scale)))
+			ui.Box(c).W(ui.Flex(1)).MinW(ui.Px(theme.Space06.DIPs(scale)))
 		}
 		if it.Shortcut != "" {
 			CenteredLabel(c, it.Shortcut, theme.TextXSmall, semantic.Text.Muted).Shrink(0)

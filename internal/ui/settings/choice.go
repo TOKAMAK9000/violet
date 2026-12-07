@@ -29,87 +29,89 @@ func (s *State) choiceView(c *ui.Ctx, semantic theme.Theme, o choiceOption) {
 	inner := theme.Space08.DIPs(scale)
 	animate := s.motion(c)
 	v := c.View()
-	ui.Col(c.KeyStr(o.key)).W(ui.Pct(1)).MinW(ui.Px(0)).Body(func() {
-		ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).Align(ui.AlignStart, ui.AlignCenter).Gap(inner).
-			Pad(ui.PadTRBL(0, pad-inner, 0, pad-inner)).Body(func() {
-			states := input.AccessFocusable
-			if o.chosen {
-				states |= input.AccessChecked
-			}
-			activate := func() {
-				if !o.chosen && o.choose != nil {
-					o.choose()
-					v.RequestFrame()
+	ui.Key(c, o.key, func() {
+		ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).Body(func() {
+			ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).Align(ui.AlignStart, ui.AlignCenter).Gap(inner).
+				Pad(ui.PadTRBL(0, pad-inner, 0, pad-inner)).Body(func() {
+				states := input.AccessFocusable
+				if o.chosen {
+					states |= input.AccessChecked
 				}
-			}
-			hovered := ui.Use(c.KeyStr("choice-hov-"+o.key), func() *bool { return new(bool) })
-			option := ui.Row(c.KeyStr("choose")).
-				Focusable().
-				PreserveFocus().
-				Cursor(input.CursorPointer).
-				Access(ui.Access{
-					Role:    input.RoleRadio,
-					Label:   o.label,
-					States:  states,
-					Actions: input.ActionPress,
-					OnAction: func(kind input.AccessActionKind, _ input.SurfaceEvent) bool {
-						if kind == input.AccessPress {
-							activate()
-							return true
-						}
-						return false
-					},
-				}).
-				W(ui.Flex(1)).MinW(ui.Px(0)).
-				Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space12.DIPs(scale)).
-				PadAll(inner).
-				Radius(theme.DefaultControls.Scaled(scale).Radius).
-				Border(ui.Border{Width: 1.5, Color: ui.Transparent}).
-				FocusBorder(ui.Border{Width: 1.5, Color: semantic.Border.Focused}).
-				LookTransition(components.LookSpec(animate)).
-				OnHover(func(entered bool) {
-					*hovered = entered
-					v.RequestFrame()
-				}).
-				OnClick(func(*ui.InputEvent) {
-					activate()
-				}).
-				OnKeyDown(func(ev *ui.InputEvent) {
-					if ev.Key == input.KeyEnter || ev.Key == input.KeySpace {
+				activate := func() {
+					if !o.chosen && o.choose != nil {
+						o.choose()
+						v.RequestFrame()
+					}
+				}
+				hovered := ui.Use(c, func() *bool { return new(bool) })
+				option := ui.Row(c).
+					Focusable().
+					PreserveFocus().
+					Cursor(input.CursorPointer).
+					Access(ui.Access{
+						Role:    input.RoleRadio,
+						Label:   o.label,
+						States:  states,
+						Actions: input.ActionPress,
+						OnAction: func(kind input.AccessActionKind, _ input.SurfaceEvent) bool {
+							if kind == input.AccessPress {
+								activate()
+								return true
+							}
+							return false
+						},
+					}).
+					W(ui.Flex(1)).MinW(ui.Px(0)).
+					Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space12.DIPs(scale)).
+					PadAll(inner).
+					Radius(theme.DefaultControls.Scaled(scale).Radius).
+					Border(ui.Border{Width: 1.5, Color: ui.Transparent}).
+					FocusBorder(ui.Border{Width: 1.5, Color: semantic.Border.Focused}).
+					LookTransition(components.LookSpec(animate)).
+					OnHover(func(entered bool) {
+						*hovered = entered
+						v.RequestFrame()
+					}).
+					OnClick(func(*ui.InputEvent) {
 						activate()
-						ev.StopPropagation()
-					}
-				})
-			if !o.chosen {
-				option = option.HoverBg(semantic.GhostElement.Hover).PressBg(semantic.GhostElement.Selected)
-			}
-			option.Body(func() {
-				if o.mark != nil {
-					o.mark()
-				} else {
-					radio(c, semantic, o.chosen, *hovered && !o.chosen, k)
+					}).
+					OnKeyDown(func(ev *ui.InputEvent) {
+						if ev.Key == input.KeyEnter || ev.Key == input.KeySpace {
+							activate()
+							ev.StopPropagation()
+						}
+					})
+				if !o.chosen {
+					option = option.HoverBg(semantic.GhostElement.Hover).PressBg(semantic.GhostElement.Selected)
 				}
-				ui.Col(c).W(ui.Flex(1)).MinW(ui.Px(0)).Gap(theme.Space02.DIPs(scale)).Body(func() {
-					components.Label(c, o.label, theme.TextDefault, semantic.Text.Default).MaxLines(1).Truncate(ui.TruncateEnd)
-					if o.note != "" {
-						scale := s.Theme.UIFontSize
-						pt := theme.TextSmall.Size(scale)
-						ui.Text(c, o.note, ui.TextStyle{
-							Family:     theme.UIFontFamily,
-							Size:       pt,
-							LineHeight: theme.TextSmall.LineHeight(scale) / max(pt, 1),
-							Features:   "tnum",
-						}).Fg(semantic.Text.Muted).MaxLines(1).Truncate(ui.TruncateEnd)
+				option.Body(func() {
+					if o.mark != nil {
+						o.mark()
+					} else {
+						radio(c, semantic, o.chosen, *hovered && !o.chosen, k)
 					}
+					ui.Col(c).W(ui.Flex(1)).MinW(ui.Px(0)).Gap(theme.Space02.DIPs(scale)).Body(func() {
+						components.Label(c, o.label, theme.TextDefault, semantic.Text.Default).MaxLines(1).Truncate(ui.TruncateEnd)
+						if o.note != "" {
+							scale := s.Theme.UIFontSize
+							pt := theme.TextSmall.Size(scale)
+							ui.Text(c, o.note, ui.TextStyle{
+								Family:     theme.UIFontFamily,
+								Size:       pt,
+								LineHeight: theme.TextSmall.LineHeight(scale) / max(pt, 1),
+								Features:   "tnum",
+							}).Fg(semantic.Text.Muted).MaxLines(1).Truncate(ui.TruncateEnd)
+						}
+					})
 				})
+				if o.actions != nil {
+					ui.Row(c).Gap(inner).Align(ui.AlignStart, ui.AlignCenter).Shrink(0).Body(o.actions)
+				}
 			})
-			if o.actions != nil {
-				ui.Row(c.KeyStr("actions")).Gap(inner).Align(ui.AlignStart, ui.AlignCenter).Shrink(0).Body(o.actions)
+			if o.footer != nil {
+				o.footer()
 			}
 		})
-		if o.footer != nil {
-			o.footer()
-		}
 	})
 }
 
@@ -118,7 +120,7 @@ func (s *State) choiceView(c *ui.Ctx, semantic theme.Theme, o choiceOption) {
 // either ground; over a hovered row it takes the text's own.
 func radio(c *ui.Ctx, semantic theme.Theme, on, hovered bool, k float32) {
 	size := 16 * k
-	ring := ui.Box(c.KeyStr("radio")).Size(ui.Px(size), ui.Px(size)).Shrink(0).Radius(size/2).
+	ring := ui.Box(c).Size(ui.Px(size), ui.Px(size)).Shrink(0).Radius(size/2).
 		Align(ui.AlignCenter, ui.AlignCenter)
 	if !on {
 		ink := semantic.Text.Muted
@@ -129,6 +131,6 @@ func radio(c *ui.Ctx, semantic theme.Theme, on, hovered bool, k float32) {
 		return
 	}
 	ring.Bg(semantic.Accent.Foreground).Body(func() {
-		ui.Box(c.KeyStr("dot")).Size(ui.Px(6*k), ui.Px(6*k)).Radius(3 * k).Bg(semantic.Accent.OnAccent)
+		ui.Box(c).Size(ui.Px(6*k), ui.Px(6*k)).Radius(3 * k).Bg(semantic.Accent.OnAccent)
 	})
 }
