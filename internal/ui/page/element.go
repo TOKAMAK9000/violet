@@ -392,13 +392,14 @@ func (el *Element) View(c *ui.Ctx) {
 		ed.SetTextSystem(rt.Text)
 	}
 	el.scale = c.Scale()
-	el.view = c.View()
+	view := c.View()
+	el.view = view
 	el.reduceMotion = c.Env().Preferences.ReduceMotion
 	el.animate = !el.reduceMotion
 	el.canLookUp = c.CanShowDefinition()
 	ed.setWake(func() {
-		if v := el.view; v != nil {
-			v.RequestFrame()
+		if view != nil {
+			view.RequestFrame()
 		}
 	})
 	ed.clock = c.Now
@@ -418,17 +419,17 @@ func (el *Element) View(c *ui.Ctx) {
 	focused := false
 	var contentKey, caretKey ui.NodeKey
 	ui.ZStack(c.KeyStr("page-surface")).Fill().Body(func() {
-		if el.Pictures != nil {
+		if el.Pictures != nil && el.Pictures.Wake == nil {
 			el.Pictures.Wake = func() {
-				if v := el.view; v != nil {
-					v.RequestFrame()
+				if view != nil {
+					view.RequestFrame()
 				}
 			}
 		}
 		reqFrame := func() {
 			c.RequestFrame()
-			if v := el.view; v != nil {
-				v.RequestFrame()
+			if view != nil {
+				view.RequestFrame()
 			}
 		}
 		components.AttachContextMenu(c, el.Theme, locales.Page(), func(m *components.Menu) {

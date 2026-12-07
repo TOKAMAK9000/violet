@@ -3,6 +3,8 @@
 package manifest
 
 import (
+	"sync"
+
 	"github.com/caelyreth/incipit/internal/editor/policies/blocks"
 	"github.com/caelyreth/incipit/internal/editor/policies/cjk"
 	"github.com/caelyreth/incipit/internal/editor/policies/code"
@@ -56,14 +58,19 @@ var Manifest = policy.Manifest{
 	},
 }
 
-// Checked has every program compiled check that each rewrite's edits are
-// of the kinds it declares it Produces (§11.14): the app sets it in
-// development builds, and tests ask for it by Compile's strict.
-var Checked bool
+var (
+	// Checked has every program compiled check that each rewrite's edits are
+	// of the kinds it declares it Produces (§11.14): the app sets it in
+	// development builds, and tests ask for it by Compile's strict.
+	Checked   bool
+	compileMu sync.Mutex
+)
 
 // Compile builds the program for settings values, checked where strict
 // asks it or Checked is set.
 func Compile(values policy.Values, strict bool) (*policy.Program, error) {
+	compileMu.Lock()
+	defer compileMu.Unlock()
 	m := Manifest
 	m.Strict = strict || Checked
 	return policy.Compile(m, values)
