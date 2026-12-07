@@ -52,14 +52,13 @@ func Run() error {
 		}
 	}
 	// If any closing hook fails (as quitting without saving) the user is
-	// asked and may cancel the quit before it runs.
+	// asked and may cancel the quit before it runs, unless the OS session
+	// is ending (logout/restart/shutdown).
 	etch.App.OnBeforeQuit(func(e *etch.QuitEvent) {
 		if current == nil {
 			return
 		}
-		if !current.flushForQuit() {
-			e.PreventDefault()
-		}
+		beforeQuit(e, current.flushForQuit)
 	})
 	etch.App.OnWillQuit(func(*etch.QuitEvent) { closeApp() })
 	root, chosen, err := notebookRoot(userData)
@@ -83,6 +82,17 @@ func Run() error {
 		welcome(root, userData, lost, func(app *AppState) { current = app })
 	})
 	return etch.App.Run()
+}
+
+// beforeQuit runs flush on user-initiated quits and cancels if it fails, while
+// skipping interactive prompts when the OS is ending the session.
+func beforeQuit(e *etch.QuitEvent, flush func() bool) {
+	if e == nil || e.SessionEnding || flush == nil {
+		return
+	}
+	if !flush() {
+		e.PreventDefault()
+	}
 }
 
 // appFolders names the app's data, cache and logs folders in lowercase
