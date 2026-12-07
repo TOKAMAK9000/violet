@@ -215,7 +215,11 @@ type Element struct {
 	reduceMotion bool
 	animating     bool
 	caretMoving   bool
-	caretWake     time.Duration
+	caretGliding  bool
+	pulseArmed    bool
+	pulseActive   time.Time
+	pulseHold     time.Duration
+	pulseSeq      uint64
 }
 
 // NewElement is an element over ed.
@@ -371,15 +375,6 @@ func (cl *ctxClock) After(d time.Duration) {
 	}
 }
 
-func (el *Element) scheduleCaretWake(d time.Duration) {
-	if d <= 0 {
-		return
-	}
-	if el.caretWake == 0 || d < el.caretWake {
-		el.caretWake = d
-	}
-}
-
 func (el *Element) viewFrameNow() time.Time {
 	if el.view != nil {
 		return el.view.FrameNow()
@@ -432,7 +427,7 @@ func (el *Element) View(c *ui.Ctx) {
 	build := el.builds
 	clk := &ctxClock{c: c}
 	focused := false
-	var contentKey, caretKey ui.NodeKey
+	var contentKey, glideKey ui.NodeKey
 	ui.ZStack(c).Fill().Body(func() {
 		if el.Pictures != nil && el.Pictures.Wake == nil {
 			el.Pictures.Wake = func() {
@@ -689,12 +684,14 @@ func (el *Element) View(c *ui.Ctx) {
 							} else if el.animating {
 								if v := el.view; v != nil {
 									v.RequestDraw(contentKey)
-									v.RequestDraw(caretKey)
+									if glideKey != 0 {
+										v.RequestDraw(glideKey)
+									}
 								}
 							}
 						})
 					contentKey = contentBox.Key()
-					caretBox := ui.Box(innerC).Float().Fill().ZOrder(1).PassThrough().
+					ui.Box(innerC).Float().Fill().ZOrder(2).PassThrough().
 						Draw(func(p *paint.Painter, bounds geom.RectF) {
 							if build != el.builds || ed.closed {
 								return
@@ -705,15 +702,78 @@ func (el *Element) View(c *ui.Ctx) {
 								W: float32(bounds.W),
 								H: float32(bounds.H),
 							}
-							el.paintCaretInView(p, r, focused)
 							el.paintEdges(p, r)
-							if el.caretMoving {
-								if v := el.view; v != nil {
-									v.RequestDraw(caretKey)
-								}
-							}
 						})
-					caretKey = caretBox.Key()
+					if ed.layout != nil && el.viewport.W > 0 && el.viewport.H > 0 {
+						el.caretMoving = el.stepCaret(ed.layout, innerC.Now(), !el.reduceMotion)
+					}
+					selNow := el.shownSelection()
+					moving := el.caretMoving || el.viewMoving || el.acrossMoving
+					cr := el.fromPage(textRect(el.caret.Value()))
+					caretVisible := focused && el.viewport.W > 0 && el.viewport.H > 0 && selNow.Kind == doc.SelectText && el.caret.Shown() &&
+						cr.Y+cr.H > 0 && cr.Y < el.viewport.H && cr.X+cr.W > 0 && cr.X < el.viewport.W
+					breathes := !moving && caretVisible && !el.reduceMotion && selNow.IsCollapsed() &&
+						el.textGesture() == nil && ed.deco.Composition == nil
+					if breathes {
+						if !el.pulseArmed || !el.pulseActive.Equal(ed.active) {
+							wakeAt, holding := motion.CaretWake(ed.active, innerC.Now())
+							el.pulseActive = ed.active
+							if holding {
+								el.pulseHold = max(wakeAt.Sub(innerC.Now()), time.Millisecond)
+							} else {
+								el.pulseHold = 0
+							}
+							el.pulseArmed = true
+							el.pulseSeq++
+						}
+					} else {
+						el.pulseArmed = false
+						el.pulseHold = 0
+					}
+					pulse := ui.Pulse(innerC, ui.PulseOpts{
+						From:     1,
+						To:       0,
+						Period:   motion.CaretBreath,
+						Delay:    el.pulseHold,
+						Active:   breathes,
+						ResetKey: el.pulseSeq,
+					})
+					el.caretGliding = moving
+					ui.Key(innerC, "caret", func() {
+						if moving {
+							glideBox := ui.Box(innerC).Float().Fill().ZOrder(1).PassThrough().
+								Draw(func(p *paint.Painter, bounds geom.RectF) {
+									if build != el.builds || ed.closed {
+										return
+									}
+									r := text.Rect{
+										X: float32(bounds.X),
+										Y: float32(bounds.Y),
+										W: float32(bounds.W),
+										H: float32(bounds.H),
+									}
+									el.paintCaretInView(p, r, focused)
+									if el.caretMoving {
+										if v := el.view; v != nil {
+											v.RequestDraw(glideKey)
+										}
+									} else if !el.viewMoving && !el.acrossMoving && el.caretGliding {
+										if v := el.view; v != nil {
+											v.RequestFrame()
+										}
+									}
+								})
+							glideKey = glideBox.Key()
+						} else if caretVisible {
+							ui.Key(innerC, "caret-solid", func() {
+								ui.Box(innerC).Float().Fill().Clip(ui.ClipRect).ZOrder(1).PassThrough().Body(func() {
+									ui.Box(innerC).Float().Pos(cr.X, cr.Y).Size(ui.Px(cr.W), ui.Px(cr.H)).
+										Radius(1).Bg(el.Theme.Accent.Foreground).PassThrough().
+										BindOpacity(pulse)
+								})
+							})
+						}
+					})
 				})
 			})
 		})
@@ -721,28 +781,6 @@ func (el *Element) View(c *ui.Ctx) {
 			ui.After(c, clk.delay > 0, clk.delay, func() {
 				if v := el.view; v != nil {
 					v.RequestFrame()
-				}
-			})
-		})
-		selNow := el.shownSelection()
-		breathes := focused && el.viewport.W > 0 && el.viewport.H > 0 && !el.reduceMotion && selNow.Kind == doc.SelectText && selNow.IsCollapsed() &&
-			el.textGesture() == nil && ed.deco.Composition == nil
-		wakeAt, holding := motion.CaretWake(ed.active, c.Now())
-		holdDelay := time.Duration(0)
-		if breathes && holding {
-			holdDelay = max(wakeAt.Sub(c.Now()), time.Millisecond)
-		}
-		ui.Key(c, "caret-hold", func() {
-			ui.After(c, breathes && holding, holdDelay, func() {
-				if v := el.view; v != nil {
-					v.RequestFrame()
-				}
-			})
-		})
-		ui.Key(c, "caret-breath", func() {
-			ui.Every(c, breathes && !holding, motion.CaretInterval, func() {
-				if v := el.view; v != nil {
-					v.RequestDraw(caretKey)
 				}
 			})
 		})

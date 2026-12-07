@@ -43,7 +43,6 @@ func (el *Element) paintAt(p *paint.Painter, r text.Rect, focused bool, now time
 	// What moves with time steps at the paint's own time: a frame that
 	// paints again without building the view moves it on.
 	el.animating = false
-	el.caretWake = 0
 	el.focused, el.paintNow, el.frameNow, el.animate = focused, now, now, animate
 	// Every unit's motion steps at the paint's time, and what the page
 	// asks of its layouts lays it out again.
@@ -435,20 +434,8 @@ func (el *Element) paintCaret(p *paint.Painter, view, caret text.Rect, collapsed
 	}
 	if alpha > 0 {
 		col := mulAlpha(el.Theme.Accent.Foreground, alpha)
-		if !el.still && caret.Y+caret.H > view.Y && caret.Y < view.Y+view.H {
-			p.OverlayFill(rectF(caret), paint.Radii(1), col.Paint())
-		} else {
-			fillRect(p, caret, col, 1)
-		}
+		fillRect(p, caret, col, 1)
 	}
-	if el.still || !breathes || view.W <= 0 || view.H <= 0 || caret.Y+caret.H <= view.Y || caret.Y >= view.Y+view.H || caret.X+caret.W <= view.X || caret.X >= view.X+view.W {
-		return
-	}
-	if wake, ok := motion.CaretWake(el.Editor.active, now); ok {
-		el.scheduleCaretWake(wake.Sub(now))
-		return
-	}
-	el.scheduleCaretWake(motion.CaretInterval)
 }
 
 // paintGhosts draws a surface's ghosts in the room the line keeps for

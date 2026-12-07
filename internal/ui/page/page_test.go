@@ -53,6 +53,9 @@ func typeText(el *Element, s string) {
 		el.Editor.Do(in, time.Unix(int64(r), 0))
 	}
 	el.relayout()
+	if el.view != nil {
+		el.view.RequestFrame()
+	}
 }
 
 func TestCaretFollowsTyping(t *testing.T) {
