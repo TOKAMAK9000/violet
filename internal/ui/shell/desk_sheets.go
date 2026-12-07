@@ -28,9 +28,9 @@ const sheetPad = 16
 func (s *State) openColumn(c *ui.Ctx, semantic theme.Theme, page Page, w, settled, origin float32, animate bool) {
 	size := components.UIFontSize(c)
 	k := size / theme.DefaultUIFontSize
-	col, colHovered, front, shown := s.column(c, deskColumn{sheet: page.ID, column: page.Column}, w, settled, origin, animate)
+	col, colRef, colHovered, front, shown := s.column(c, deskColumn{sheet: page.ID, column: page.Column}, w, settled, origin, animate)
 	col.Access(ui.Access{Role: input.RoleGroup, Label: page.Title}).Clip(ui.ClipRect).Bg(semantic.Surface.Page)
-	if s.deskColumnCulled(c, col, page.Column, shown) {
+	if s.deskColumnCulled(colRef, page.Column, shown) {
 		return
 	}
 	// The keyboard comes to it as the pointer does (desk_front.go).
@@ -131,8 +131,8 @@ func (s *State) sheetHead(c *ui.Ctx, semantic theme.Theme, page Page, k, lead, t
 // the way: the desk is one picture then (leanDesk), drawn again whole
 // whenever what it holds changes, so a change in its last frames would
 // stall it just short of its place.
-func (s *State) deskColumnCulled(c *ui.Ctx, col ui.Handle, column string, shown geom.RectF) bool {
-	if shown.W <= 0 || s.desk.viewport.W <= 0 || column == s.ActiveColumn || c.FocusWithin(col.Key()) {
+func (s *State) deskColumnCulled(colRef *ui.Ref, column string, shown geom.RectF) bool {
+	if shown.W <= 0 || s.desk.viewport.W <= 0 || column == s.ActiveColumn || colRef.FocusWithin() {
 		return false
 	}
 	vw := float32(s.desk.viewport.W)

@@ -314,9 +314,11 @@ func (a *AppState) sheetView(c *ui.Ctx, open shell.Page, frame shell.SheetFrame)
 	if moving {
 		invalidateSurface(c.Surface())
 	}
-	var boxKey ui.NodeKey
+	var boxRef *ui.Ref
 	ui.Key(c, open.Column, func() {
+		boxRef = ui.UseRef(c)
 		box := ui.Col(c).
+			Ref(boxRef).
 			Access(ui.Access{Role: input.RoleGroup, Label: locales.Page()}).
 			Size(ui.Pct(1), ui.Pct(1))
 		box.Body(func() {
@@ -344,9 +346,8 @@ func (a *AppState) sheetView(c *ui.Ctx, open shell.Page, frame shell.SheetFrame)
 				})
 			})
 		})
-		boxKey = box.Key()
 	})
-	if front, ok := a.Workspace.Front(); c.FocusWithin(boxKey) && (!ok || front != col) {
+	if front, ok := a.Workspace.Front(); boxRef != nil && boxRef.FocusWithin() && (!ok || front != col) {
 		if err := a.Workspace.Focus(col); err != nil {
 			a.fail(locales.CouldntGoToSheet(), err)
 			return

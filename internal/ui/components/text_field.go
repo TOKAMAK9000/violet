@@ -128,22 +128,18 @@ func (f TextField) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 						if f.Changed != nil {
 							f.Changed()
 						}
-						if inputRef.Key() != 0 {
-							c.Focus(inputRef.Key(), ui.FocusOpts{PreventScroll: true})
-						}
+						inputRef.Focus(ui.FocusOpts{PreventScroll: true})
 					},
 				}.View(c, semantic)
 			}
 		})
 
-		if inputRef.Key() != 0 {
-			if (f.AutoFocus && !slot.didAutoFocus) || f.FocusRequested {
-				slot.didAutoFocus = true
-				c.Focus(inputRef.Key(), ui.FocusOpts{PreventScroll: true})
-			}
-			if inputRef.IsFocused() {
-				field = field.Border(ui.Border{Width: 1, Color: semantic.Border.Focused})
-			}
+		if (f.AutoFocus && !slot.didAutoFocus) || f.FocusRequested {
+			slot.didAutoFocus = true
+			inputRef.Focus(ui.FocusOpts{PreventScroll: true})
+		}
+		if inputRef.IsFocused() {
+			field = field.Border(ui.Border{Width: 1, Color: semantic.Border.Focused})
 		}
 	})
 	return field

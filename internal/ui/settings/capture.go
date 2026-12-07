@@ -89,8 +89,10 @@ func (s *State) captureLine(c *ui.Ctx, semantic theme.Theme, line captureLine) {
 		slot.canceling = false
 		slot.cancel = line.Cancel
 		v := c.View()
+		capRef := ui.UseRef(c)
 
 		capH := ui.Row(c).
+			Ref(capRef).
 			Access(ui.Access{Role: input.RoleTextField, Label: message}).
 			H(ui.Px(height)).W(ui.Pct(1)).MinW(ui.Px(0)).Align(ui.AlignStart, ui.AlignCenter).
 			Pad(ui.PadTRBL(0, theme.Space06.DIPs(scale), 0, theme.Space12.DIPs(scale))).
@@ -142,8 +144,8 @@ func (s *State) captureLine(c *ui.Ctx, semantic theme.Theme, line captureLine) {
 					v.RequestFrame()
 				},
 			})
-			if !slot.wasLive || !c.IsFocused(capH.Key()) {
-				c.Focus(capH.Key(), ui.FocusOpts{Quiet: true, PreventScroll: true})
+			if !slot.wasLive || !capRef.IsFocused() {
+				capRef.Focus(ui.FocusOpts{Quiet: true, PreventScroll: true})
 			}
 		}
 		slot.wasLive = line.Live

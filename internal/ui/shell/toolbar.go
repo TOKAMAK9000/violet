@@ -60,7 +60,8 @@ func (s *State) dock(c *ui.Ctx, semantic theme.Theme) {
 	pad := theme.Space16.DIPs(scale)
 	width, _ := viewportSize(c)
 	room := width - 2*pad
-	h := ui.Row(c).Float().
+	dockRef := ui.UseRef(c)
+	h := ui.Row(c).Ref(dockRef).Float().
 		InsetLeft(0).InsetRight(0).
 		InsetBottom(theme.DefaultLayout.DockOffset*scale/theme.DefaultUIFontSize).
 		PadXY(pad, 0).
@@ -74,7 +75,7 @@ func (s *State) dock(c *ui.Ctx, semantic theme.Theme) {
 	if s.desk.switcher.open {
 		h = h.Disabled(true)
 	}
-	s.dockKey = h.Key()
+	s.dockRef = dockRef
 	h.Body(func() {
 		if s.finder.open {
 			s.findBarView(c, semantic, animate)

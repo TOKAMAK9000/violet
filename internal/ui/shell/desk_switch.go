@@ -340,16 +340,16 @@ func (s *State) switcherView(c *ui.Ctx, semantic theme.Theme, width, list float3
 		Pad(ui.Edge{Top: inset})
 	body.Body(func() {
 		prevQuery := sw.query
-		var inputKey ui.NodeKey
+		var inputRef *ui.Ref
 		ui.Box(c).PadXY(inset, 0).Shrink(0).Body(func() {
-			_, inputKey = queryField{
+			inputRef = queryField{
 				Key: "desk-switch", Label: locales.GoToSheet(), Placeholder: locales.GoToASheet(),
 				Value: &sw.query, In: &sw.input, Scope: query.InNotebook,
 				Focus: sw.focus && sw.open, Animate: animate, Keys: s.switchKey,
 			}.View(s, c, semantic)
 		})
 		// The keyboard stays in the field while the switcher is open.
-		sw.focus = sw.open && !c.IsFocused(inputKey)
+		sw.focus = sw.open && !inputRef.IsFocused()
 		if sw.query != prevQuery {
 			sw.typed = c.Now()
 		}
@@ -469,7 +469,8 @@ func (s *State) switchRowView(c *ui.Ctx, semantic theme.Theme, i int, row switch
 		states |= input.AccessSelected
 	}
 	ui.Key(c, key, func() {
-		item := ui.Row(c).
+		itemRef := ui.UseRef(c)
+		item := ui.Row(c).Ref(itemRef).
 			Access(ui.Access{Role: input.RoleListItem, Label: sheetTitle(row.sheet), States: states, Actions: input.ActionPress}).
 			PreserveFocus().Cursor(input.CursorPointer).
 			H(ui.Px(metrics.Height*1.5)).PadXY(theme.Space08.DIPs(scale), 0).
@@ -484,7 +485,7 @@ func (s *State) switchRowView(c *ui.Ctx, semantic theme.Theme, i int, row switch
 				s.switchTo(row, ev.Mods&primaryMod() != 0)
 			})
 		if at && sw.reveal {
-			c.ScrollIntoView(item.Key(), ui.ScrollIntoOpts{})
+			itemRef.ScrollIntoView(ui.ScrollIntoOpts{})
 		}
 		lit := followHandle(c, item, "lit", boolFloat(at), components.HoverIn, animate)
 		item.Bg(semantic.GhostElement.Hover.WithAlpha(lit))

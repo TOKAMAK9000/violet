@@ -49,15 +49,16 @@ func (s Switch) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 		travel := width - thumb - 2*margin
 
 		h = control.Switch(c, checkedSt, func(c *ui.Ctx, h ui.Handle, on bool) {
+			trackRef := ui.UseRef(c)
 			trackCol := ui.Mix(c, semantic.Element.Selected, semantic.Accent.Foreground, progress)
 			thumbCol := ui.Mix(c, semantic.Text.Muted, semantic.Accent.OnAccent, progress)
 
-			h = h.Size(ui.Px(outerWidth), ui.Px(metrics.Height)).
+			h = h.Ref(trackRef).Size(ui.Px(outerWidth), ui.Px(metrics.Height)).
 				Align(ui.AlignCenter, ui.AlignCenter)
 			if s.Disabled {
 				h = h.Opacity(ui.F(DisabledOpacity))
 			}
-			trackFocused := c.IsFocusVisible(h.Key())
+			trackFocused := trackRef.IsFocusVisible()
 			trackBorder := ui.Transparent
 			if trackFocused {
 				trackBorder = semantic.Border.Focused

@@ -64,11 +64,11 @@ type ToolbarBindings struct {
 }
 
 type State struct {
-	// rootKey is the shell's outermost element key, for where the focus is.
-	rootKey ui.NodeKey
-	// dockKey is the writing actions key, which float over the window
+	// rootRef is the shell's outermost element ref, for where the focus is.
+	rootRef *ui.Ref
+	// dockRef is the writing actions ref, which float over the window
 	// outside root (components.Floating).
-	dockKey ui.NodeKey
+	dockRef *ui.Ref
 
 	Appearance settings.PresentationState
 	Settings   theme.Settings

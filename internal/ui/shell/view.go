@@ -11,7 +11,7 @@ import (
 // what floats over it among it: a press on what takes no focus, as a
 // pane's background, leaves it nowhere.
 func (s *State) FocusWithin(c *ui.Ctx) bool {
-	return (s.rootKey != 0 && c.FocusWithin(s.rootKey)) || (s.dockKey != 0 && c.FocusWithin(s.dockKey))
+	return s.rootRef.FocusWithin() || s.dockRef.FocusWithin()
 }
 
 // Typing reports whether a field of the shell is open for typing, or about
@@ -31,7 +31,8 @@ func (s *State) View(c *ui.Ctx) {
 	followWait := s.follow(c.Now())
 	w, h := viewportSize(c)
 	layout := theme.DefaultLayout
-	root := ui.Box(c).Fill().Bg(semantic.Surface.Background).Clip(ui.ClipRect).
+	rootRef := ui.UseRef(c)
+	root := ui.Box(c).Ref(rootRef).Fill().Bg(semantic.Surface.Background).Clip(ui.ClipRect).
 		Input(ui.Input{
 			OnCapture: func(ev *ui.InputEvent) {
 				if ev == nil {
@@ -50,7 +51,7 @@ func (s *State) View(c *ui.Ctx) {
 				}
 			}
 		})
-	s.rootKey = root.Key()
+	s.rootRef = rootRef
 	animate := s.animate(c)
 	s.field.drag, s.field.dragNext = s.field.dragNext, nil
 	at := s.viewAt(c, root, w, animate)

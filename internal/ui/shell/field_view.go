@@ -36,7 +36,8 @@ func (s *State) fieldView(c *ui.Ctx, semantic theme.Theme, look stageLook, x, w,
 		}
 		s.notePlace()
 		outer.Body(func() {
-			view := ui.Box(c).Fill().Focusable().TabIndex(-1).Input(ui.Input{
+			viewRef := ui.UseRef(c)
+			view := ui.Box(c).Ref(viewRef).Fill().Focusable().TabIndex(-1).Input(ui.Input{
 				OnScroll: func(ev *ui.InputEvent) {
 					s.fieldScroll(c, ev)
 				},
@@ -68,7 +69,7 @@ func (s *State) fieldView(c *ui.Ctx, semantic theme.Theme, look stageLook, x, w,
 			})
 		if s.field.quiet && !hidden {
 			s.field.quiet = false
-			c.Focus(view.Key(), ui.FocusOpts{PreventScroll: true})
+			viewRef.Focus(ui.FocusOpts{PreventScroll: true})
 		}
 		listed := s.listed()
 		if listed != s.field.listed && s.field.rest != nil {

@@ -183,7 +183,7 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 		Cursor(input.CursorText).
 		Access(ui.Access{Role: input.RoleSearch, Label: locales.Search()})
 
-	var inputKey ui.NodeKey
+	var inputRef *ui.Ref
 	textSize := theme.TextDefault.Size(s.Settings.UIFontSize)
 	lineH := theme.TextDefault.LineHeight(s.Settings.UIFontSize)
 	pillStyle := text.Style{
@@ -196,7 +196,8 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 
 	pill.Body(func() {
 		ui.Key(c, "pill-input", func() {
-			ih := edit.TextInput(c, slot.val, edit.TextInputOpts{
+			inputRef = ui.UseRef(c)
+			edit.TextInput(c, slot.val, edit.TextInputOpts{
 			Buffer:           slot.buf,
 			Placeholder:      s.pillPlaceholder(),
 			Label:            locales.Search(),
@@ -263,11 +264,10 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 					}
 				})
 			},
-		}).W(ui.Flex(1)).MinW(ui.Px(0)).H(ui.Pct(1)).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect)
-		inputKey = ih.Key()
+		}).Ref(inputRef).W(ui.Flex(1)).MinW(ui.Px(0)).H(ui.Pct(1)).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect)
 		if s.field.focus && !s.OnDesk() && !s.field.hidden {
 			s.field.focus = false
-			c.Focus(inputKey, ui.FocusOpts{PreventScroll: true})
+			inputRef.Focus(ui.FocusOpts{PreventScroll: true})
 		}
 		})
 		if s.actionsAtEnd(acts) {
@@ -281,7 +281,7 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 	if s.offer(byteOffset(s.field.words, caret)) {
 		invalidate(c)
 	}
-	focused := c.Env().Focused && inputKey != 0 && c.IsFocused(inputKey)
+	focused := c.Env().Focused && inputRef.IsFocused()
 	if pressing := focused && s.pressesKeys(); pressing != s.field.pressing && s.AppSettings != nil {
 		s.field.pressing = pressing
 		s.AppSettings.Pressing(pressing)

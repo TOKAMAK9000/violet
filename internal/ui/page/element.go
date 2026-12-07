@@ -438,19 +438,19 @@ func (el *Element) View(c *ui.Ctx) {
 			el.contextMenu(m, el.canLookUp)
 		}, func(innerC *ui.Ctx, target ui.Handle) {
 			target.Fill().Body(func() {
-				box := ui.Box(innerC).Fill().Bg(el.Theme.Surface.Page).
+				editorRef := ui.UseRef(innerC)
+				box := ui.Box(innerC).Ref(editorRef).Fill().Bg(el.Theme.Surface.Page).
 					Access(ui.Access{Role: input.RoleTextField, Label: locales.Page(), Value: el.fieldValue()})
 				if !el.Inactive {
 					box = box.Focusable()
 				}
-				editorKey := box.Key()
 				if el.Inactive {
 					el.focusPending = false
 					focused = false
 				} else {
-					focused = innerC.IsFocused(editorKey)
+					focused = editorRef.IsFocused()
 					if !focused && el.focusPending {
-						innerC.Focus(editorKey, ui.FocusOpts{PreventScroll: true})
+						editorRef.Focus(ui.FocusOpts{PreventScroll: true})
 						el.focusPending = false
 						focused = true
 					} else if el.focusPending {
@@ -517,7 +517,7 @@ func (el *Element) View(c *ui.Ctx) {
 							return
 						}
 						ev.SetCapture()
-						innerC.Focus(editorKey, ui.FocusOpts{PreventScroll: true})
+						editorRef.Focus(ui.FocusOpts{PreventScroll: true})
 						reqFrame()
 						ev.StopPropagation()
 					},

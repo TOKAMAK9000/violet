@@ -27,6 +27,7 @@ func inlineNameInput(c *ui.Ctx, key string, val *string, style text.Style, fg ui
 	var slot *inlineNameSlot
 	var act nameEditAction
 	var h ui.Handle
+	var nameRef *ui.Ref
 	ui.Key(c, key, func() {
 		slot = ui.Use(c, func() *inlineNameSlot {
 			initV := ""
@@ -38,6 +39,7 @@ func inlineNameInput(c *ui.Ctx, key string, val *string, style text.Style, fg ui
 				val: ui.NewState(initV),
 			}
 		})
+		nameRef = ui.UseRef(c)
 		if val != nil && slot.val.Peek() != *val {
 			slot.buf.SelectAll()
 			slot.buf.ReplaceText(nil, *val)
@@ -67,10 +69,10 @@ func inlineNameInput(c *ui.Ctx, key string, val *string, style text.Style, fg ui
 					slot.action = nameCommit
 				}
 			},
-		})
+		}).Ref(nameRef)
 	})
 	if autoFocus {
-		c.Focus(h.Key(), ui.FocusOpts{PreventScroll: true})
+		nameRef.Focus(ui.FocusOpts{PreventScroll: true})
 	}
 	if !slot.selected {
 		slot.selected = true

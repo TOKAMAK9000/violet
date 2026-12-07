@@ -21,7 +21,9 @@ func Reveal(c *ui.Ctx, el ui.Handle, margin float32, opts ui.ScrollIntoOpts) {
 	if opts.Margin == (ui.Edge{}) && margin > 0 {
 		opts.Margin = ui.PadAll(margin)
 	}
-	c.ScrollIntoView(el.Key(), opts)
+	ref := ui.NewRef()
+	el.Ref(ref)
+	ref.ScrollIntoView(opts)
 }
 
 // RevealMargin is the room Reveal keeps around a row of a list.

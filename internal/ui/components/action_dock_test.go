@@ -30,7 +30,7 @@ func TestActionDockKeepsDocumentTextInputFocus(t *testing.T) {
 				_ = doc
 				if !*didFocus {
 					*didFocus = true
-					c.Focus(docRef.Key(), ui.FocusOpts{PreventScroll: true})
+					docRef.Focus(ui.FocusOpts{PreventScroll: true})
 				}
 				ActionDock{
 					Key: "actions", Label: "Writing actions",

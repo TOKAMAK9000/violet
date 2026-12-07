@@ -27,7 +27,6 @@ type queryInput struct {
 	pointer    paint.PtF
 	pointed    bool
 	dismissed  string
-	focusKey   ui.NodeKey
 	selectAll  bool
 	edit       *queryEdit
 }
@@ -56,12 +55,13 @@ type queryFieldSlot struct {
 	width  float32
 }
 
-func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) (fieldKey, inputKey ui.NodeKey) {
+func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) *ui.Ref {
 	scale := s.Settings.UIFontSize
 	metrics := theme.DefaultControls.Scaled(scale)
 	txtStyle := theme.RowTitle
 	in := f.In
 	var slot *queryFieldSlot
+	var inputRef *ui.Ref
 	ui.Key(c, f.Key+"-slot", func() {
 		slot = ui.Use(c, func() *queryFieldSlot {
 			initV := ""
@@ -75,6 +75,7 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) (fieldKey, i
 				revSt:  ui.NewState(0),
 			}
 		})
+		inputRef = ui.UseRef(c)
 	})
 	curVal := ""
 	if f.Value != nil {
@@ -113,7 +114,6 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) (fieldKey, i
 				Radius(metrics.Radius).
 				Bg(semantic.Surface.Inset).Cursor(input.CursorText).
 				OnLayout(func(b, _ geom.RectF) { slot.width = float32(b.W) })
-			fieldKey = field.Key()
 
 			field.Body(func() {
 				ui.Row(c).Fill().
@@ -132,7 +132,7 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) (fieldKey, i
 									})
 							})
 						}
-						ih := edit.TextInput(c, slot.val, edit.TextInputOpts{
+						edit.TextInput(c, slot.val, edit.TextInputOpts{
 							Buffer:      slot.buf,
 							Placeholder: f.Placeholder,
 							Label:       f.Label,
@@ -191,11 +191,9 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) (fieldKey, i
 									}
 								})
 							},
-						}).W(ui.Flex(1)).MinW(ui.Px(0)).H(ui.Pct(1)).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect)
-						inputKey = ih.Key()
-						in.focusKey = inputKey
+						}).Ref(inputRef).W(ui.Flex(1)).MinW(ui.Px(0)).H(ui.Pct(1)).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect)
 						if f.Focus {
-							c.Focus(inputKey, ui.FocusOpts{PreventScroll: true})
+							inputRef.Focus(ui.FocusOpts{PreventScroll: true})
 						}
 						if curVal != "" {
 							components.IconButton{
@@ -209,21 +207,21 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) (fieldKey, i
 										*f.Value = ""
 									}
 									slot.val.Set("")
-									c.Focus(inputKey, ui.FocusOpts{PreventScroll: true})
+									inputRef.Focus(ui.FocusOpts{PreventScroll: true})
 								},
 							}.View(c, semantic)
 						}
 					})
 			})
 			borderCol := semantic.Border.Variant
-			if inputKey != 0 && c.IsFocused(inputKey) {
+			if inputRef.IsFocused() {
 				borderCol = semantic.Border.Focused
 			}
 			field.Border(ui.Border{Width: 1, Color: borderCol})
 		},
-		&inputKey, &curVal, f.prefix(), f.Scope,
+		inputRef, &curVal, f.prefix(), f.Scope,
 	)
-	return fieldKey, inputKey
+	return inputRef
 }
 
 func (f queryField) prefix() string {
@@ -253,7 +251,7 @@ func (in *queryInput) completing(text string) bool {
 
 const suggestionsShown = 8
 
-func (s *State) suggestions(c *ui.Ctx, semantic theme.Theme, in *queryInput, slot *queryFieldSlot, curVal string, value *string, animate bool, renderTrigger func(c *ui.Ctx, h ui.Handle, open bool), inputKeyPtr *ui.NodeKey, curValPtr *string, prefix string, scope query.Scope) {
+func (s *State) suggestions(c *ui.Ctx, semantic theme.Theme, in *queryInput, slot *queryFieldSlot, curVal string, value *string, animate bool, renderTrigger func(c *ui.Ctx, h ui.Handle, open bool), inputRef *ui.Ref, curValPtr *string, prefix string, scope query.Scope) {
 	scale := s.Settings.UIFontSize
 	metrics := theme.DefaultControls.Scaled(scale)
 	pad := theme.Space04.DIPs(scale)
@@ -263,7 +261,7 @@ func (s *State) suggestions(c *ui.Ctx, semantic theme.Theme, in *queryInput, slo
 			renderTrigger(c, h, open)
 			caret := slot.buf.RuneSelection()[1]
 			s.complete(in, prefix, *curValPtr, byteOffset(*curValPtr, caret), scope)
-			nextOpen := *inputKeyPtr != 0 && c.IsFocused(*inputKeyPtr) && len(in.completion.Items) > 0 && in.dismissed != *curValPtr
+			nextOpen := inputRef.IsFocused() && len(in.completion.Items) > 0 && in.dismissed != *curValPtr
 			if slot.openSt.Peek() != nextOpen {
 				slot.openSt.Set(nextOpen)
 			}
@@ -330,9 +328,7 @@ func (s *State) suggestions(c *ui.Ctx, semantic theme.Theme, in *queryInput, slo
 									*value = slot.buf.Text()
 								}
 								slot.val.Set(slot.buf.Text())
-								if *inputKeyPtr != 0 {
-									c.Focus(*inputKeyPtr, ui.FocusOpts{PreventScroll: true})
-								}
+								inputRef.Focus(ui.FocusOpts{PreventScroll: true})
 							})
 						btn.Body(func() {
 							if item.Of == "tag" {

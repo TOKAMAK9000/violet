@@ -50,7 +50,7 @@ func triggerKey(host string, command keymap.CommandID) string {
 func (s *State) returnFocus(c *ui.Ctx, ref *ui.Ref, key string) {
 	if s.keyReturn == key && s.keyEditing == "" {
 		s.keyReturn, s.keyQuiet = "", key
-		c.Focus(ref.Key(), ui.FocusOpts{Quiet: true, PreventScroll: true})
+		ref.Focus(ui.FocusOpts{Quiet: true, PreventScroll: true})
 	}
 }
 

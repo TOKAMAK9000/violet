@@ -442,10 +442,11 @@ func (s *State) columnWidth(c *ui.Ctx, el ui.Handle, columns []deskColumn, inner
 // frame before; its place is counted for the magnet and the scrubber, and
 // it is brought into view where asked (bringInView). origin is where the
 // strip's columns start in the window.
-func (s *State) column(c *ui.Ctx, of deskColumn, w, settled, origin float32, animate bool) (ui.Handle, bool, bool, geom.RectF) {
+func (s *State) column(c *ui.Ctx, of deskColumn, w, settled, origin float32, animate bool) (ui.Handle, *ui.Ref, bool, bool, geom.RectF) {
 	key := of.key()
 	colHovered := ui.Use(c, func() *bool { return new(bool) })
-	col := ui.Col(c).W(ui.Px(w)).Shrink(0).H(ui.Pct(1)).
+	colRef := ui.UseRef(c)
+	col := ui.Col(c).Ref(colRef).W(ui.Px(w)).Shrink(0).H(ui.Pct(1)).
 		LayoutTransition(components.Glide(components.MotionPanel)).
 		OnHover(hoverSetter(c, colHovered))
 	if !animate {
@@ -480,7 +481,7 @@ func (s *State) column(c *ui.Ctx, of deskColumn, w, settled, origin float32, ani
 			invalidate(c)
 		}
 	}
-	return col, *colHovered, s.inFront(c, col, *colHovered, of), shown
+	return col, colRef, *colHovered, s.inFront(colRef, *colHovered, of), shown
 }
 
 // bringTo is where the strip goes to bring the column at index into view,
