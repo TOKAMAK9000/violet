@@ -361,11 +361,27 @@ func (st *shellTester) ChooseMenuItem(path ...string) error {
 	for i, label := range path {
 		var matched uitest.Node
 		var found bool
-		for _, it := range st.menuNodes() {
-			if it.Label == label || it.Text == label {
-				matched = it
-				found = true
-				break
+		nodes := st.menuNodes()
+		if menus := st.tv.FindAllByRole(input.RoleMenu); len(menus) > 0 {
+			top := menus[len(menus)-1].Bounds
+			for _, it := range nodes {
+				if (it.Label == label || it.Text == label) &&
+					it.Bounds.X >= top.X-1 && it.Bounds.Y >= top.Y-1 &&
+					it.Bounds.X+it.Bounds.W <= top.X+top.W+1 && it.Bounds.Y+it.Bounds.H <= top.Y+top.H+1 {
+					matched = it
+					found = true
+					break
+				}
+			}
+		}
+		if !found {
+			for j := len(nodes) - 1; j >= 0; j-- {
+				it := nodes[j]
+				if it.Label == label || it.Text == label {
+					matched = it
+					found = true
+					break
+				}
 			}
 		}
 		if !found {
