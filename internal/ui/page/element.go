@@ -19,7 +19,6 @@ import (
 	"github.com/ekesti/etch/gfx/gpu"
 	"github.com/ekesti/etch/gfx/paint"
 	"github.com/ekesti/etch/gfx/text"
-	"github.com/ekesti/etch/native/macos"
 	"github.com/ekesti/etch/sys/input"
 	"github.com/ekesti/etch/sys/transfer"
 	"github.com/ekesti/etch/ui"
@@ -399,7 +398,7 @@ func (el *Element) View(c *ui.Ctx) {
 	el.view = view
 	el.reduceMotion = c.Env().Preferences.ReduceMotion
 	el.animate = !el.reduceMotion
-	el.canLookUp = macos.CanShowDefinition(c.Surface())
+	el.canLookUp = c.Surface().CanShowDefinition()
 	ed.setWake(func() {
 		if view != nil {
 			view.RequestFrame()
