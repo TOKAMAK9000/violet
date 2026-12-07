@@ -27,7 +27,7 @@ func (s *State) horizonView(c *ui.Ctx, semantic theme.Theme, r stageRect, restW 
 	gap := 12 * k
 	// Pressed, Incipit's name goes home, as the field lane's Home does.
 	mark := ui.Row(c).Float().InsetTop(0).InsetRight(w - r.X + gap).H(ui.Px(r.H)).
-		TranslateY(ui.F(r.Y)).
+		TranslateY(r.Y).
 		Align(ui.AlignStart, ui.AlignCenter).PreserveFocus().Cursor(input.CursorPointer).
 		Access(ui.Access{
 			Role:    input.RoleButton,
@@ -44,7 +44,7 @@ func (s *State) horizonView(c *ui.Ctx, semantic theme.Theme, r stageRect, restW 
 	s.horizonStats(c, semantic, r, (w-restW)/2-2*gap, gap, animate)
 	// Carry the pill's vertical offset on an unclipped parent so each
 	// ribbon's Scale transition never scales the horizon translation.
-	ui.Box(c).Float().Pos(0, 0).TranslateY(ui.F(r.Y)).Body(func() {
+	ui.Box(c).Float().Pos(0, 0).TranslateY(r.Y).Body(func() {
 		for _, p := range rl.places {
 			s.ribbon(c, semantic, p, k, animate)
 		}
@@ -99,7 +99,7 @@ func (s *State) horizonStats(c *ui.Ctx, semantic theme.Theme, r stageRect, room,
 		InsetLeft(r.X + r.W + gap).H(ui.Px(r.H)).
 		Pad(ui.Edge{Bottom: 2 * lift}).
 		Align(ui.AlignStart, ui.AlignCenter).
-		TranslateY(ui.F(r.Y))
+		TranslateY(r.Y)
 	if !s.queryWritten() {
 		row.PassThrough()
 	}
@@ -107,7 +107,7 @@ func (s *State) horizonStats(c *ui.Ctx, semantic theme.Theme, r stageRect, room,
 	standing := followHandle(c, row, "standing", boolFloat(s.actionsStand()), components.MotionQuick, animate)
 	s.field.actingShown = acting
 	away := max(acting, s.field.told, standing)
-	row.Opacity(ui.F(1 - away))
+	row.Opacity(1 - away)
 	row.Body(func() {
 		s.field.stats.count.View(c, "stat-count", st.count, size, lineH, ink, animate)
 		ui.Box(c).W(ui.Px(spaceW)).Shrink(0)
@@ -120,7 +120,7 @@ func (s *State) horizonStats(c *ui.Ctx, semantic theme.Theme, r stageRect, room,
 		sec := ui.Row(c).H(ui.Px(lineH)).Shrink(0).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect)
 		shown := followHandle(c, sec, "shown", targetShown, components.MotionPanel, animate)
 		shown = max(0, min(1, shown))
-		sec.Opacity(ui.F(shown))
+		sec.Opacity(shown)
 		var wordsW, wordUnitW float32
 		if shown > 0.001 {
 			sec.Body(func() {
@@ -177,7 +177,7 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 		rightPad = pillGap * k
 	}
 	pill := ui.Row(c).Float().Pos(r.X, 0).Size(ui.Px(r.W), ui.Px(r.H)).
-		TranslateY(ui.F(r.Y)).
+		TranslateY(r.Y).
 		Radius(r.H/2).Bg(semantic.Surface.Page).
 		Pad(ui.Edge{Left: r.H * 0.4, Right: rightPad}).Gap(pillGap * k).Align(ui.AlignStart, ui.AlignCenter).
 		Cursor(input.CursorText).
@@ -246,7 +246,7 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 					} else {
 						ui.Key(c, "text", func() {
 							ui.Text(c, st.DisplayText, pillStyle).Fg(textColor).NoWrap(true).
-								TranslateX(ui.F(-st.ScrollX)).
+								TranslateX(-st.ScrollX).
 								OnLayout(func(bounds, _ geom.RectF) {
 									if st.OnTextLayout != nil {
 										st.OnTextLayout(bounds)

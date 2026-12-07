@@ -181,11 +181,11 @@ func (s *State) deskFoot(c *ui.Ctx, semantic theme.Theme, gutter float32, animat
 		target = 1
 	}
 	shown := followHandle(c, bar, "scrub-shown", target, components.MotionNormal, animate)
-	bar = bar.Opacity(ui.F(max(shown, grown))).ZOrder(2)
+	bar = bar.Opacity(max(shown, grown)).ZOrder(2)
 	if shown > 0.001 && grown < 0.001 {
 		depth := closedH + 2*gutter
 		ui.Box(c).Float().InsetLeft(0).InsetRight(0).InsetBottom(0).H(ui.Px(depth)).
-			PassThrough().Opacity(ui.F(shown)).
+			PassThrough().Opacity(shown).
 			BgBrush(ui.LinearGradient(180,
 				ui.ColorStop(0, semantic.Surface.Background.WithAlpha(0)),
 				ui.ColorStop(1, semantic.Surface.Background),
@@ -198,7 +198,7 @@ func (s *State) deskFoot(c *ui.Ctx, semantic theme.Theme, gutter float32, animat
 		// Both stand from the foot, so the scrubber's edge, growing,
 		// uncovers the body from the top.
 		if grown > 0.001 {
-			s.switcherView(c, semantic, components.Within(width, pad), sw.list, animate).Opacity(ui.F(seen)).
+			s.switcherView(c, semantic, components.Within(width, pad), sw.list, animate).Opacity(seen).
 				Float().InsetLeft(pad).InsetBottom(foot + scrubHeight*k + gap)
 		}
 		// The foot: the overview, a cell for each column, the window's
@@ -214,7 +214,7 @@ func (s *State) deskFoot(c *ui.Ctx, semantic theme.Theme, gutter float32, animat
 				ui.Key(c, "switch-hints", func() {
 					hints := s.switchHints(c, semantic)
 					hints = hints.Float().InsetTop((scrubHeight*k - components.KeycapStyle(semantic, scale, true).Height) / 2).
-						Opacity(ui.F(seen)).PassThrough()
+						Opacity(seen).PassThrough()
 					if track > 0 {
 						hints.InsetLeft(track + theme.Space12.DIPs(scale))
 					} else {

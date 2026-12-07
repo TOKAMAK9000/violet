@@ -137,7 +137,7 @@ func (s *State) fieldLaneView(c *ui.Ctx, semantic theme.Theme, look stageLook, h
 	lane := ui.Box(c).Float().InsetTop(0).InsetLeft(0).Size(ui.Px(s.laneRoom()), ui.Px(h)).
 		Access(ui.Access{Role: input.RoleGroup, Label: locales.FieldLane()})
 	if look.Offset.X != 0 {
-		lane.TranslateX(ui.F(look.Offset.X))
+		lane.TranslateX(look.Offset.X)
 	}
 	var buttonsFoot float32
 	lane.Body(func() {
@@ -333,7 +333,7 @@ func (s *State) bookmark(c *ui.Ctx, semantic theme.Theme, r keptRow, current boo
 			if r.leaving {
 				h := s.field.keptH[g.ID]
 				btn.H(ui.Px(h*staying)).Pad(ui.Edge{Top: 7*k*staying - 6*k*(1-staying), Right: tail + 14*k, Bottom: 7 * k * staying, Left: 10 * k}).
-					Clip(ui.ClipRect).PassThrough().Disabled(true).Opacity(ui.F(staying))
+					Clip(ui.ClipRect).PassThrough().Disabled(true).Opacity(staying)
 				if staying < 0.01 {
 					leavingDone = true
 					return
@@ -401,15 +401,15 @@ func (s *State) bookmark(c *ui.Ctx, semantic theme.Theme, r keptRow, current boo
 					s.renameInput(c, semantic, g)
 					return
 				}
-				components.Lift(components.Label(c, g.Name, theme.TextXSmall, semantic.Surface.Page).MaxLines(2).W(ui.Flex(1)).MinW(ui.Px(0)).Opacity(ui.F(shown)),
+				components.Lift(components.Label(c, g.Name, theme.TextXSmall, semantic.Surface.Page).MaxLines(2).W(ui.Flex(1)).MinW(ui.Px(0)).Opacity(shown),
 					components.UIOpticalLift(c, s.Settings.UIFontSize))
 				ui.Box(c).Shrink(0).Align(ui.AlignCenter, ui.AlignCenter).Justify(ui.AlignCenter).Body(func() {
 					components.CenteredLabel(c, thousands(g.Count), theme.TextXSmall, semantic.Surface.Page).
-						FontFeatures("tnum").Opacity(ui.F(shown * (1 - hover)))
+						FontFeatures("tnum").Opacity(shown * (1 - hover))
 					cb := miniCloseButton(c, semantic, "delete", locales.DeleteNamed(g.Name), locales.Delete(), 18*k, 11*k,
 						semantic.Surface.Page, semantic.Surface.Page.WithAlpha(0.25), animate,
 						func() { s.deleteBookmark(g.ID) }).
-						Float().Opacity(ui.F(shown * hover))
+						Float().Opacity(shown * hover)
 					if hover < 0.5 {
 						cb.PassThrough().Disabled(true)
 					}
@@ -470,8 +470,8 @@ func (s *State) draftBookmark(c *ui.Ctx, semantic theme.Theme, txt string, f the
 			bookmarkOutline(&edge, geom.RectF{X: r.X + 0.5, Y: r.Y + 0.5, W: r.W - 1, H: r.H - 1}, 5*k, keptNotch*k)
 			components.StrokeDashed(p, edge.Commands(), 1, 4*k, 3*k, f.Foreground.WithAlpha(0.55+0.35*hover))
 		})
-		components.Icon(c, components.IconPlus.SVG(), 11*k, f.Foreground).Opacity(ui.F(shown))
-		components.Lift(components.Label(c, queryName(txt), theme.TextXSmall, f.Foreground).MaxLines(2).W(ui.Flex(1)).MinW(ui.Px(0)).Opacity(ui.F(shown)),
+		components.Icon(c, components.IconPlus.SVG(), 11*k, f.Foreground).Opacity(shown)
+		components.Lift(components.Label(c, queryName(txt), theme.TextXSmall, f.Foreground).MaxLines(2).W(ui.Flex(1)).MinW(ui.Px(0)).Opacity(shown),
 			components.UIOpticalLift(c, s.Settings.UIFontSize))
 	})
 }

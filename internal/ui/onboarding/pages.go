@@ -446,13 +446,13 @@ func (s *State) foot(c *ui.Ctx, semantic theme.Theme, m metrics, animate bool, s
 	count := locales.OnboardingStep(fmt.Sprint(at+1), fmt.Sprint(len(pages)))
 	grow := func(el ui.Handle) ui.Handle {
 		if shown < 1 {
-			el.Scale(ui.F(0.86 + 0.14*shown))
+			el.Scale(0.86 + 0.14*shown)
 		}
 		return el.LayoutTransition(footTransition(animate))
 	}
 	row := ui.Row(c).W(ui.Pct(1)).Align(ui.AlignStart, ui.AlignCenter).Gap(16*m.k).Pad(ui.Edge{Top: 20 * m.k})
 	if shown < 1 {
-		row.Opacity(ui.F(shown))
+		row.Opacity(shown)
 	}
 	row.Body(func() {
 		step := 22 * m.k

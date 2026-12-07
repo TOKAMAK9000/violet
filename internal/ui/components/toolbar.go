@@ -174,7 +174,7 @@ func (b ToolBar) capView(c *ui.Ctx, semantic theme.Theme, key string, shown bool
 	if shown {
 		target = 1
 	}
-	amount := ui.F(target)
+	amount := ui.Float{}.Add(c, target)
 	if b.Animate {
 		amount = ui.Spring(c, target, Glide(MotionQuick))
 	}
@@ -182,8 +182,8 @@ func (b ToolBar) capView(c *ui.Ctx, semantic theme.Theme, key string, shown bool
 		Float().
 		Pos(0, 0).
 		PassThrough().
-		Opacity(amount).
-		Scale(ui.Lerp(c, 0.8, 1.0, amount))
+		BindOpacity(amount).
+		BindScale(ui.Lerp(c, 0.8, 1.0, amount))
 }
 
 func (b ToolBar) choice(c *ui.Ctx, semantic theme.Theme, g ToolGroup) {
@@ -254,7 +254,7 @@ func (b ToolBar) menu(c *ui.Ctx, semantic theme.Theme, panel ui.Handle, ps ui.Pr
 	OutlinedSurface(panel, semantic, scale).
 		PadAll(pad).
 		MinW(ui.Px(220 * scale / theme.DefaultUIFontSize)).
-		Opacity(ps.Progress).
+		BindOpacity(ps.Progress).
 		Access(ui.Access{Role: input.RoleMenu, Label: g.Label}).
 		Body(func() {
 			style := KeycapStyle(semantic, scale, true)
@@ -290,7 +290,7 @@ func (b ToolBar) menu(c *ui.Ctx, semantic theme.Theme, panel ui.Handle, ps ui.Pr
 							Radius(theme.DefaultControls.Scaled(scale).Radius).
 							LookTransition(LookSpec(b.Animate))
 						if !t.Enabled {
-							item = item.Opacity(ui.F(DisabledOpacity))
+							item = item.Opacity(DisabledOpacity)
 						} else {
 							item = item.HoverBg(semantic.GhostElement.Hover)
 						}

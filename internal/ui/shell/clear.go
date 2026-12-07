@@ -23,7 +23,7 @@ func (s *State) statsClear(c *ui.Ctx, semantic theme.Theme, size, lineH float32,
 	sec := ui.Row(c).H(ui.Px(lineH)).Shrink(0).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect)
 	shown := followHandle(c, sec, "shown", target, components.MotionPanel, animate)
 	shown = max(0, min(1, shown))
-	sec.Opacity(ui.F(shown))
+	sec.Opacity(shown)
 	if shown <= 0.001 {
 		sec.W(ui.Px(0))
 		return

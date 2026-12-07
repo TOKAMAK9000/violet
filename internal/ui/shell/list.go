@@ -201,7 +201,7 @@ func (s *State) viewSwitch(c *ui.Ctx, semantic theme.Theme, size float32, animat
 	if animate {
 		dim = followHandle(c, box, "dim", dim, components.MotionQuick, animate)
 	}
-	box = box.Opacity(ui.F(dim))
+	box = box.Opacity(dim)
 	face := components.Within(size, pad)
 	// The fill is one circle standing behind the choice shown, sliding to
 	// the other as the view turns, so the switch reads as one thing moving.
@@ -665,7 +665,7 @@ func (s *State) landingLine(c *ui.Ctx, semantic theme.Theme, r stageRect, landin
 	thin, tall := 4*m.k, h*(0.5+0.5*grow)
 	place.Body(func() {
 		ui.Box(c).Float().Pos(at.X+x-thin/2, at.Y+y+(h-tall)/2).Size(ui.Px(thin), ui.Px(tall)).
-			Radius(thin / 2).Bg(semantic.Accent.Foreground).Opacity(ui.F(shown))
+			Radius(thin / 2).Bg(semantic.Accent.Foreground).Opacity(shown)
 	})
 }
 

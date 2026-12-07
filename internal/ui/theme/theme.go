@@ -462,17 +462,16 @@ func UseSettings(c *ui.Ctx) Settings {
 // defaults (family, size, default foreground color), for the duration of body.
 func Provide(c *ui.Ctx, settings Settings, semantic Theme, body func()) {
 	norm := settings.Normalized()
-	ui.ProvideEnv(c, func() {
-		ui.WithTextStyle(c, ui.TextStyle{
-			Family: UIFontFamily,
-			Size:   norm.UIFontSize,
-		}, func() {
-			ui.WithFg(c, semantic.Text.Default, body)
+	ui.Provide(c, SettingsKey, norm, func() {
+		ui.Provide(c, ThemeKey, semantic, func() {
+			ui.WithTextStyle(c, ui.TextStyle{
+				Family: UIFontFamily,
+				Size:   norm.UIFontSize,
+			}, func() {
+				ui.Provide(c, ui.EnvFg, semantic.Text.Default, body)
+			})
 		})
-	},
-		ui.BindContext(SettingsKey, norm),
-		ui.BindContext(ThemeKey, semantic),
-	)
+	})
 }
 
 // DarkFor reports whether a possibly-interpolated semantic theme's background

@@ -68,13 +68,13 @@ func (s *State) columnHead(c *ui.Ctx, semantic theme.Theme, key string, lead, tr
 						if info != nil {
 							groups = append(groups, components.ActionGroup{Key: "info", Label: locales.HeadSheet(), Actions: []func(){info}})
 						}
-						ui.Row(c).MinW(ui.Px(0)).Opacity(ui.F(shown)).Body(func() {
+						ui.Row(c).MinW(ui.Px(0)).Opacity(shown).Body(func() {
 							components.ActionDock{Key: "head-strip", Label: locales.HeadColumn(), Groups: groups, Bare: 1, Joined: true, Animate: animate}.
 								View(c, semantic)
 						})
 						ui.Box(c).W(ui.Flex(1))
 						close.icon = components.IconClose
-						ui.Row(c).Shrink(0).Opacity(ui.F(shown)).Body(func() {
+						ui.Row(c).Shrink(0).Opacity(shown).Body(func() {
 							components.ActionDock{Key: "head-close", Label: locales.Close(), Groups: []components.ActionGroup{{Key: "close", Label: locales.Close(),
 								Actions: []func(){func() { close.view(c, semantic, animate) }}}}, Bare: 1, Joined: true, Animate: animate}.
 								View(c, semantic)

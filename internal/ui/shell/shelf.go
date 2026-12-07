@@ -97,9 +97,9 @@ func (s *State) shelfView(c *ui.Ctx, semantic theme.Theme, sh shelf, st *shelfSt
 	zone, near, fromNear, droppedNear := s.reachFor(c, sh.key+"-reach", sh.takes)
 	if zone.Key() != 0 {
 		zone.InsetTop(st.top+24*k-reach).Size(ui.Px(s.laneShown()+reach), ui.Px(st.height+2*reach)).
-			TranslateX(ui.F(sh.offset))
+			TranslateX(sh.offset)
 		if hidden {
-			zone.PassThrough().Disabled(true).Opacity(ui.F(0))
+			zone.PassThrough().Disabled(true).Opacity(0)
 		}
 		if sh.right {
 			zone.InsetRight(0)
@@ -118,7 +118,7 @@ func (s *State) shelfView(c *ui.Ctx, semantic theme.Theme, sh shelf, st *shelfSt
 			OnHover(hoverSetter(c, hovered)).
 			Access(ui.Access{Role: input.RoleGroup, Label: sh.label})
 		if hidden {
-			box.PassThrough().Disabled(true).Opacity(ui.F(0))
+			box.PassThrough().Disabled(true).Opacity(0)
 		}
 		inner := max(0, pad-tail)
 		padTop, padFoot := 14*k, 16*k
@@ -145,7 +145,7 @@ func (s *State) shelfView(c *ui.Ctx, semantic theme.Theme, sh shelf, st *shelfSt
 		out = followHandle(c, box, "out", out, components.MotionPanel, animate)
 		lit = followHandle(c, box, "lit", lit, components.MotionQuick, animate)
 		rest := paper + tail - s.laneShown()
-		box.TranslateX(ui.F(sh.offset + sign*(rest+(radius-rest)*out)))
+		box.TranslateX(sh.offset + sign*(rest+(radius-rest)*out))
 		fill, stroke := components.Blend(ground, semantic.Accent.Muted, lit), components.Blend(rim, semantic.Border.Focused, lit)
 		most := max(0, sh.most)
 		height := most
@@ -225,7 +225,7 @@ func (s *State) shelfView(c *ui.Ctx, semantic theme.Theme, sh shelf, st *shelfSt
 	if !hidden {
 		label := s.laneIcon(c, semantic, sh.key+"-label", sh.icon, sh.name, sh.count, stageRect{Y: st.top + 24*k}, !sh.right, k)
 		if sh.offset != 0 {
-			label.TranslateX(ui.F(sh.offset))
+			label.TranslateX(sh.offset)
 		}
 	}
 	return droppedOut, okOut
@@ -270,7 +270,7 @@ func shelfHint(c *ui.Ctx, semantic theme.Theme, txt string, centered bool, tail,
 	slot := ui.Use(c, func() *shelfHintSlot { return &shelfHintSlot{} })
 	room := ui.Box(c).W(ui.Pct(1)).Shrink(0)
 	room.Body(func() {
-		hint := components.Label(c, txt, theme.TextXSmall, semantic.Text.Muted).MaxLines(3).Opacity(ui.F(out)).Shrink(0).
+		hint := components.Label(c, txt, theme.TextXSmall, semantic.Text.Muted).MaxLines(3).Opacity(out).Shrink(0).
 			OnLayout(func(b, _ geom.RectF) { slot.hintH = float32(b.H) })
 		if centered {
 			hint.W(ui.Pct(1)).TextAlign(ui.TextAlignCenter).PadAll(4 * k)

@@ -191,7 +191,7 @@ func (s *State) trayCard(c *ui.Ctx, semantic theme.Theme, sh SheetItem, width, s
 			shown = 1
 		}
 		btn.Body(func() {
-			ui.Col(c).W(ui.Pct(1)).Gap(4 * k).Opacity(ui.F(shown)).Body(func() {
+			ui.Col(c).W(ui.Pct(1)).Gap(4 * k).Opacity(shown).Body(func() {
 				components.Label(c, sheetTitle(sh), theme.TextSmall, semantic.Text.Default).MaxLines(1)
 				if sh.Excerpt != "" {
 					components.Label(c, sh.Excerpt, theme.TextXSmall, semantic.Text.Muted).MaxLines(2)

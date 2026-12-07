@@ -62,7 +62,7 @@ func (s *State) openColumn(c *ui.Ctx, semantic theme.Theme, page Page, w, settle
 	}
 	col.Body(func() {
 		ui.Col(c).W(ui.Px(settled)).Shrink(0).AlignSelf(ui.AlignCenter).H(ui.Flex(1)).MinH(ui.Px(0)).PadXY(side, 0).
-			Opacity(ui.F(s.columnShows(c, col, front, animate))).Body(func() {
+			Opacity(s.columnShows(c, col, front, animate)).Body(func() {
 			if s.Sheet != nil {
 				s.Sheet(c, page, frame)
 			}

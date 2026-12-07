@@ -260,12 +260,12 @@ func buttonElement(
 			PressBg(pressBg).
 			FocusBorder(ui.Border{Width: 1.5, Color: semantic.Border.Focused})
 	} else {
-		btn = btn.Opacity(ui.F(DisabledOpacity))
+		btn = btn.Opacity(DisabledOpacity)
 	}
 	if options.shortcut.Key != 0 && !options.disabled && options.action != nil {
 		sc := options.shortcut
 		act := options.action
-		btn = btn.AddOnKeyDown(func(ev *ui.InputEvent) {
+		btn = btn.OnKeyDown(func(ev *ui.InputEvent) {
 			if ev.Key == sc.Key && (ev.Mods&(input.ModCtrl|input.ModAlt|input.ModShift|input.ModSuper)) == sc.Mods {
 				act()
 				ev.StopPropagation()

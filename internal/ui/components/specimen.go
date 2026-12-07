@@ -55,13 +55,21 @@ func (s Specimen) View(c *ui.Ctx, semantic theme.Theme, preview func()) ui.Handl
 		if s.Selected {
 			ringTarget = 1
 		}
-		ring := ui.AnimateFloatSnap(c, ringTarget, !s.Animate, Glide(inkDraw))
+		ringSpec := Glide(inkDraw)
+		if !s.Animate {
+			ringSpec.Instant = true
+		}
+		ring := ui.AnimateFloat(c, ringTarget, ringSpec)
 
 		pressedVal := float32(0)
 		if st.pressed.Get(c) {
 			pressedVal = 1
 		}
-		press := ui.AnimateFloatSnap(c, pressedVal, !s.Animate, Glide(MotionQuick))
+		pressSpec := Glide(MotionQuick)
+		if !s.Animate {
+			pressSpec.Instant = true
+		}
+		press := ui.AnimateFloat(c, pressedVal, pressSpec)
 
 		var states input.AccessStates = input.AccessFocusable
 		if s.Selected {
@@ -78,7 +86,7 @@ func (s Specimen) View(c *ui.Ctx, semantic theme.Theme, preview func()) ui.Handl
 					PreserveFocus: true,
 				})
 			} else {
-				h = h.AddOnClick(func(_ *ui.InputEvent) {
+				h = h.OnClick(func(_ *ui.InputEvent) {
 					if s.Action != nil {
 						s.Action()
 					}
@@ -101,7 +109,7 @@ func (s Specimen) View(c *ui.Ctx, semantic theme.Theme, preview func()) ui.Handl
 						st.pressed.Set(false)
 					},
 				}).
-				Scale(ui.F(1 - 0.012*press)).
+				Scale(1 - 0.012*press).
 				DrawOver(func(p *paint.Painter, r geom.RectF) {
 					if ring <= 0.001 {
 						return

@@ -156,11 +156,11 @@ func (s *State) noticeView(c *ui.Ctx, semantic theme.Theme, r stageRect, w, gap,
 		text = locales.Selected(objectsCount(len(s.pickedOf("group:")), len(s.pickedOf("sheet:")), locales.GroupsCount, locales.SheetsCount))
 	}
 	shown := boolFloat(text != "")
-	row := ui.Row(c).Float().Pos(r.X+r.W+gap, 0).H(ui.Px(r.H)).TranslateY(ui.F(r.Y)).
+	row := ui.Row(c).Float().Pos(r.X+r.W+gap, 0).H(ui.Px(r.H)).TranslateY(r.Y).
 		MaxW(ui.Px(max(0, w-(r.X+r.W+gap)-gap))).Align(ui.AlignStart, ui.AlignCenter).Gap(6 * k)
 	shown = followHandle(c, row, "shown", shown, components.MotionQuick, animate)
 	s.field.told = shown
-	row.Opacity(ui.F(shown * (1 - s.field.actingShown)))
+	row.Opacity(shown * (1 - s.field.actingShown))
 	if text == "" {
 		row.PassThrough()
 		return

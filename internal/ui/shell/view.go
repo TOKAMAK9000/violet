@@ -44,7 +44,7 @@ func (s *State) View(c *ui.Ctx) {
 				}
 			},
 		}).
-		AddOnKeyDown(func(ev *ui.InputEvent) {
+		OnKeyDown(func(ev *ui.InputEvent) {
 			if matchesShortcut(ev, 0, input.KeyEscape) {
 				if s.deskEscape(c.Now()) {
 					ev.StopPropagation()

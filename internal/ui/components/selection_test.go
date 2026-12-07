@@ -35,7 +35,7 @@ func (f *selectionFixture) view(c *ui.Ctx) {
 				idx := index
 				ui.Key(c, idx, func() {
 					row := ui.Row(c).
-						AccessLabel(input.RoleListItem, fmt.Sprintf("Row %d", idx)).
+						Access(ui.Access{Role: input.RoleListItem, Label: fmt.Sprintf("Row %d", idx)}).
 						W(ui.Pct(1)).
 						H(ui.Px(32))
 					if f.selected == idx {
@@ -187,7 +187,7 @@ func TestHoverEasesInQuicklyAndOutGently(t *testing.T) {
 		theme.Provide(c, settings, semantic, func() {
 			ui.Col(c).W(ui.Px(240)).PadAll(20).Body(func() {
 				ui.Row(c).
-					AccessLabel(input.RoleListItem, "Hover me").
+					Access(ui.Access{Role: input.RoleListItem, Label: "Hover me"}).
 					W(ui.Pct(1)).
 					H(ui.Px(32)).
 					LookTransition(LookSpec(true)).

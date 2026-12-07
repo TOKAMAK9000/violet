@@ -146,8 +146,8 @@ func (s *State) confirmButton(
 					continue
 				}
 				shown := components.CenteredLabel(c, face.text, theme.TextSmall, ink).
-					GridPlacement(1, 1, 1, 1).Opacity(ui.F(face.opacity)).
-					TranslateY(ui.F(face.shift * 4 * scale / theme.DefaultUIFontSize))
+					GridPlacement(1, 1, 1, 1).Opacity(face.opacity).
+					TranslateY(face.shift * 4 * scale / theme.DefaultUIFontSize)
 				if face.opacity < 0.01 {
 					shown.PassThrough()
 				}
@@ -170,6 +170,6 @@ func (s *State) lingering(c *ui.Ctx, key string, shown, animate bool, fn func())
 		if p < 0.01 {
 			return
 		}
-		box.Opacity(ui.F(p)).Body(fn)
+		box.Opacity(p).Body(fn)
 	})
 }

@@ -133,7 +133,11 @@ func Follow[K comparable](c *ui.Ctx, key K, target float32, settle time.Duration
 	}
 	var out float32
 	ui.Key(c, key, func() {
-		out = ui.AnimateFloatSnap(c, target, !animate, Glide(settle))
+		sp := Glide(settle)
+		if !animate {
+			sp.Instant = true
+		}
+		out = ui.AnimateFloat(c, target, sp)
 	})
 	return out
 }
@@ -145,7 +149,11 @@ func FollowSpec[K comparable](c *ui.Ctx, key K, target float32, spec rtmotion.Sp
 	}
 	var out float32
 	ui.Key(c, key, func() {
-		out = ui.AnimateFloatSnap(c, target, !animate, spec)
+		sp := spec
+		if !animate {
+			sp.Instant = true
+		}
+		out = ui.AnimateFloat(c, target, sp)
 	})
 	return out
 }
@@ -158,7 +166,9 @@ func FollowFrom[K comparable](c *ui.Ctx, key K, initial, target float32, settle 
 	var out float32
 	ui.Key(c, key, func() {
 		if !animate {
-			out = ui.AnimateFloatSnap(c, target, true, Glide(settle))
+			sp := Glide(settle)
+			sp.Instant = true
+			out = ui.AnimateFloat(c, target, sp)
 			return
 		}
 		out = ui.AnimateFloatFrom(c, initial, target, Glide(settle))
@@ -172,7 +182,9 @@ func Jump[K comparable](c *ui.Ctx, key K, value float32) {
 		return
 	}
 	ui.Key(c, key, func() {
-		ui.AnimateFloatSnap(c, value, true, Glide(MotionNormal))
+		sp := Glide(MotionNormal)
+		sp.Instant = true
+		ui.AnimateFloat(c, value, sp)
 	})
 }
 

@@ -115,10 +115,10 @@ func (s *State) infoView(c *ui.Ctx, semantic theme.Theme, animate bool) {
 		k := scale / theme.DefaultUIFontSize
 		pad := theme.Space20.DIPs(scale)
 		d.Backdrop.Bg(semantic.Surface.Background.WithAlpha(0.6)).
-			Opacity(d.Presence.Progress).PadAll(pad)
+			BindOpacity(d.Presence.Progress).PadAll(pad)
 		components.ElevatedSurface(d.Panel, semantic, scale, components.PanelElevation).
 			W(ui.Px(infoWidth*k)).MaxW(ui.Pct(1)).PadAll(pad).
-			Opacity(d.Presence.Progress).
+			BindOpacity(d.Presence.Progress).
 			Body(func() {
 				ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(theme.Space16.DIPs(scale)).Body(func() {
 					ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(theme.Space02.DIPs(scale)).Body(func() {

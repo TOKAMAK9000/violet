@@ -283,9 +283,9 @@ func (s *State) fontPickerPanel(
 
 	panel := components.ElevatedSurface(pop.Handle, semantic, scale, components.PopoverElevation).
 		W(ui.Px(310 * k)).MaxW(ui.Pct(1)).PadAll(pad).
-		Opacity(pop.Presence.Progress).
+		BindOpacity(pop.Presence.Progress).
 		Access(ui.Access{Role: input.RoleDialog, Label: locales.ProseFont()}).
-		AddOnKeyDown(func(ev *ui.InputEvent) {
+		OnKeyDown(func(ev *ui.InputEvent) {
 			switch ev.Key {
 			case input.KeyDown:
 				if len(items) > 0 {

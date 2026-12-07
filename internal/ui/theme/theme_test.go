@@ -2,8 +2,6 @@ package theme
 
 import (
 	"testing"
-
-	"github.com/ekesti/etch/ui"
 )
 
 func TestProseMetricsKeepReferenceProportionsAndClamp(t *testing.T) {
@@ -41,11 +39,11 @@ func TestThemeContextAndLuminanceTurnDarkHalfwayThroughABlend(t *testing.T) {
 	// Starfield: still dark.
 	blend := light.Semantic()
 	from, to := dark.Semantic().Surface.Background, light.Semantic().Surface.Background
-	blend.Surface.Background = ui.Mix(nil, from, to, ui.F(0.3))
+	blend.Surface.Background = from.Mix(to, 0.3)
 	if !DarkFor(blend) {
 		t.Error("a third of the way to Daybreak, the controls turned light")
 	}
-	blend.Surface.Background = ui.Mix(nil, from, to, ui.F(0.7))
+	blend.Surface.Background = from.Mix(to, 0.7)
 	if DarkFor(blend) {
 		t.Error("most of the way to Daybreak, the controls stayed dark")
 	}

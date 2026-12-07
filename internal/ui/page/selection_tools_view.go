@@ -90,16 +90,15 @@ func (el *Element) selectionToolsView(c *ui.Ctx, pl *pageLayout, focused bool) {
 		if pl != nil {
 			trackH = cur.top + pl.height + cur.viewH
 		}
-		trackOpacity := ui.F(1)
-		if st.Exiting {
-			trackOpacity = st.Progress
-		}
 		track := ui.Box(c).Float().Pos(0, 0).
 			Size(ui.Px(cur.viewW), ui.Px(trackH)).
-			TranslateY(ui.F(-cur.offset)).PassThrough().
-			ZOrder(1).Opacity(trackOpacity)
+			TranslateY(-cur.offset).PassThrough().
+			ZOrder(1)
+		if st.Exiting {
+			track = track.BindOpacity(st.Progress)
+		}
 		if animate && st.Exiting {
-			track = track.PresenceEffect(st, ui.PresenceSlide(0, t.rise/2))
+			track = track.BindTranslateY(ui.Lerp(c, -cur.offset+t.rise/2, -cur.offset, st.Progress))
 		}
 		track.Body(func() {
 			sizeSt := ui.Use(c, func() *ui.State[text.Rect] { return ui.NewState(text.Rect{}) })
@@ -112,7 +111,7 @@ func (el *Element) selectionToolsView(c *ui.Ctx, pl *pageLayout, focused bool) {
 				Align(ui.AlignStart, ui.AlignStart).PassThrough()
 			if size.W <= 0 {
 				// Unmeasured: laid out unseen, its rise not begun.
-				holder = holder.Pad(ui.Edge{Top: r.Y + cur.top}).Opacity(ui.F(0))
+				holder = holder.Pad(ui.Edge{Top: r.Y + cur.top}).Opacity(0)
 			} else {
 				at := text.Rect{X: r.X + el.column, Y: r.Y + cur.top - cur.offset, W: r.W, H: r.H}
 				above := at.Y-gap-size.H >= margin
@@ -122,9 +121,13 @@ func (el *Element) selectionToolsView(c *ui.Ctx, pl *pageLayout, focused bool) {
 				if !above {
 					y, rise, side = r.Y+r.H+cur.top+gap, -rise, components.HintBelow
 				}
-				shown := ui.AnimateFloatSnap(c, 1, !animate, components.Settle(components.MotionNormal))
+				shownSpec := components.Settle(components.MotionNormal)
+				if !animate {
+					shownSpec.Instant = true
+				}
+				shown := ui.AnimateFloat(c, 1, shownSpec)
 				visOpacity := max(shown, 0.004)
-				holder = holder.Pad(ui.Edge{Top: y, Left: x}).Opacity(ui.F(visOpacity)).TranslateY(ui.F(rise * (1 - shown)))
+				holder = holder.Pad(ui.Edge{Top: y, Left: x}).Opacity(visOpacity).TranslateY(rise * (1 - shown))
 				t.rise = rise
 				move = animate && *placed
 				*placed = true

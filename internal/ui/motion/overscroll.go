@@ -114,7 +114,7 @@ func (o *Overscroll) Apply(c *ui.Ctx, content ui.Handle, animate bool) ui.Handle
 		}
 	}
 	if x != 0 || y != 0 {
-		content = content.Translate(ui.F(x), ui.F(y))
+		content = content.Translate(x, y)
 	}
 	return content
 }

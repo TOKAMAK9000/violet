@@ -248,7 +248,7 @@ func renderIncipitMenuContainer(c *ui.Ctx, h ui.Handle, st ui.PresenceState, sem
 		PadAll(inset).
 		Border(ui.Border{Width: Rim, Color: rim}).
 		Shadow(ui.Shadow{OffsetY: 4 * scale / theme.DefaultUIFontSize, Blur: 14 * scale / theme.DefaultUIFontSize, Color: ui.RGBA(0, 0, 0, 0.2)}).
-		Opacity(st.Progress)
+		BindOpacity(st.Progress)
 }
 
 func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overlay.MenuRenderItemState, semantic theme.Theme, scale float32, onClose func()) {
@@ -320,7 +320,7 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 		Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space06.DIPs(scale)).
 		LookTransition(LookSpec(true))
 	if st.Disabled {
-		h = h.Opacity(ui.F(DisabledOpacity))
+		h = h.Opacity(DisabledOpacity)
 	} else {
 		if st.Highlighted || st.Focused {
 			h = h.Bg(wash)

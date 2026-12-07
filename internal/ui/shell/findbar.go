@@ -91,7 +91,7 @@ func (s *State) findBarView(c *ui.Ctx, semantic theme.Theme, animate bool) {
 			W(ui.Px(480*scale/theme.DefaultUIFontSize)).MaxW(ui.Pct(1)).
 			Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space06.DIPs(scale)).PadAll(theme.Space04.DIPs(scale)).
 			Radius(metrics.DockRadius).Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).
-			Bg(semantic.Surface.Panel).Opacity(st.Progress).
+			Bg(semantic.Surface.Panel).BindOpacity(st.Progress).
 			Access(ui.Access{Role: input.RoleToolbar, Label: locales.FindInSheet()})
 		prevQuery := s.FindQuery
 		bar.Body(func() {

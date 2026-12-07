@@ -177,7 +177,7 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) *ui.Ref {
 											Family:     theme.UIFontFamily,
 											Size:       textSize,
 											LineHeight: lineH / max(textSize, 1),
-										}).NoWrap(true).TranslateX(ui.F(-st.ScrollX)).OnLayout(func(bounds, _ geom.RectF) {
+										}).NoWrap(true).TranslateX(-st.ScrollX).OnLayout(func(bounds, _ geom.RectF) {
 											if st.OnTextLayout != nil {
 												st.OnTextLayout(bounds)
 											}
@@ -285,7 +285,7 @@ func (s *State) suggestions(c *ui.Ctx, semantic theme.Theme, in *queryInput, slo
 				width = 240
 			}
 			components.OutlinedSurface(panel, semantic, scale).
-				W(ui.Px(width)).PadAll(pad).Opacity(p.Presence.Progress).
+				W(ui.Px(width)).PadAll(pad).BindOpacity(p.Presence.Progress).
 				Access(ui.Access{Role: input.RoleList, Label: locales.Suggestions()}).
 				Input(ui.Input{
 					OnPointerMove: func(ev *ui.InputEvent) {

@@ -39,7 +39,7 @@ func (s Switch) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 		if s.Selected {
 			target = 1
 		}
-		progress := ui.F(target)
+		progress := ui.Float{}.Add(c, target)
 		if s.Animate && !s.Disabled {
 			progress = ui.Spring(c, target, Glide(MotionNormal))
 		}
@@ -56,7 +56,7 @@ func (s Switch) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 			h = h.Ref(trackRef).Size(ui.Px(outerWidth), ui.Px(metrics.Height)).
 				Align(ui.AlignCenter, ui.AlignCenter)
 			if s.Disabled {
-				h = h.Opacity(ui.F(DisabledOpacity))
+				h = h.Opacity(DisabledOpacity)
 			}
 			trackFocused := trackRef.IsFocusVisible()
 			trackBorder := ui.Transparent
@@ -73,7 +73,7 @@ func (s Switch) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 						ui.Box(c).
 							Pos(margin-border, margin-border).
 							Float().
-							TranslateX(ui.Lerp(c, 0, travel, progress)).
+							BindTranslateX(ui.Lerp(c, 0, travel, progress)).
 							Size(ui.Px(thumb), ui.Px(thumb)).
 							Radius(thumb / 2).
 							Bg(thumbCol)

@@ -551,9 +551,9 @@ func (s *State) ribbon(c *ui.Ctx, semantic theme.Theme, p ribbonPlace, k float32
 		}
 		outer.Float().Pos(p.x, p.y).Size(ui.Px(p.w), ui.Px(h)).
 			TransformOrigin(0.5, originY).
-			TranslateY(ui.F(shift * (1 - prog))).
-			Scale(ui.F(0.93 + 0.07*prog)).
-			Opacity(ui.F(shown * prog))
+			TranslateY(shift * (1 - prog)).
+			Scale(0.93 + 0.07*prog).
+			Opacity(shown * prog)
 		if moves {
 			outer.LayoutTransition(components.Settle(components.MotionScene))
 		}

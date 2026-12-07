@@ -238,7 +238,7 @@ func (a *AppState) exportPlace(c *ui.Ctx, semantic theme.Theme, m exportMetrics,
 			MinW(ui.Px(0)).
 			Access(ui.Access{Role: input.RoleButton, Label: locales.ExportPlace(), HasPopup: input.PopupMenu})
 		if job.writing {
-			button = button.Opacity(ui.F(components.DisabledOpacity))
+			button = button.Opacity(components.DisabledOpacity)
 		} else {
 			if opened {
 				button = button.Bg(semantic.Surface.Inverse)

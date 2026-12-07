@@ -233,7 +233,7 @@ func (s *State) deskEmpty(c *ui.Ctx, semantic theme.Theme, hovered bool, w, h, k
 		line := components.Blend(semantic.Border.Default, semantic.Accent.Foreground, hover)
 		box := ui.Row(c).Float().Pos(0, 0).Size(ui.Px(w), ui.Px(h)).
 			Pad(ui.Edge{Right: max(0, w-visible)}).Align(ui.AlignCenter, ui.AlignCenter).
-			Opacity(st.Progress).
+			BindOpacity(st.Progress).
 			Draw(func(p *paint.Painter, r geom.RectF) { components.DashedOutline(p, r, radius, inv, line) })
 		box.Body(func() {
 			components.Icon(c, components.IconNewSheet.SVG(), 18*k*inv, semantic.Icon.Muted)

@@ -88,7 +88,11 @@ func (n *RollingNumber) View(c *ui.Ctx, key string, value int, size, lineH float
 	spring := Settle(MotionPanel)
 	var w float32
 	ui.Key(c, key, func() {
-		w = ui.AnimateFloatSnap(c, targetW, !animate, spring)
+		wSpec := spring
+		if !animate {
+			wSpec.Instant = true
+		}
+		w = ui.AnimateFloat(c, targetW, wSpec)
 		w = max(0, w)
 
 		kept := n.entries[:0]
@@ -106,8 +110,8 @@ func (n *RollingNumber) View(c *ui.Ctx, key string, value int, size, lineH float
 				if e.mountDir != 0 {
 					initialA = 0
 				}
-				y := ui.F(yTarget)
-				a := ui.F(aTarget)
+				y := ui.Float{}.Add(c, yTarget)
+				a := ui.Float{}.Add(c, aTarget)
 				ui.Key(c, e.seq, func() {
 					if animate {
 						y = ui.SpringFrom(c, initialY, yTarget, spring)
@@ -119,7 +123,7 @@ func (n *RollingNumber) View(c *ui.Ctx, key string, value int, size, lineH float
 						Size:       size,
 						LineHeight: lineH / max(size, 1),
 						Features:   "tnum",
-					}).NoWrap(true).Fg(ink).Pos(0, 0).TranslateY(ui.Lerp(c, 0, lineH, y)).Opacity(a)
+					}).NoWrap(true).Fg(ink).Pos(0, 0).BindTranslateY(ui.Lerp(c, 0, lineH, y)).BindOpacity(a)
 				})
 
 				if e.active || (animate && a.Value() > 0.01) {
@@ -138,7 +142,11 @@ func AnimatedText(c *ui.Ctx, key, txt string, size, lineH float32, ink ui.Color,
 	targetW := measureTextWidth(c, txt, "", size)
 	var w float32
 	ui.Key(c, key, func() {
-		w = ui.AnimateFloatSnap(c, targetW, !animate, Settle(MotionPanel))
+		wSpec := Settle(MotionPanel)
+		if !animate {
+			wSpec.Instant = true
+		}
+		w = ui.AnimateFloat(c, targetW, wSpec)
 		w = max(0, w)
 		ui.Box(c).Size(ui.Px(w), ui.Px(lineH)).Shrink(0).Clip(ui.ClipRect).Body(func() {
 			ui.Text(c, txt, ui.TextStyle{

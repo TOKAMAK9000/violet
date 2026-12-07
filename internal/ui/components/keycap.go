@@ -78,7 +78,7 @@ func Keycaps(c *ui.Ctx, style Keycap, keys []string, label string) ui.Handle {
 	_, width := style.Widths(keys)
 	h := ui.Box(c).Size(ui.Px(width), ui.Px(style.Height))
 	if label != "" {
-		h = h.AccessLabel(0, label)
+		h = h.Access(ui.Access{Label: label})
 	}
 	return h.Draw(func(p *paint.Painter, rect geom.RectF) {
 		style.Paint(p, keys, float32(rect.X), float32(rect.Y), 1)

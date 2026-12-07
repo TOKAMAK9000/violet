@@ -132,8 +132,8 @@ func (s *State) leanDesk(area ui.Handle, semantic theme.Theme, look stageLook, u
 		if edge := deskEdge(away); edge > 0 && len(s.Open) > 0 {
 			frame.edge = semantic.Border.Default.WithAlpha(edge)
 		}
-		area.TransformOrigin(0.5, 0.5).Scale(ui.F(look.Scale)).
-			Translate(ui.F(look.Offset.X), ui.F(look.Offset.Y)).Radius(frame.corner)
+		area.TransformOrigin(0.5, 0.5).Scale(look.Scale).
+			Translate(look.Offset.X, look.Offset.Y).Radius(frame.corner)
 	}
 	if s.OnDesk() {
 		return frame

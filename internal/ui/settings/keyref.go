@@ -67,7 +67,7 @@ func (s *State) phrase(
 	scale := s.Theme.UIFontSize
 	geometry := chipGeometryFor(scale)
 	row := ui.Wrap(c).Align(ui.AlignStart, ui.AlignCenter).
-		AccessLabel(input.RoleText, s.spell(raw))
+		Access(ui.Access{Role: input.RoleText, Label: s.spell(raw)})
 	row.Body(func() {
 		for _, fragment := range appsettings.Phrase(raw) {
 			if fragment.Command == "" {

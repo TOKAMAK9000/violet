@@ -411,7 +411,7 @@ func (s *State) enter(c *ui.Ctx, el ui.Handle, order int, animate bool) ui.Handl
 		if s.index(s.at) < s.index(s.from) {
 			dir = -1
 		}
-		el.Opacity(ui.F(max(k, 0.002))).TranslateX(ui.F(dir * 16 * (1 - k)))
+		el.Opacity(max(k, 0.002)).TranslateX(dir * 16 * (1 - k))
 	}
 	return el
 }

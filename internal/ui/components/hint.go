@@ -56,7 +56,7 @@ func Hint(c *ui.Ctx, semantic theme.Theme, el ui.Handle, label, binding string, 
 			shown:   ui.NewState(false),
 		}
 	})
-	el = el.Ref(trigRef).AddOnHover(func(entered bool) {
+	el = el.Ref(trigRef).OnHover(func(entered bool) {
 		st.hovered.Set(entered)
 		if !entered {
 			st.shown.Set(false)
@@ -80,7 +80,7 @@ func Hint(c *ui.Ctx, semantic theme.Theme, el ui.Handle, label, binding string, 
 					Portal(ui.PortalOpts{ZOrder: 200}).PassThrough().
 					PadXY(8*k, 4*k).
 					Shadow(ui.Shadow{OffsetY: 2 * k, Blur: 10 * k, Color: ui.RGBA(0, 0, 0, 0.14)}).
-					Opacity(ps.Progress).
+					BindOpacity(ps.Progress).
 					Access(ui.Access{Role: input.RoleTooltip, Label: label}),
 				semantic, scale, PopoverElevation,
 			).Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).

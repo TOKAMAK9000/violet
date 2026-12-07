@@ -38,13 +38,15 @@ func Settled[K comparable](c *ui.Ctx, key K, natural float32, settle time.Durati
 			v := natural
 			return &v
 		})
+		sp := Glide(settle)
 		if !animate || natural >= *held {
 			*held = natural
-			ui.AnimateFloatSnap(c, natural, true, Glide(settle))
+			sp.Instant = true
+			ui.AnimateFloat(c, natural, sp)
 			out = natural
 			return
 		}
-		cur := ui.AnimateFloatSnap(c, natural, false, Glide(settle))
+		cur := ui.AnimateFloat(c, natural, sp)
 		*held = cur
 		out = max(cur, natural)
 	})

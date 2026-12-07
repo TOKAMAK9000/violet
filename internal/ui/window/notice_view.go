@@ -62,7 +62,7 @@ func (n *NoticeCenter) View(c *ui.Ctx, semantic theme.Theme, animate bool, botto
 						entry := entry
 						ui.Key(c, fmt.Sprintf("notice-%s-%d", entry.id, entry.seq), func() {
 							if !animate {
-								noticeToastCard(c, n, entry, semantic, scale, animate, false, ui.F(1))
+								noticeToastCard(c, n, entry, semantic, scale, animate, false, ui.Float{})
 								return
 							}
 							ui.Presence(c, !entry.exiting, noticeTransition(animate), func(c *ui.Ctx, ps ui.PresenceState) {
@@ -173,9 +173,9 @@ func noticeToastCard(
 
 	if animate {
 		scaleVal := ui.Lerp(c, 0.96, 1, progress)
-		root = root.Opacity(progress).Scale(scaleVal)
+		root = root.BindOpacity(progress).BindScale(scaleVal)
 		if entering {
-			root = root.TranslateY(ui.Lerp(c, rise, 0, progress))
+			root = root.BindTranslateY(ui.Lerp(c, rise, 0, progress))
 		}
 	}
 

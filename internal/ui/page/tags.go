@@ -286,13 +286,17 @@ func (el *Element) tagPickerView(c *ui.Ctx, focused bool) {
 			tp.above = r.Y+r.H+gap+most > el.viewport.H && r.Y-gap-most >= 0
 			tp.placed = true
 		}
-		animHeight := ui.AnimateFloatSnap(c, height, !animate, components.Settle(components.MotionNormal))
-		chosenTop := ui.AnimateFloatSnap(c, pad+float32(tp.chosen)*row, !animate, components.Settle(components.MotionNormal))
+		sp := components.Settle(components.MotionNormal)
+		if !animate {
+			sp.Instant = true
+		}
+		animHeight := ui.AnimateFloat(c, height, sp)
+		chosenTop := ui.AnimateFloat(c, pad+float32(tp.chosen)*row, sp)
 		left := max(0, min(r.X-border-pad-inset-chipPad, el.viewport.W-width))
 		panel := ui.Col(c).Float().
 			W(ui.Px(width)).H(ui.Px(animHeight)).PadAll(pad).Clip(ui.ClipRect).
-			Opacity(st.Progress).
-			PresenceEffect(st, ui.PresenceSlide(0, rise)).
+			BindOpacity(st.Progress).
+			BindTranslateY(ui.Lerp(c, rise, 0, st.Progress)).
 			Access(ui.Access{Role: input.RoleList, Label: locales.Tags()})
 		if tp.above {
 			panel = panel.InsetLeft(left).InsetBottom(el.viewport.H - (r.Y - gap))

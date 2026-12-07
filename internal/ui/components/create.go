@@ -60,12 +60,20 @@ func (a CreateArea) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 		if lit {
 			hoverTarget = 1
 		}
-		hover := ui.AnimateFloatSnap(c, hoverTarget, !a.Animate, Glide(HoverOut))
+		hoverSpec := Glide(HoverOut)
+		if !a.Animate {
+			hoverSpec.Instant = true
+		}
+		hover := ui.AnimateFloat(c, hoverTarget, hoverSpec)
 		pressTarget := float32(0)
 		if st.pressed.Get(c) {
 			pressTarget = 1
 		}
-		press := ui.AnimateFloatSnap(c, pressTarget, !a.Animate, Glide(MotionQuick))
+		pressSpec := Glide(MotionQuick)
+		if !a.Animate {
+			pressSpec.Instant = true
+		}
+		press := ui.AnimateFloat(c, pressTarget, pressSpec)
 
 		line := Blend(semantic.Border.Default, semantic.Accent.Foreground, hover)
 		fill := Blend(ui.Transparent, semantic.Accent.Tint, hover)
@@ -82,7 +90,7 @@ func (a CreateArea) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 			Gap(theme.Space06.DIPs(scale)).
 			Radius(metrics.Radius).
 			Bg(fill).
-			Scale(ui.F(1 - 0.02*press)).
+			Scale(1 - 0.02*press).
 			Input(ui.Input{
 				OnPointerHover:  func(entered bool, _ *ui.InputEvent) { st.hovered.Set(entered) },
 				OnPointerDown:   func(_ *ui.InputEvent) { st.pressed.Set(true) },
@@ -98,12 +106,12 @@ func (a CreateArea) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 			area = area.PadXY(0, 0).Align(ui.AlignCenter, ui.AlignCenter)
 		}
 		area.Body(func() {
-			Icon(c, icon.SVG(), 16*scale/theme.DefaultUIFontSize, ink).Shrink(0).Opacity(ui.F(reveal))
+			Icon(c, icon.SVG(), 16*scale/theme.DefaultUIFontSize, ink).Shrink(0).Opacity(reveal)
 			if a.Compact {
 				return
 			}
 			CenteredLabel(c, a.Text, theme.TextSmall, ink).MinW(ui.Px(0)).
-				Opacity(ui.F(labelReveal)).TranslateX(ui.F(a.LabelShift))
+				Opacity(labelReveal).TranslateX(a.LabelShift)
 		})
 	})
 	return area

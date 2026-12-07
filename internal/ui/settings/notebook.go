@@ -205,7 +205,7 @@ func (s *State) backupsPanel(c *ui.Ctx, semantic theme.Theme, pop overlay.Popove
 
 	panel := components.ElevatedSurface(pop.Handle, semantic, scale, components.PopoverElevation).
 		W(ui.Px(320 * k)).MaxW(ui.Pct(1)).PadAll(pad).
-		Opacity(pop.Presence.Progress).
+		BindOpacity(pop.Presence.Progress).
 		Access(ui.Access{Role: input.RoleDialog, Label: locales.NotebookBackups()})
 
 	panel.Body(func() {

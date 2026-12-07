@@ -37,7 +37,7 @@ func (s *State) dragFrom(c *ui.Ctx, h ui.Handle, v shellDrag) bool {
 		return false
 	}
 	s.field.dragNext = v
-	h.Opacity(ui.F(0.4))
+	h.Opacity(0.4)
 	return true
 }
 

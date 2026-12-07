@@ -266,8 +266,8 @@ func (s *State) cardView(c *ui.Ctx, semantic theme.Theme, fr stageFrame, cd card
 		// never its layout: standing, a translation paints its text as text at
 		// rest, on whole pixels and with subpixel antialiasing.
 		frame := ui.Box(c).Float().Pos(0, 0).Size(ui.Px(fr.Size.W), ui.Px(fr.Rect.H/max(scale, 0.01))).
-			TransformOrigin(0, 0).ScaleXY(ui.F(scale), ui.F(scale)).Translate(ui.F(at.X+fr.Rect.X), ui.F(at.Y+fr.Rect.Y)).
-			Opacity(ui.F(fr.Shown)).Radius(12*m.k).Clip(ui.ClipRounded).Access(ui.Access{Role: input.RoleGroup}).
+			TransformOrigin(0, 0).ScaleXY(scale, scale).Translate(at.X+fr.Rect.X, at.Y+fr.Rect.Y).
+			Opacity(fr.Shown).Radius(12*m.k).Clip(ui.ClipRounded).Access(ui.Access{Role: input.RoleGroup}).
 			RelayoutBoundary()
 		// The rim is inside the card's edge and takes room from what it holds:
 		// the contents stand within it, padded the less, so they are m.pad

@@ -71,7 +71,7 @@ func (s *State) dock(c *ui.Ctx, semantic theme.Theme) {
 		// the first half of the way back.
 		// Under the desk's switcher it fades with the desk behind the
 		// guard, and takes no pointer.
-		Opacity(ui.F(max(0, min(1, s.view*2-1)) * (1 - guardDim*s.desk.switcher.grown)))
+		Opacity(max(0, min(1, s.view*2-1)) * (1 - guardDim*s.desk.switcher.grown))
 	if s.desk.switcher.open {
 		h = h.Disabled(true)
 	}

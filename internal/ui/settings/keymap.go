@@ -265,7 +265,7 @@ func (s *State) shortcutActions(
 					s.apply(appsettings.Unbind(command))
 					v.RequestFrame()
 				},
-			}.View(c, semantic).Opacity(ui.F(hover))
+			}.View(c, semantic).Opacity(hover)
 		}
 		if shortcut.Overridden {
 			components.IconButton{

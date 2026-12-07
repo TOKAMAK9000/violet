@@ -166,7 +166,7 @@ func drawRail(c *ui.Ctx, semantic theme.Theme, spec railSpec, k float32, animate
 	cardTop := max(spec.top, min(y-24*k, max(spec.top, spec.bottom-72*k)))
 	card := ui.Col(c).Float().Pos(spec.left+(railLong+12)*k, cardTop).W(ui.Px(cardW)).
 		PadAll(12*k).Gap(4*k).Radius(12*k).PassThrough().ZOrder(1).
-		Bg(semantic.Surface.Elevated).Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).Opacity(ui.F(near))
+		Bg(semantic.Surface.Elevated).Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).Opacity(near)
 	card.Body(func() { spec.cardBody(shown) })
 	})
 }

@@ -126,7 +126,7 @@ func Lift(h ui.Handle, lift float32) ui.Handle {
 	if lift == 0 {
 		return h
 	}
-	return h.TranslateY(ui.F(-lift))
+	return h.TranslateY(-lift)
 }
 
 // Headline applies the settings-page heading scale and alpha=1.4 leading.

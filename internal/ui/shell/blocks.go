@@ -226,7 +226,7 @@ func (s *State) rowFill(c *ui.Ctx, semantic theme.Theme, el ui.Handle, id string
 	spec := components.LookSpec(animate)
 	el = el.Bg(components.Blend(base, semantic.Accent.Tint, arrival)).
 		TransformOrigin(0.5, 0.5).
-		Press(ui.Style{}.Scale(ui.F(0.985))).
+		Press(ui.Style{}.Scale(0.985)).
 		FocusBorder(ui.Border{Width: 1, Color: semantic.Border.Focused}).
 		LookTransition(spec)
 	if hasHover {
@@ -313,7 +313,7 @@ func (s *State) entryRow(c *ui.Ctx, semantic theme.Theme, e entry, trashed bool,
 			dragged := !trashed && s.dragFrom(c, btn, sheetDrag{id: sh.ID})
 			// Selected with the one dragged, it goes too, and dims as it does.
 			if d, ok := s.field.drag.(sheetDrag); ok && !dragged && d.id != sh.ID && slices.Contains(s.carried(d), sh.ID) {
-				btn = btn.Opacity(ui.F(0.4))
+				btn = btn.Opacity(0.4)
 			}
 			switch {
 			case dragged && single:
@@ -400,7 +400,7 @@ func (s *State) entryRow(c *ui.Ctx, semantic theme.Theme, e entry, trashed bool,
 					if e.in != "" {
 						foot = e.in + " · " + foot
 					}
-					components.Label(c, foot, theme.TextXSmall, semantic.Text.Muted).MaxLines(1).FontFeatures("tnum").Opacity(ui.F(0.7))
+					components.Label(c, foot, theme.TextXSmall, semantic.Text.Muted).MaxLines(1).FontFeatures("tnum").Opacity(0.7)
 				})
 			})
 		})

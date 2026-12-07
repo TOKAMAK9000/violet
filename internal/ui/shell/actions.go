@@ -219,9 +219,9 @@ func (s *State) actionsButton(c *ui.Ctx, semantic theme.Theme, acts []fieldActio
 					restInk := components.Blend(semantic.Icon.Muted, semantic.Icon.Default, open)
 					ui.Box(c).Size(ui.Px(face*0.5), ui.Px(face*0.5)).Body(func() {
 						components.Icon(c, components.IconPlus.SVG(), face*0.5, restInk).
-							Float().Pos(0, 0).Opacity(ui.Lerp(c, 1, 0, hover))
+							Float().Pos(0, 0).BindOpacity(ui.Lerp(c, 1, 0, hover))
 						components.Icon(c, components.IconPlus.SVG(), face*0.5, semantic.Icon.Default).
-							Float().Pos(0, 0).Opacity(hover)
+							Float().Pos(0, 0).BindOpacity(hover)
 					})
 					return
 				}
@@ -251,9 +251,9 @@ func (s *State) actionsView(c *ui.Ctx, semantic theme.Theme, acts []fieldAction,
 			OnClick(func(*ui.InputEvent) { s.toggleActions() })
 	}
 	h := ribbonH * k
-	box := ui.Box(c).Float().Pos(0, 0).TranslateY(ui.F(r.Y))
+	box := ui.Box(c).Float().Pos(0, 0).TranslateY(r.Y)
 	if standing && !s.field.acting {
-		box.Opacity(ui.F(1 - s.field.told))
+		box.Opacity(1 - s.field.told)
 		if s.field.told > 0.5 {
 			box.PassThrough()
 		}

@@ -28,11 +28,11 @@ func (s *State) fieldView(c *ui.Ctx, semantic theme.Theme, look stageLook, x, w,
 		outer.Float().Pos(x, 0).Size(ui.Px(w), ui.Px(h)).Clip(ui.ClipRect).
 			Access(ui.Access{Role: input.RoleGroup, Label: locales.Field()})
 		if hidden {
-			outer.PassThrough().Disabled(true).Opacity(ui.F(0))
+			outer.PassThrough().Disabled(true).Opacity(0)
 			return
 		}
 		if look.Offset.X != 0 {
-			outer.TranslateX(ui.F(look.Offset.X))
+			outer.TranslateX(look.Offset.X)
 		}
 		s.notePlace()
 		outer.Body(func() {
@@ -452,7 +452,7 @@ func (s *State) pillBackdrop(c *ui.Ctx, semantic theme.Theme, w, edge, fade, rib
 	if held > 0 {
 		ui.Key(c, "blur-held", func() {
 			bh := ui.Box(c).Float().InsetLeft(0).Size(ui.Px(w), ui.Px(held)).
-				Opacity(ui.F(shown)).PassThrough().
+				Opacity(shown).PassThrough().
 				Blur(ui.Blur{
 					Radius:   8,
 					Backdrop: true,
@@ -463,7 +463,7 @@ func (s *State) pillBackdrop(c *ui.Ctx, semantic theme.Theme, w, edge, fade, rib
 	if reach > held {
 		ui.Key(c, "blur-fade", func() {
 			b := ui.Box(c).Float().InsetLeft(0).Size(ui.Px(w), ui.Px(reach-held)).
-				Opacity(ui.F(shown)).PassThrough().
+				Opacity(shown).PassThrough().
 				Blur(ui.Blur{
 					Radius:      8,
 					Backdrop:    true,
@@ -483,12 +483,12 @@ func (s *State) pillBackdrop(c *ui.Ctx, semantic theme.Theme, w, edge, fade, rib
 				g = ground
 			}
 			hb := ui.Box(c).Float().InsetLeft(0).Size(ui.Px(w), ui.Px(held)).
-				Opacity(ui.F(tintOpacity)).PassThrough().Bg(g)
+				Opacity(tintOpacity).PassThrough().Bg(g)
 			place(hb, 0)
 		})
 	}
 	eb := ui.Box(c).Float().InsetLeft(0).Size(ui.Px(w), ui.Px(max(0, reach-held))).
-		Opacity(ui.F(tintOpacity)).PassThrough()
+		Opacity(tintOpacity).PassThrough()
 	if reduceTransp {
 		eb.Bg(ground)
 	} else {
