@@ -80,7 +80,7 @@ func TestToolbarModeTooltipsShowCommandBindings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := atTheDesk(app)
+	tester := atTheDesk(t, app)
 	for _, test := range []struct {
 		label   string
 		binding string
@@ -109,7 +109,7 @@ func TestFooterCountsThePageAndTheSelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := atTheDesk(app)
+	tester := atTheDesk(t, app)
 	for _, r := range "one two" {
 		tester.Type(string(r))
 		tester.Frame()
@@ -142,7 +142,7 @@ func TestFormattingStandsOverTheSelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := atTheDesk(app)
+	tester := atTheDesk(t, app)
 	for _, r := range "hello world" {
 		tester.Type(string(r))
 		tester.Frame()

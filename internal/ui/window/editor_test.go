@@ -10,7 +10,7 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/policies/find"
 	"github.com/caelyreth/incipit/internal/editor/profile"
 	"github.com/caelyreth/incipit/internal/ui/shell"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // pageText is the text of the active page's blocks, one per line.
@@ -44,12 +44,12 @@ func TestTypingEditsThePage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := atTheDesk(app)
+	tester := atTheDesk(t, app)
 	for _, r := range "# Title" {
 		tester.Type(string(r))
 		tester.Frame()
 	}
-	tester.Key(0, ui.KeyEnter)
+	tester.Key(0, input.KeyEnter)
 	tester.Frame()
 	for _, r := range "Some *words*" {
 		tester.Type(string(r))
@@ -69,12 +69,12 @@ func TestNotationIsShownAsGhosts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := atTheDesk(app)
+	tester := atTheDesk(t, app)
 	for _, r := range "## Ghosts" {
 		tester.Type(string(r))
 		tester.Frame()
 	}
-	tester.Key(0, ui.KeyEnter)
+	tester.Key(0, input.KeyEnter)
 	for _, r := range "Some **strong** and *em* and `code`" {
 		tester.Type(string(r))
 		tester.Frame()
@@ -87,7 +87,7 @@ func TestNotationIsShownAsGhosts(t *testing.T) {
 		t.Fatalf("the caret after a closed code run stands at %v, not past its ghost", end)
 	}
 	// Left steps into the closing ghost before the text.
-	tester.Key(0, ui.KeyLeft)
+	tester.Key(0, input.KeyLeft)
 	tester.Frame()
 	if h := head(); h.Pos != end.Pos || h.Stop >= end.Stop {
 		t.Fatalf("left from %v went to %v", end, h)
@@ -98,12 +98,12 @@ func TestNotationIsShownAsGhosts(t *testing.T) {
 func TestTypedPageIsSaved(t *testing.T) {
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
-	tester := atTheDesk(app)
+	tester := atTheDesk(t, app)
 	for _, r := range "kept" {
 		tester.Type(string(r))
 		tester.Frame()
 	}
-	tester.Key(0, ui.KeyEnter)
+	tester.Key(0, input.KeyEnter)
 	tester.Frame()
 	tester.Type("x")
 	tester.Frame()
@@ -124,11 +124,11 @@ func TestClickAndArrowsMoveTheCaret(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := atTheDesk(app)
+	tester := atTheDesk(t, app)
 	for _, r := range "first" {
 		tester.Type(string(r))
 	}
-	tester.Key(0, ui.KeyEnter)
+	tester.Key(0, input.KeyEnter)
 	for _, r := range "second" {
 		tester.Type(string(r))
 	}
@@ -136,7 +136,7 @@ func TestClickAndArrowsMoveTheCaret(t *testing.T) {
 	el := app.pageElement()
 	head := func() doc.Caret { return el.Editor.Selection().Head }
 	first := el.Editor.Engine.Snapshot().Root().Slot(0).Child(0).ID()
-	tester.Key(0, ui.KeyUp)
+	tester.Key(0, input.KeyUp)
 	tester.Frame()
 	if head().Pos.Node != first {
 		t.Fatalf("up left the caret at %v", head())
@@ -144,20 +144,20 @@ func TestClickAndArrowsMoveTheCaret(t *testing.T) {
 	if head().Pos.Offset != len("first") {
 		t.Fatalf("up kept no column: %v", head())
 	}
-	tester.Key(0, ui.KeyLeft)
+	tester.Key(0, input.KeyLeft)
 	tester.Frame()
 	at := head().Pos.Offset
-	tester.Key(0, ui.KeyHome)
+	tester.Key(0, input.KeyHome)
 	tester.Frame()
 	if head().Pos.Offset != 0 || at == 0 {
 		t.Fatalf("line start (Home): %v (was %d)", head(), at)
 	}
-	tester.Key(0, ui.KeyEnd)
+	tester.Key(0, input.KeyEnd)
 	tester.Frame()
 	if head().Pos.Offset != len("first") {
 		t.Fatalf("line end (End): %v", head())
 	}
-	tester.Key(0, ui.KeyHome)
+	tester.Key(0, input.KeyHome)
 	tester.Frame()
 	if head().Pos.Offset != 0 {
 		t.Fatalf("line start again (Home): %v", head())
@@ -179,13 +179,13 @@ func TestTabLeavesAPairWithItsKeyShown(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := atTheDesk(app)
+	tester := atTheDesk(t, app)
 	for _, r := range "The tide turned (slowly" {
 		tester.Type(string(r))
 		tester.Frame()
 	}
 	tester.Advance(time.Second)
-	tester.Key(0, ui.KeyTab)
+	tester.Key(0, input.KeyTab)
 	tester.Type(" and on.")
 	tester.Frame()
 	if got := pageText(app); got != "paragraph:The tide turned (slowly) and on." {
@@ -257,7 +257,7 @@ func TestAPageIsTitledByItsFirstHeading(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := atTheDesk(app)
+	tester := atTheDesk(t, app)
 	if !tester.HasText("Untitled") {
 		t.Fatalf("no untitled sheet in %#v", tester.Texts())
 	}
@@ -283,7 +283,7 @@ func TestTheCaretBreathesWithoutInput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := atTheDesk(app)
+	tester := atTheDesk(t, app)
 	tester.Type("x")
 	tester.Frame()
 	breathes := func() bool {

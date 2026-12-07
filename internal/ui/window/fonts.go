@@ -10,7 +10,7 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/settings"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/text"
 )
 
 // fontState is the faces for Chinese and Japanese (internal/app/fonts): which are
@@ -30,7 +30,7 @@ type fontState struct {
 	// once its download is, unless another was chosen meanwhile. It lasts
 	// the run, as the download does.
 	wanted      string
-	systemFonts []ui.FontFamily
+	systemFonts []settings.FontFamily
 }
 
 // fontFailure is why a download did not finish, said in the language the
@@ -94,7 +94,7 @@ func (fs *fontState) register(f fonts.Face, data [][]byte) error {
 	}
 	var errs []error
 	for _, d := range data {
-		errs = append(errs, ui.RegisterFont(d, f.Family))
+		errs = append(errs, text.RegisterAppFont(d, f.Family))
 	}
 	if err := errors.Join(errs...); err != nil {
 		return err
@@ -106,12 +106,21 @@ func (fs *fontState) register(f fonts.Face, data [][]byte) error {
 
 // families lists all usable font families (app-registered first, then
 // system-installed), cached until another font is registered.
-func (fs *fontState) families() []ui.FontFamily {
+func (fs *fontState) families() []settings.FontFamily {
 	if fs == nil {
 		return nil
 	}
 	if fs.systemFonts == nil {
-		fs.systemFonts = ui.FontFamilies()
+		raw := text.Shared().FontFamilies()
+		out := make([]settings.FontFamily, len(raw))
+		for i, f := range raw {
+			out[i] = settings.FontFamily{
+				Name:       f.Name,
+				Monospaced: f.Monospaced,
+				Registered: f.Registered,
+			}
+		}
+		fs.systemFonts = out
 	}
 	return fs.systemFonts
 }

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/caelyreth/incipit/internal/app/fonts"
@@ -13,141 +14,126 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/onboarding"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch"
+	"github.com/ekesti/etch/gfx/paint"
+	"github.com/ekesti/etch/rt/engine"
+	"github.com/ekesti/etch/sys/menu"
+	"github.com/ekesti/etch/sys/paths"
+	sysshell "github.com/ekesti/etch/sys/shell"
+	systheme "github.com/ekesti/etch/sys/theme"
+	"github.com/ekesti/etch/ui"
 )
 
 func Run() error {
-	// Incipit runs once: launched again, it brings the running window
-	// forward. A notebook moved elsewhere (INCIPIT_HOME) runs apart, as
-	// the notebook's own lock keeps each to one process.
-	if os.Getenv(storage.HomeVariable) == "" && !mygo.App.RequestSingleInstanceLock() {
+	if os.Getenv(storage.HomeVariable) == "" && !sysshell.RequestSingleInstanceLock() {
 		return nil
 	}
 	useSystemSpelling()
 	appFolders(runtime.GOOS)
-	userData, _ := mygo.App.Path(mygo.PathUserData)
-	logsDir, _ := mygo.App.Path(mygo.PathLogs)
-	if logsDir == "" && userData != "" {
-		logsDir = filepath.Join(userData, "Logs")
-	}
+	userData, _ := paths.Get(paths.UserData)
+	logsDir, _ := paths.Get(paths.Logs)
+	// Crash logs and stderr go to a local file before anything can panic,
+	// rotated when it exceeds the limit.
 	if path := keepLog(logsDir); path != "" {
-		log.Printf("Incipit %s started, logging to %s", mygo.App.Version(), path)
+		defer log.SetOutput(os.Stderr)
+		log.Printf("Incipit %s started, logging to %s", etch.App.Version(), path)
 	}
-	root, chosen, locErr := notebookRoot(userData)
-	// The app opens on the notebook once its folder is chosen: at once on
-	// every launch after the first, and on the first as its walkthrough
-	// ends. Whatever is pending is written before the app goes, and once
-	// more should the loop stop some other way.
-	var app *AppState
+	var current *AppState
+	// closeApp flushes pending writes and releases the store lock. Safe
+	// to invoke from multiple shutdown hooks because AppState.Close is
+	// idempotent.
 	closeApp := func() {
-		if app == nil {
+		if current == nil {
 			return
 		}
-		app.closing.Store(true)
-		if err := app.Close(); err != nil {
-			log.Printf("saving the notebook: %v", err)
+		if err := current.Close(); err != nil {
+			log.Printf("closing app cleanly: %v", err)
 		}
 	}
-	defer closeApp()
-	mygo.App.OnBeforeQuit(func(e *mygo.QuitEvent) {
-		if e.SessionEnding || app == nil {
+	// If any closing hook fails (as quitting without saving) the user is
+	// asked and may cancel the quit before it runs.
+	etch.App.OnBeforeQuit(func(e *etch.QuitEvent) {
+		if current == nil {
 			return
 		}
-		if !app.flushForQuit() {
+		if !current.flushForQuit() {
 			e.PreventDefault()
 		}
 	})
-	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { closeApp() })
+	etch.App.OnWillQuit(func(*etch.QuitEvent) { closeApp() })
+	root, chosen, err := notebookRoot(userData)
+	var preopened *AppState
 	var lost *onboarding.Lost
-	switch {
-	case locErr != nil:
-		if root == "" {
-			root = userData
-		}
-		lost = lostFromLocationError(root, locErr)
-	case chosen:
-		if app, lost = openChosen(root, userData); app != nil {
-			mygo.Theme.SetSource(themeSource(app.Product.Appearance.Appearance))
+	if err == nil && chosen {
+		preopened, lost = openChosen(root, userData)
+		if preopened != nil {
+			systheme.SetSource(themeSource(preopened.Product.Appearance.Appearance))
 		}
 	}
-	mygo.App.WhenReady(func() {
-		if app != nil {
-			app.start()
+	etch.App.WhenReady(func() {
+		if preopened != nil {
+			current = preopened
+			current.start()
 			return
 		}
-		offered := root
-		if lost != nil {
-			offered, _ = defaultRoot()
+		if err != nil && lost == nil {
+			lost = lostFromLocationError(root, err)
 		}
-		welcome(offered, userData, lost, func(opened *AppState) { app = opened })
+		welcome(root, userData, lost, func(app *AppState) { current = app })
 	})
-	return mygo.App.Run()
+	return etch.App.Run()
 }
 
-// appFolders names the app's own folders, its data, cache and logs, as
-// storage.FolderName does on goos: on Linux in lowercase, in the XDG
-// config and cache folders, where MyGo would take the app's name as it is
-// written. Elsewhere MyGo's own stand.
+// appFolders names the app's data, cache and logs folders in lowercase
+// on Linux, in the user's config and cache folders (XDG); on macOS and
+// Windows Etch's defaults already match the app's own.
 func appFolders(goos string) {
 	if goos != "linux" {
 		return
 	}
-	name := storage.FolderName(goos)
-	if dir, err := os.UserConfigDir(); err == nil {
-		data := filepath.Join(dir, name)
-		if err := os.MkdirAll(data, 0o755); err != nil {
-			log.Printf("making the app's data folder: %v", err)
-		}
-		mygo.App.SetPath(mygo.PathUserData, data)
-		mygo.App.SetPath(mygo.PathLogs, filepath.Join(data, "logs"))
+	const name = "incipit"
+	if config, err := os.UserConfigDir(); err == nil {
+		data := filepath.Join(config, name)
+		paths.Set(paths.UserData, data)
+		paths.Set(paths.Logs, filepath.Join(data, "logs"))
 	}
 	if dir, err := os.UserCacheDir(); err == nil {
-		mygo.App.SetPath(mygo.PathCache, filepath.Join(dir, name))
+		paths.Set(paths.Cache, filepath.Join(dir, name))
 	}
 }
 
-// notebookRoot is the notebook's folder and whether it has been chosen:
-// INCIPIT_HOME's, or the one recorded on the first launch; else the
-// folder the walkthrough offers, not chosen yet. A corrupt or unreadable
-// location record reports an error so an existing user is not silently
-// dropped into fresh onboarding.
-func notebookRoot(userData string) (string, bool, error) {
-	if os.Getenv(storage.HomeVariable) != "" {
-		root, err := storage.Root("", runtime.GOOS)
-		return root, true, err
-	}
-	root, ok, err := storage.ChosenRoot(userData)
+func lostFromLocationError(root string, err error) *onboarding.Lost {
+	reason := ""
 	if err != nil {
-		log.Printf("reading where the notebook is: %v", err)
-		fallback, _ := defaultRoot()
-		return fallback, false, err
+		reason = describeNotice(err)
 	}
-	if ok {
-		return root, true, nil
-	}
-	root, err = defaultRoot()
-	return root, false, err
+	return &onboarding.Lost{Root: root, Reason: reason}
 }
 
-// defaultRoot is the folder the walkthrough offers for a notebook.
-func defaultRoot() (string, error) {
-	base, _ := notebookBase(runtime.GOOS)
-	return storage.Root(base, runtime.GOOS)
-}
-
-func lostFromLocationError(defaultFolder string, locErr error) *onboarding.Lost {
-	return &onboarding.Lost{
-		Root:   defaultFolder,
-		Reason: describeNotice(locErr),
+func notebookRoot(userData string) (root string, chosen bool, err error) {
+	if home := strings.TrimSpace(os.Getenv(storage.HomeVariable)); home != "" {
+		return home, true, nil
 	}
+	if saved, found, err := storage.ChosenRoot(userData); err != nil {
+		return userData, false, err
+	} else if found {
+		return saved, true, nil
+	}
+	base, err := notebookBase(runtime.GOOS)
+	if err != nil {
+		return "", false, err
+	}
+	defaultRoot, err := storage.Root(base, runtime.GOOS)
+	if err != nil {
+		return "", false, err
+	}
+	return defaultRoot, false, nil
 }
 
-// openChosen opens the notebook recorded in root, or says why it is lost:
-// a folder that holds no notebook is never made one unasked, as one moved,
-// deleted or on a drive not connected would be, and one that will not open
-// keeps the app from opening on nothing. INCIPIT_HOME's folder is made
-// as it is named, for development and tests.
+// openChosen opens the notebook kept at root, when it was chosen and is
+// still what it holds. Returned nil with no lost, the folder it pointed
+// to had gone or would not open, and the caller asks where to look
+// instead.
 func openChosen(root, userData string) (*AppState, *onboarding.Lost) {
 	if os.Getenv(storage.HomeVariable) == "" && !storage.Holds(root) {
 		return nil, &onboarding.Lost{Root: root}
@@ -188,33 +174,27 @@ func openApp(root, userData string) (*AppState, error) {
 	if userData != "" {
 		app.useThemes(openThemes(filepath.Join(userData, "themes")))
 	}
-	app.useUpdater(userData)
 	return app, nil
 }
 
 // start shows the main window, once the app is ready, and follows the
 // system from then on.
 func (a *AppState) start() {
-	a.language = mygo.App.ChosenLocale()
-	mygo.Theme.SetSource(themeSource(a.Product.Appearance.Appearance))
+	systheme.SetSource(themeSource(a.Product.Appearance.Appearance))
 	a.followSystem()
-	mygo.App.OnLocaleChanged(func(string) { a.localeChanged() })
-	mygo.App.SetMenu(a.MainMenu())
+	menu.SetAppMenu(a.MainMenu())
 	a.Notices.SetWake(a.wake)
 	if a.finder != nil {
 		a.finder.SetWake(a.wake)
 	}
-	if a.updater != nil {
-		a.updater.Start()
-	}
 	a.showMain()
-	mygo.App.OnSecondInstance(func([]string, string) { a.showMain() })
+	sysshell.OnSecondInstance(func([]string, string) { a.showMain() })
 	// On macOS Incipit keeps running with its window closed, as Mac
 	// apps do, and opens it again from the Dock; elsewhere closing it
 	// quits.
 	if runtime.GOOS == "darwin" {
-		mygo.App.OnWindowAllClosed(func() {})
-		mygo.App.OnActivate(func(visible bool) {
+		etch.App.OnWindowAllClosed(func() {})
+		etch.App.OnActivate(func(visible bool) {
 			if !visible {
 				a.showMain()
 			}
@@ -228,7 +208,14 @@ func notebookBase(goos string) (string, error) {
 	if goos == "linux" {
 		return storage.XDGDataHome()
 	}
-	return mygo.App.Path(mygo.PathDocuments)
+	return paths.Get(paths.Documents)
+}
+
+func (a *AppState) ensureRuntime() *engine.Runtime {
+	if a.rt == nil {
+		a.rt = engine.NewRuntime(engine.RuntimeOptions{})
+	}
+	return a.rt
 }
 
 // showMain brings the main window forward, opening it again when it was
@@ -239,17 +226,18 @@ func (a *AppState) showMain() {
 		w.Focus()
 		return
 	}
-	window := mygo.NewWindow(mygo.WindowOptions{
+	view := ui.NewView(a.ensureRuntime(), a.View, ui.ViewOptions{})
+	window := etch.NewWindow(etch.WindowOptions{
 		Title:                "Incipit",
 		Width:                1260,
 		Height:               850,
 		MinWidth:             760,
 		MinHeight:            420,
-		TitleBarStyle:        mygo.TitleBarHidden,
+		TitleBarStyle:        etch.TitleBarHidden,
 		TrafficLightPosition: trafficLights(),
 		StateKey:             "incipit.main",
-		Content:              ui.View(a.View),
-		BackgroundColor:      colorHex(a.Shell.Settings.Semantic().Surface.Background),
+		Content:              view.Content(),
+		BackgroundColor:      colorHex(a.Shell.Settings.Semantic().Surface.Background.Paint()),
 	})
 	window.OnFocus(func() {
 		if a.themes.store != nil {
@@ -261,9 +249,9 @@ func (a *AppState) showMain() {
 		// A shortcut is recorded in the field: leaving the window ends
 		// the recording, which gives the menu its keys back.
 		a.Settings.StopRecording()
-		window.Invalidate()
+		a.redraw()
 	})
-	window.OnClose(func(e *mygo.CloseEvent) {
+	window.OnClose(func(e *etch.CloseEvent) {
 		if a.closing.Load() || a.quitConfirmed {
 			return
 		}
@@ -279,6 +267,7 @@ func (a *AppState) showMain() {
 		// Closed, the window draws no frame to tell it by.
 		a.noteViewed(time.Now(), false)
 	})
+	a.mainView = view
 	a.mainWindow = window
 }
 
@@ -305,14 +294,20 @@ func (a *AppState) flushForQuit() bool {
 // redraw asks the app's open windows for a frame built anew. Main thread
 // only: wake asks it from anywhere.
 func (a *AppState) redraw() {
-	for _, w := range []*mygo.Window{a.mainWindow, a.exportWindow} {
+	if a.mainView != nil {
+		invalidateSurface(a.mainView.Surface())
+	}
+	if a.exportUI != nil {
+		invalidateSurface(a.exportUI.Surface())
+	}
+	for _, w := range []*etch.Window{a.mainWindow, a.exportWindow} {
 		if w != nil && !w.IsDestroyed() {
 			w.Invalidate()
 		}
 	}
 }
 
-func (a *AppState) wake() { mygo.RunOnMain(a.redraw) }
+func (a *AppState) wake() { etch.RunOnMain(a.redraw) }
 
 // onUI runs f on the UI thread and redraws the windows open then, at once
 // without a window, as in tests. Skips scheduling once shutdown has begun
@@ -325,7 +320,7 @@ func (a *AppState) onUI(f func()) {
 		f()
 		return
 	}
-	mygo.RunOnMain(func() {
+	etch.RunOnMain(func() {
 		if a.closing.Load() {
 			return
 		}
@@ -334,19 +329,20 @@ func (a *AppState) onUI(f func()) {
 	})
 }
 
-// trafficLights places the close button's leading edge on the chrome gutter
-// and centers the controls vertically in the title bar.
-func trafficLights() *mygo.Point {
-	return &mygo.Point{X: int(theme.DefaultLayout.ChromeGutter), Y: 13}
+func trafficLights() *etch.Point {
+	return &etch.Point{X: int(theme.DefaultLayout.ChromeGutter), Y: 13}
 }
 
 func MustRun() {
 	if err := Run(); err != nil {
-		log.Fatal(err)
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 }
 
-// colorHex is color as a window's background takes it.
-func colorHex(color ui.Color) string {
-	return fmt.Sprintf("#%02x%02x%02x", color.R, color.G, color.B)
+func colorHex(c paint.Color) string {
+	r := uint8(max(0, min(255, int(c.R*255+0.5))))
+	g := uint8(max(0, min(255, int(c.G*255+0.5))))
+	b := uint8(max(0, min(255, int(c.B*255+0.5))))
+	return fmt.Sprintf("#%02x%02x%02x", r, g, b)
 }

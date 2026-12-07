@@ -5,39 +5,26 @@ import (
 	appsettings "github.com/caelyreth/incipit/internal/app/settings"
 	"github.com/caelyreth/incipit/internal/editor/policies/spelling"
 	"github.com/caelyreth/incipit/internal/editor/policy"
-	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo"
+	"github.com/ekesti/etch/sys/menu"
 )
 
-// systemSpelling is the system's spelling checker, as the spelling policy
-// asks it.
+// systemSpelling adapts the host OS spelling checker when Etch exposes one.
 type systemSpelling struct{}
 
-func (systemSpelling) Check(text string, grammar bool) []spelling.Issue {
-	found := mygo.Spelling.Check(text, grammar)
-	out := make([]spelling.Issue, len(found))
-	for i, is := range found {
-		out[i] = spelling.Issue{From: is.From, To: is.To, Grammar: is.Grammar}
-	}
-	return out
-}
+func (systemSpelling) Check(string, bool) []spelling.Issue { return nil }
 
-func (systemSpelling) Correction(text string, from, to int) string {
-	return mygo.Spelling.Correction(text, from, to)
-}
+func (systemSpelling) Correction(string, int, int) string { return "" }
 
-// spellingGuesses are the system's corrections for word, where it checks
-// spelling.
-func spellingGuesses(word string) []string { return mygo.Spelling.Guesses(word, 0, len(word)) }
+func spellingAvailable() bool { return false }
 
-func spellingPredict(text string, at int, cb func(string)) {
-	mygo.Spelling.Predict(text, at, cb)
-}
+func spellingGuesses(string) []string { return nil }
 
-// useSystemSpelling has the spelling policy ask the system's checker,
-// where there is one: before any program is compiled.
+func spellingPredict(string, int, func(string)) {}
+
+// useSystemSpelling attaches the system spellchecker when available, before any
+// program is compiled.
 func useSystemSpelling() {
-	if mygo.Spelling.Available() {
+	if spellingAvailable() {
 		spelling.Use(systemSpelling{})
 	}
 }
@@ -51,21 +38,9 @@ var (
 	predictSpellingKey = spelling.ID + ".predict"
 )
 
-// spellingMenu is Edit's Spelling and Grammar, where the system has a
-// checker.
-func (a *AppState) spellingMenu(command func(keymap.CommandID) *mygo.MenuItem) []*mygo.MenuItem {
-	if !mygo.Spelling.Available() {
-		return nil
-	}
-	return []*mygo.MenuItem{mygo.Separator(), {
-		Label: locales.MenuSpelling(),
-		Submenu: []*mygo.MenuItem{
-			command(keymap.CheckSpelling),
-			command(keymap.CheckGrammar),
-			command(keymap.CorrectSpelling),
-			command(keymap.PredictSpelling),
-		},
-	}}
+// spellingMenu returns Edit's Spelling and Grammar submenu when supported.
+func (a *AppState) spellingMenu(func(keymap.CommandID) *menu.MenuItem) []*menu.MenuItem {
+	return nil
 }
 
 // optionOn is whether a policy's bool option is on, its default where

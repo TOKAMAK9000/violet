@@ -9,8 +9,7 @@ import (
 	"github.com/caelyreth/incipit/internal/app/keymap"
 	appsettings "github.com/caelyreth/incipit/internal/app/settings"
 	"github.com/caelyreth/incipit/internal/ui/shell"
-	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
 func catalogCommand(t *testing.T, commands []shell.Command, id keymap.CommandID) shell.Command {
@@ -84,7 +83,7 @@ func TestPageLessNewPageRunsFromThePill(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	tester.Frame()
 	app.closeActive()
 	tester.Frame()
@@ -112,7 +111,7 @@ func TestEveryCommandIsInTheMenuBar(t *testing.T) {
 		}
 		switch command.ID {
 		case keymap.CheckSpelling, keymap.CheckGrammar, keymap.CorrectSpelling, keymap.PredictSpelling:
-			if !mygo.Spelling.Available() {
+			if !spellingAvailable() {
 				continue
 			}
 		}
@@ -129,7 +128,7 @@ func TestKeysActOnTheSceneInFront(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	tester.Frame()
 	app.Shell.ShowField()
 	tester.Frame()
@@ -189,7 +188,7 @@ func TestSearchCommandsWritesThePill(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	tester.Frame()
 
 	app.Shell.SearchCommands()
@@ -209,7 +208,7 @@ func TestNewPageButtonOpensAPage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	run(tester, time.Second)
 	before := len(app.Workspace.Opened())
 	if err := tester.Click("New sheet"); err != nil {
@@ -229,7 +228,7 @@ func TestTheSettingsCommandShowsTheSettingsInTheField(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	tester.Frame()
 	if err := app.routeCommand(keymap.Settings); err != nil {
 		t.Fatal(err)
@@ -248,7 +247,7 @@ func TestTheSettingsCommandShowsTheSettingsInTheField(t *testing.T) {
 		t.Fatalf("section card not opened: %#v", tester.Texts())
 	}
 	typewriter := app.Product.Presentation.Typewriter
-	toggle, ok := tester.AccessByRole(ui.RoleSwitch, "Typewriter mode")
+	toggle, ok := tester.AccessByRole(input.RoleSwitch, "Typewriter mode")
 	if !ok {
 		t.Fatal("no Typewriter mode switch")
 	}
@@ -274,7 +273,7 @@ func TestASheetClosedEmptyIsDiscarded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	tester.Frame()
 	before := len(app.sessions)
 	hostHandlers[keymap.NewPage](app)

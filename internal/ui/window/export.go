@@ -6,8 +6,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch"
+	"github.com/ekesti/etch/sys/dialog"
+	"github.com/ekesti/etch/sys/locale"
+	"github.com/ekesti/etch/sys/paths"
+	sysshell "github.com/ekesti/etch/sys/shell"
+	"github.com/ekesti/etch/ui"
 
 	"github.com/caelyreth/incipit/internal/app/export"
 	"github.com/caelyreth/incipit/internal/app/library"
@@ -85,8 +89,8 @@ func (a *AppState) Export(id string) {
 }
 
 func defaultExportDir() string {
-	for _, kind := range []mygo.PathName{mygo.PathDesktop, mygo.PathDocuments} {
-		if dir, err := mygo.App.Path(kind); err == nil && isDir(dir) {
+	for _, kind := range []paths.Name{paths.Desktop, paths.Documents} {
+		if dir, err := paths.Get(kind); err == nil && isDir(dir) {
 			return dir
 		}
 	}
@@ -253,7 +257,7 @@ func (a *AppState) exportTypeset() export.Typeset {
 	// The region is the system's, known once the app runs.
 	paper := pdf.A4
 	if a.running {
-		paper = pdf.PaperFor(mygo.App.Region().Locale)
+		paper = pdf.PaperFor(locale.Region().Locale)
 	}
 	width := (paper.Width - 2*paper.Margin) * prose.FontSize / printBody
 	read := a.readPicture
@@ -308,8 +312,8 @@ func (a *AppState) exportInto(dir string) {
 // another.
 func (a *AppState) exportPlaces() []string {
 	var places []string
-	for _, name := range []mygo.PathName{mygo.PathDesktop, mygo.PathDocuments, mygo.PathDownloads} {
-		if dir, err := mygo.App.Path(name); err == nil && isDir(dir) {
+	for _, name := range []paths.Name{paths.Desktop, paths.Documents, paths.Downloads} {
+		if dir, err := paths.Get(name); err == nil && isDir(dir) {
 			places = append(places, dir)
 		}
 	}
@@ -338,7 +342,8 @@ func isDir(path string) bool {
 func (a *AppState) openExportWindow() {
 	scale := a.Shell.Settings.UIFontSize / theme.DefaultUIFontSize
 	a.exporting.pictures = &page.Pictures{Read: a.readPicture, MaxSide: exportPreviewSide, Wake: a.invalidateExport}
-	window := mygo.NewWindow(mygo.WindowOptions{
+	view := ui.NewView(a.ensureRuntime(), a.exportView, ui.ViewOptions{})
+	window := etch.NewWindow(etch.WindowOptions{
 		Title:           locales.ExportTitle(a.exporting.name),
 		Width:           int(880 * scale),
 		Height:          int(640 * scale),
@@ -346,19 +351,20 @@ func (a *AppState) openExportWindow() {
 		MinHeight:       int(520 * scale),
 		Parent:          a.mainWindow,
 		Modal:           true,
-		Content:         ui.View(a.exportView),
-		BackgroundColor: colorHex(a.Shell.Settings.Semantic().Surface.Background),
+		Content:         view.Content(),
+		BackgroundColor: colorHex(a.Shell.Settings.Semantic().Surface.Background.Paint()),
 	})
-	window.OnClose(func(e *mygo.CloseEvent) {
+	window.OnClose(func(e *etch.CloseEvent) {
 		if a.exportingBusy() {
 			e.PreventDefault()
 			a.warnExportBusy(window)
 		}
 	})
 	window.OnClosed(func() {
-		a.exporting, a.exportWindow = nil, nil
+		a.exporting, a.exportWindow, a.exportUI = nil, nil, nil
 		a.syncMenu()
 	})
+	a.exportUI = view
 	a.exportWindow = window
 	a.syncMenu()
 }
@@ -367,7 +373,7 @@ func (a *AppState) exportingBusy() bool {
 	return a != nil && a.exporting != nil && a.exporting.writing
 }
 
-func (a *AppState) warnExportBusy(parent *mygo.Window) {
+func (a *AppState) warnExportBusy(parent *etch.Window) {
 	if a == nil {
 		return
 	}
@@ -383,9 +389,9 @@ func (a *AppState) warnExportBusy(parent *mygo.Window) {
 		a.exportWindow.Focus()
 	}
 	go func() {
-		_, _ = mygo.Dialog.Message(mygo.MessageOptions{
+		_, _ = dialog.Message(dialog.MessageOptions{
 			Parent:  parent,
-			Type:    mygo.MessageInfo,
+			Type:    dialog.MessageInfo,
 			Title:   locales.ExportInProgressTitle(),
 			Message: locales.ExportInProgressMessage(),
 		})
@@ -394,6 +400,9 @@ func (a *AppState) warnExportBusy(parent *mygo.Window) {
 
 // invalidateExport redraws the export window.
 func (a *AppState) invalidateExport() {
+	if a.exportUI != nil {
+		invalidateSurface(a.exportUI.Surface())
+	}
 	if w := a.exportWindow; w != nil && !w.IsDestroyed() {
 		w.Invalidate()
 	}
@@ -417,15 +426,15 @@ func (a *AppState) chooseExportDir() {
 		return
 	}
 	go func() {
-		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+		paths, err := dialog.Open(dialog.OpenOptions{
 			Parent: window, Title: locales.ChooseExportFolder(), DefaultPath: job.dir,
 			Directory: true, CreateDirectories: true, ButtonLabel: locales.ChooseFolder(),
 		})
 		if err != nil {
 			go func() {
-				_, _ = mygo.Dialog.Message(mygo.MessageOptions{
+				_, _ = dialog.Message(dialog.MessageOptions{
 					Parent:  window,
-					Type:    mygo.MessageError,
+					Type:    dialog.MessageError,
 					Title:   locales.CouldntOpenDialog(),
 					Message: describeNotice(err),
 				})
@@ -466,7 +475,7 @@ func (a *AppState) runExport() {
 			}
 			a.closeExport()
 			a.Notices.Post(Notice{Kind: NoticeSuccess, Title: locales.Exported(job.name), Description: shownPath(top),
-				Action: locales.RevealInFileManager(), OnAction: func() { mygo.Shell.ShowItemInFolder(top) }})
+				Action: locales.RevealInFileManager(), OnAction: func() { sysshell.ShowItemInFolder(top) }})
 		})
 	}()
 }

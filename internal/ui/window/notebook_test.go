@@ -5,12 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
-
 	"github.com/caelyreth/incipit/internal/app/library"
 	"github.com/caelyreth/incipit/internal/app/storage"
 	"github.com/caelyreth/incipit/internal/app/workspace"
 	"github.com/caelyreth/incipit/internal/ui/shell"
+	"github.com/ekesti/etch/sys/input"
 )
 
 func openNotebookApp(t *testing.T, root string) *AppState {
@@ -205,7 +204,7 @@ func TestMovingTheCaretIsNotEditing(t *testing.T) {
 	}
 	was := updated()
 	app.Shell.ShowDesk()
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	frames := func() {
 		for range 20 {
 			tester.Advance(50 * time.Millisecond)
@@ -213,7 +212,7 @@ func TestMovingTheCaretIsNotEditing(t *testing.T) {
 		}
 	}
 	frames()
-	tester.Key(0, ui.KeyLeft)
+	tester.Key(0, input.KeyLeft)
 	frames()
 	if err := app.notebook.saver.Flush(); err != nil {
 		t.Fatal(err)

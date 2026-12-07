@@ -9,7 +9,8 @@ import (
 	appsettings "github.com/caelyreth/incipit/internal/app/settings"
 	"github.com/caelyreth/incipit/internal/ui/shell"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // ErrUnknownCommand reports a command the window does not answer.
@@ -57,9 +58,8 @@ var hostHandlers = map[keymap.CommandID]hostHandler{
 	},
 	keymap.Field:        func(a *AppState) { a.Shell.ToggleField() },
 	keymap.Commands:     func(a *AppState) { a.Shell.SearchCommands() },
-	keymap.Settings:     func(a *AppState) { a.Shell.ShowSettings() },
-	keymap.Shortcuts:    func(a *AppState) { a.Shell.ShowShortcuts() },
-	keymap.CheckUpdates: func(a *AppState) { a.checkForUpdates() },
+	keymap.Settings:  func(a *AppState) { a.Shell.ShowSettings() },
+	keymap.Shortcuts: func(a *AppState) { a.Shell.ShowShortcuts() },
 
 	keymap.CheckSpelling:   func(a *AppState) { a.toggleOption(checkSpellingKey) },
 	keymap.CheckGrammar:    func(a *AppState) { a.toggleOption(checkGrammarKey) },
@@ -145,8 +145,8 @@ func (a *AppState) routeCommand(command keymap.CommandID) error {
 }
 
 type globalShortcut struct {
-	modifiers ui.Modifiers
-	key       ui.Key
+	modifiers input.Modifiers
+	key       input.Key
 	command   keymap.CommandID
 }
 
@@ -182,15 +182,22 @@ func (a *AppState) windowShortcuts() []globalShortcut {
 // window. A command a menu item carries takes its key through the menu, so
 // it is not heard twice; an editing command is the page's, which hears
 // its key itself.
-func (a *AppState) pressedCommands(c *ui.Context) {
+func (a *AppState) pressedCommands(c *ui.Ctx, ev *ui.InputEvent) bool {
+	if ev == nil || ev.Kind != input.KeyPressed || ev.Repeat {
+		return false
+	}
+	mods := ev.Mods & (input.ModCtrl | input.ModAlt | input.ModShift | input.ModSuper)
 	for _, sc := range a.windowShortcuts() {
 		if !a.commandState(sc.command, "").Enabled {
 			continue
 		}
-		if c.Shortcut(sc.modifiers, sc.key) {
+		if sc.key == ev.Key && sc.modifiers == mods {
 			if err := a.routeCommand(sc.command); err != nil {
 				a.fail(locales.CouldntRunCommand(), err)
 			}
+			invalidateSurface(c.Surface())
+			return true
 		}
 	}
+	return false
 }

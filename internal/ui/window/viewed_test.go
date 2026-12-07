@@ -5,11 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
-
 	"github.com/caelyreth/incipit/internal/app/keymap"
 	"github.com/caelyreth/incipit/internal/app/library"
 	"github.com/caelyreth/incipit/internal/ui/shell"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // A sheet in front tells when it was viewed before, one left when it was
@@ -125,7 +124,7 @@ func TestASheetsInformationTellsAllOfIt(t *testing.T) {
 func TestTheKeyboardReturnsToThePageFromTheInformation(t *testing.T) {
 	app := openNotebookApp(t, t.TempDir())
 	app.Shell.ShowDesk()
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	frames := func() {
 		for range 20 {
 			tester.Advance(50 * time.Millisecond)
@@ -144,7 +143,7 @@ func TestTheKeyboardReturnsToThePageFromTheInformation(t *testing.T) {
 	}
 	tester.Type("behind")
 	frames()
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	frames()
 	tester.Type(" after")
 	frames()
@@ -157,7 +156,7 @@ func TestTheKeyboardReturnsToThePageFromTheInformation(t *testing.T) {
 func TestASheetDrawnOnTheDeskIsViewed(t *testing.T) {
 	app := openNotebookApp(t, t.TempDir())
 	app.Shell.ShowField()
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	stored := func() time.Time {
 		t.Helper()
 		tester.Advance(50 * time.Millisecond)

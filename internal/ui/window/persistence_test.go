@@ -54,7 +54,7 @@ func TestSettingsSurviveARestart(t *testing.T) {
 func TestEveryPageKeepsItsSelection(t *testing.T) {
 	root := t.TempDir()
 	app := openNotebookApp(t, root)
-	tester := atTheDesk(app)
+	tester := atTheDesk(t, app)
 	tester.Type("one")
 	tester.Frame()
 	selectPageText(t, app.pageElement(), 2, 0)

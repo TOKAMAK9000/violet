@@ -15,7 +15,7 @@ func TestOutlineRailReflectsHeadingsAndScrollsOnClick(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := atTheDesk(app)
+	tester := atTheDesk(t, app)
 	el := app.pageElement()
 	if el == nil {
 		t.Fatal("expected active page element")

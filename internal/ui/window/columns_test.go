@@ -8,7 +8,6 @@ import (
 	"github.com/caelyreth/incipit/internal/app/storage"
 	"github.com/caelyreth/incipit/internal/app/workspace"
 	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/egoist/mygo/ui"
 )
 
 // sheetColumn is the first column the sheet named sheet is open in.
@@ -113,7 +112,7 @@ func TestASplitColumnStaysInFront(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = app.Close() })
-	tester := ui.NewTester(app.View, 1440, 900)
+	tester := newWindowTester(t, app.View, 1440, 900)
 	app.Shell.ShowDesk()
 	run(tester, time.Second)
 	app.pageElement().Focus()

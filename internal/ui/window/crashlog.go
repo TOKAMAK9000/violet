@@ -13,7 +13,7 @@ import (
 const logLimit = 1 << 20
 
 // keepLog directs application logs and crash reports to incipit.log inside dir
-// (mygo.PathLogs in production) as well as stderr. It returns the log path, or
+// (paths.Logs in production) as well as stderr. It returns the log path, or
 // "" if dir is empty or could not be opened.
 func keepLog(dir string) string {
 	if dir == "" {

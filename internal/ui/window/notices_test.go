@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 // What fails anywhere in the window shows as a toast with what failed
@@ -19,7 +18,7 @@ func TestAFailureShowsAsAToast(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	tester.Frame()
 	app.fail("Couldn't move the sheet", errors.New("the group is in the trash"))
 	tester.Frame()
@@ -58,7 +57,7 @@ func TestSavingFailingShowsUntilItIsSavedAgain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	tester.Frame()
 	writer := &fakeSaver{flushed: make(chan struct{}, 1)}
 	var told saving
@@ -109,7 +108,7 @@ func TestABackupFailingWarnsOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	tester.Frame()
 	writer := &fakeSaver{}
 	var told saving
@@ -146,7 +145,7 @@ func TestARepairedNotebookSaysSo(t *testing.T) {
 	}
 	app = openNotebookApp(t, root)
 	defer app.Close()
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	tester.Frame()
 	tester.Advance(time.Minute)
 	if !tester.HasText("The notebook was restored from its latest backup") || !tester.HasText(locales.RevealInFileManager()) {

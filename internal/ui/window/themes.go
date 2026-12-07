@@ -9,7 +9,8 @@ import (
 	appsettings "github.com/caelyreth/incipit/internal/app/settings"
 	"github.com/caelyreth/incipit/internal/app/themes"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo"
+	"github.com/ekesti/etch/sys/dialog"
+	sysshell "github.com/ekesti/etch/sys/shell"
 )
 
 // themeState holds built-in and custom color schemes loaded from <userData>/themes.
@@ -93,7 +94,7 @@ func (a *AppState) openThemesFolder() {
 		a.fail(locales.ThemeFolderUnavailable(), err)
 		return
 	}
-	if err := mygo.Shell.OpenPath(dir); err != nil {
+	if err := sysshell.OpenPath(dir); err != nil {
 		a.fail(locales.ThemeFolderUnavailable(), err)
 	}
 }
@@ -101,11 +102,11 @@ func (a *AppState) openThemesFolder() {
 func (a *AppState) importThemeDialog() {
 	win := a.mainWindow
 	go func() {
-		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+		paths, err := dialog.Open(dialog.OpenOptions{
 			Parent:   win,
 			Title:    locales.ImportThemeTitle(),
 			Multiple: true,
-			Filters:  []mygo.FileFilter{{Name: locales.ThemeFiles(), Extensions: []string{"json"}}},
+			Filters:  []dialog.FileFilter{{Name: locales.ThemeFiles(), Extensions: []string{"json"}}},
 		})
 		if err != nil {
 			a.fail(locales.CouldntOpenDialog(), err)
@@ -134,9 +135,9 @@ func (a *AppState) importThemeData(data []byte, filename string) {
 	}
 	overwrite := false
 	if plan.Conflict {
-		res, dialogErr := mygo.Dialog.Message(mygo.MessageOptions{
+		res, dialogErr := dialog.Message(dialog.MessageOptions{
 			Parent:             a.mainWindow,
-			Type:               mygo.MessageWarning,
+			Type:               dialog.MessageWarning,
 			Title:              locales.ThemeOverwriteTitle(),
 			Message:            locales.ThemeOverwriteMessage(plan.Entry.Spec.ID, plan.Entry.Spec.Name),
 			Buttons:            []string{locales.Cancel(), locales.ThemeOverwriteAction()},
@@ -188,11 +189,11 @@ func (a *AppState) exportThemeDialog(id string) {
 	win := a.mainWindow
 	defaultName := entry.Spec.ID + themes.FileExtension
 	go func() {
-		path, dialogErr := mygo.Dialog.Save(mygo.SaveDialogOptions{
+		path, dialogErr := dialog.Save(dialog.SaveOptions{
 			Parent:      win,
 			Title:       locales.ExportThemeTitle(),
 			DefaultPath: defaultName,
-			Filters:     []mygo.FileFilter{{Name: locales.ThemeFiles(), Extensions: []string{"json"}}},
+			Filters:     []dialog.FileFilter{{Name: locales.ThemeFiles(), Extensions: []string{"json"}}},
 		})
 		if dialogErr != nil {
 			a.fail(locales.CouldntOpenDialog(), dialogErr)
@@ -222,9 +223,9 @@ func (a *AppState) removeThemeDialog(id string) {
 	store := a.themes.store
 	win := a.mainWindow
 	go func() {
-		res, dialogErr := mygo.Dialog.Message(mygo.MessageOptions{
+		res, dialogErr := dialog.Message(dialog.MessageOptions{
 			Parent:             win,
-			Type:               mygo.MessageWarning,
+			Type:               dialog.MessageWarning,
 			Title:              locales.ThemeRemoveTitle(),
 			Message:            locales.ThemeRemoveMessage(entry.Spec.Name),
 			Buttons:            []string{locales.Cancel(), locales.Remove()},

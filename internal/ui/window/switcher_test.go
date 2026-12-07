@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/caelyreth/incipit/internal/app/keymap"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // Go to Sheet on the desk grows the overview open into the switcher and
@@ -38,7 +38,7 @@ func TestGoToSheetSwitchesOnTheDesk(t *testing.T) {
 	}
 
 	open()
-	tester.Key(0, ui.KeyEnter)
+	tester.Key(0, input.KeyEnter)
 	run(tester, time.Second)
 	if app.Shell.ActiveColumn != other {
 		t.Fatalf("Return went to %s, want the column beside the one in front, %s.", app.Shell.ActiveColumn, other)
@@ -48,14 +48,14 @@ func TestGoToSheetSwitchesOnTheDesk(t *testing.T) {
 	}
 
 	open()
-	tester.Key(ui.Cmd, ui.KeyEnter)
+	tester.Key(cmdMod(), input.KeyEnter)
 	run(tester, time.Second)
 	if len(app.Shell.Open) != 3 {
 		t.Fatalf("⌘Return on an open column left %d columns, want it split beside.", len(app.Shell.Open))
 	}
 
 	open()
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	run(tester, time.Second)
 	if _, ok := tester.Find("Go to sheet"); ok {
 		t.Fatal("Escape left the switcher open.")
@@ -131,7 +131,7 @@ func TestTheSwitcherGrowsWithASheetAlone(t *testing.T) {
 		t.Helper()
 		tester.Advance(16 * time.Millisecond)
 		tester.Frame()
-		got, ok := tester.AccessByRole(ui.RoleGroup, "Go to sheet")
+		got, ok := tester.AccessByRole(input.RoleGroup, "Go to sheet")
 		if !ok {
 			t.Fatal("Go to Sheet did not open the switcher.")
 		}

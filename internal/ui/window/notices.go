@@ -5,7 +5,7 @@ import (
 
 	"github.com/caelyreth/incipit/internal/app/storage"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo"
+	sysshell "github.com/ekesti/etch/sys/shell"
 )
 
 // The notices the notebook keeps up to date, each by its ID, so a state
@@ -98,7 +98,7 @@ func recovered(store *storage.Store) (Notice, bool) {
 		return Notice{}, false
 	}
 	notice.Action = locales.RevealInFileManager()
-	notice.OnAction = func() { mygo.Shell.ShowItemInFolder(recovery.Damaged) }
+	notice.OnAction = func() { sysshell.ShowItemInFolder(recovery.Damaged) }
 	return notice, true
 }
 

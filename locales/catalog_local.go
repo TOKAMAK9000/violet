@@ -151,8 +151,9 @@ func evalICUExpr(expr string, args map[string]any) string {
 	switch kind {
 	case "plural":
 		n := toInt64(rawVal)
-		poundStr := strconv.FormatInt(n, 10)
-		exactKey := "=" + poundStr
+		rawStr := strconv.FormatInt(n, 10)
+		poundStr := formatThousands(n)
+		exactKey := "=" + rawStr
 		if body, ok := branches[exactKey]; ok {
 			return formatICU(body, args, poundStr)
 		}
@@ -208,6 +209,34 @@ func parseICUBranches(s string) map[string]string {
 		i = end + 1
 	}
 	return out
+}
+
+func formatThousands(n int64) string {
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	s := strconv.FormatInt(n, 10)
+	if len(s) <= 3 {
+		if neg {
+			return "-" + s
+		}
+		return s
+	}
+	var b strings.Builder
+	if neg {
+		b.WriteByte('-')
+	}
+	lead := len(s) % 3
+	if lead == 0 {
+		lead = 3
+	}
+	b.WriteString(s[:lead])
+	for i := lead; i < len(s); i += 3 {
+		b.WriteByte(',')
+		b.WriteString(s[i : i+3])
+	}
+	return b.String()
 }
 
 func toInt64(v any) int64 {

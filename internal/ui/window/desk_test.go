@@ -12,11 +12,12 @@ import (
 	"github.com/caelyreth/incipit/internal/app/library"
 	"github.com/caelyreth/incipit/internal/editor/vocab"
 	"github.com/caelyreth/incipit/internal/ui/shell"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // deskApp is an app with two sheets open on the desk, its motion on.
-func deskApp(t *testing.T) (*AppState, *ui.Tester) {
+func deskApp(t *testing.T) (*AppState, *windowTester) {
 	t.Helper()
 	app, err := NewAppState()
 	if err != nil {
@@ -26,7 +27,7 @@ func deskApp(t *testing.T) (*AppState, *ui.Tester) {
 	app.Shell.Appearance.Motion = true
 	inbox := strconv.Itoa(int(library.Inbox))
 	app.NewSheet(inbox, shell.Last)
-	tester := ui.NewTester(app.View, 1440, 900)
+	tester := newWindowTester(t, app.View, 1440, 900)
 	tester.Frame()
 	for _, sheet := range app.Sheets(shell.Place{Kind: shell.PlaceGroup, Group: inbox}) {
 		app.OpenSheet(sheet.ID, true)
@@ -40,8 +41,8 @@ func deskApp(t *testing.T) (*AppState, *ui.Tester) {
 
 // atTheDesk is a tester on app with the window gone to the desk, the
 // sheet in front taking the keys, as a sheet opened from the field has it.
-func atTheDesk(app *AppState) *ui.Tester {
-	tester := ui.NewTester(app.View, 1260, 850)
+func atTheDesk(t testing.TB, app *AppState) *windowTester {
+	tester := newWindowTester(t, app.View, 1260, 850)
 	tester.Frame()
 	app.Shell.ShowDesk()
 	run(tester, time.Second)
@@ -49,7 +50,7 @@ func atTheDesk(app *AppState) *ui.Tester {
 }
 
 // run draws frames for d, as the window does while things move.
-func run(tester *ui.Tester, d time.Duration) {
+func run(tester *windowTester, d time.Duration) {
 	for at := time.Duration(0); at < d; at += 16 * time.Millisecond {
 		tester.Advance(16 * time.Millisecond)
 		tester.Frame()
@@ -100,7 +101,7 @@ func TestOpeningBesideFromFieldSharesTheDesk(t *testing.T) {
 			t.Cleanup(func() { _ = app.Close() })
 			app.Shell.Appearance.Motion = animate
 			const width = 1260
-			tester := ui.NewTester(app.View, width, 850)
+			tester := newWindowTester(t, app.View, width, 850)
 			title := func(text string) {
 				for _, r := range "# " + text {
 					tester.Type(string(r))
@@ -143,11 +144,11 @@ func TestEditingAndResizingAsTheDeskMoves(t *testing.T) {
 	app.Product.Presentation.Typewriter = false
 	var frame shell.SheetFrame
 	draw := app.Shell.Sheet
-	app.Shell.Sheet = func(c *ui.Context, page shell.Page, next shell.SheetFrame) {
+	app.Shell.Sheet = func(c *ui.Ctx, page shell.Page, next shell.SheetFrame) {
 		frame = next
 		draw(c, page, next)
 	}
-	tester := ui.NewTester(app.View, 1440, 900)
+	tester := newWindowTester(t, app.View, 1440, 900)
 	app.Shell.ShowDesk()
 	el := app.pageElement()
 	el.Editor.Do(vocab.Paste{Text: strings.Repeat("A paragraph with 中文, **marks**, and `code`.\n\n", 40)}, tester.Now())
@@ -186,8 +187,8 @@ func TestTheReadingHeightStaysAcrossSizes(t *testing.T) {
 				app.Shell.Appearance.Motion = animate
 				app.Shell.Settings.UIFontSize = size
 				app.Product.Presentation.Typewriter = false
-				tester := ui.NewTester(app.View, 1440, 900)
-				tester.SetTitleBar(ui.TitleBar{Height: 40, Left: 76})
+				tester := newWindowTester(t, app.View, 1440, 900)
+				tester.SetTitleBar(input.TitleBar{Height: 40, Left: 76})
 				tester.Frame()
 				app.Shell.ShowDesk()
 				el := app.pageElement()
@@ -203,7 +204,7 @@ func TestTheReadingHeightStaysAcrossSizes(t *testing.T) {
 					if el.ScrollY() != scroll {
 						t.Fatalf("The test needs scroll %v, but the page is at %v.", scroll, el.ScrollY())
 					}
-					field, ok := tester.AccessByRole(ui.RoleTextField, "Page")
+					field, ok := tester.AccessByRole(input.RoleTextField, "Page")
 					if !ok {
 						t.Fatal("The editor should be visible.")
 					}
@@ -212,7 +213,7 @@ func TestTheReadingHeightStaysAcrossSizes(t *testing.T) {
 					run(tester, time.Second)
 					app.Shell.ShowDesk()
 					run(tester, time.Second)
-					field, ok = tester.AccessByRole(ui.RoleTextField, "Page")
+					field, ok = tester.AccessByRole(input.RoleTextField, "Page")
 					got := field.Bounds.Y + el.Top - el.ScrollY()
 					if !ok || math.Abs(float64(got-y)) > 0.5 || el.ScrollY() != scroll {
 						t.Fatalf("At scroll %v after going to the field and back, reading origin moved from %v to %v (scroll %v).", scroll, y, got, el.ScrollY())
@@ -232,7 +233,7 @@ func TestGoingBetweenFieldAndDeskQuicklyKeepsRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.Shell.Appearance.Motion = true
-	tester := ui.NewTester(app.View, 1260, 600)
+	tester := newWindowTester(t, app.View, 1260, 600)
 	tester.Frame()
 	r := rand.New(rand.NewSource(1))
 	for range 200 {
@@ -254,7 +255,7 @@ func TestASheetOpenedAlongsideHoldsStillOnceTheDeskIsUp(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = app.Close() })
 	app.Shell.Appearance.Motion = true
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	title := func(text string) {
 		for _, r := range "# " + text {
 			tester.Type(string(r))
@@ -272,7 +273,7 @@ func TestASheetOpenedAlongsideHoldsStillOnceTheDeskIsUp(t *testing.T) {
 	app.Shell.ToggleField()
 	run(tester, time.Second)
 	app.OpenSheet(target, true)
-	var rest *ui.Rect
+	var rest *testRect
 	for range 120 {
 		tester.Advance(16 * time.Millisecond)
 		tester.Frame()

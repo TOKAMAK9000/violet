@@ -5,7 +5,8 @@ import (
 
 	"github.com/caelyreth/incipit/internal/app/keymap"
 	appsettings "github.com/caelyreth/incipit/internal/app/settings"
-	"github.com/egoist/mygo"
+	"github.com/ekesti/etch"
+	"github.com/ekesti/etch/sys/menu"
 )
 
 func TestMainMenuExposesAppAndWorkspaceCommands(t *testing.T) {
@@ -13,20 +14,20 @@ func TestMainMenuExposesAppAndWorkspaceCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	menu := app.MainMenu()
-	items := menu.Items()
+	appMenu := app.MainMenu()
+	items := appMenu.Items()
 	if len(items) < 4 {
 		t.Fatalf("menu items = %d", len(items))
 	}
 	if items[0].ID != "" || items[0].Role == "" {
 		t.Fatalf("app menu = %#v", items[0])
 	}
-	settings := menu.ItemByID(string(keymap.Settings))
+	settings := appMenu.ItemByID(string(keymap.Settings))
 	if settings == nil || settings.Label != "Settings…" || settings.Click == nil {
 		t.Fatalf("settings = %#v", settings)
 	}
 	for _, id := range []string{string(keymap.NewPage), string(keymap.ClosePage), string(keymap.Field), string(keymap.Commands)} {
-		if item := menu.ItemByID(id); item == nil || item.Click == nil {
+		if item := appMenu.ItemByID(id); item == nil || item.Click == nil {
 			t.Fatalf("%s = %#v", id, item)
 		}
 	}
@@ -66,9 +67,9 @@ func TestMenuKeysFollowTheKeymap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	menu := app.MainMenu()
+	appMenu := app.MainMenu()
 	app.refreshSettingsData()
-	item := menu.ItemByID(string(keymap.NewPage))
+	item := appMenu.ItemByID(string(keymap.NewPage))
 	if want, _ := keymap.Accelerator(chordFor(t, app, keymap.NewPage), keymap.PlatformCurrent); item.Accelerator != want || want == "" {
 		t.Fatalf("new page key %q, want %q", item.Accelerator, want)
 	}
@@ -97,17 +98,17 @@ func TestMenuStandsDownWhileRecording(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	menu := app.MainMenu()
+	m := app.MainMenu()
 	app.refreshSettingsData()
-	before := map[*mygo.MenuItem]string{}
-	eachMenuItem(menu, func(item *mygo.MenuItem) {
+	before := map[*menu.MenuItem]string{}
+	eachMenuItem(m, func(item *menu.MenuItem) {
 		if item.Accelerator != "" {
 			before[item] = item.Accelerator
 		}
 	})
-	var quit *mygo.MenuItem
+	var quit *menu.MenuItem
 	for item := range before {
-		if item.Role == mygo.RoleQuit {
+		if item.Role == menu.RoleQuit {
 			quit = item
 		}
 	}
@@ -116,7 +117,7 @@ func TestMenuStandsDownWhileRecording(t *testing.T) {
 	}
 
 	app.Settings.Recording(true)
-	eachMenuItem(menu, func(item *mygo.MenuItem) {
+	eachMenuItem(m, func(item *menu.MenuItem) {
 		if item.Accelerator != "" {
 			t.Fatalf("%q kept %q while recording", item.Label, item.Accelerator)
 		}
@@ -142,17 +143,17 @@ func TestCloseWindowFallbackAndExportModalCommandLock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	menu := app.MainMenu()
-	var closeWin *mygo.MenuItem
-	eachMenuItem(menu, func(item *mygo.MenuItem) {
-		if item.Role == mygo.RoleClose {
+	m := app.MainMenu()
+	var closeWin *menu.MenuItem
+	eachMenuItem(m, func(item *menu.MenuItem) {
+		if item.Role == menu.RoleClose {
 			closeWin = item
 		}
 	})
 	if closeWin == nil {
 		t.Fatal("missing RoleClose menu item")
 	}
-	closeSheet := menu.ItemByID(string(keymap.ClosePage))
+	closeSheet := m.ItemByID(string(keymap.ClosePage))
 	if closeSheet == nil {
 		t.Fatal("missing ClosePage menu item")
 	}
@@ -173,7 +174,7 @@ func TestCloseWindowFallbackAndExportModalCommandLock(t *testing.T) {
 
 	// While exportWindow is present, background document/library commands disable.
 	app.Shell.ShowDesk()
-	app.exportWindow = &mygo.Window{}
+	app.exportWindow = &etch.Window{}
 	app.syncMenu()
 	for _, id := range []keymap.CommandID{keymap.NewPage, keymap.ClosePage, keymap.Trash, keymap.Export} {
 		if app.commandState(id, "").Enabled {

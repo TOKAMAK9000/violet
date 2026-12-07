@@ -12,8 +12,7 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/profile"
 	"github.com/caelyreth/incipit/internal/ui/shell"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/paths"
 )
 
 // A group exports as a folder of its sheets, its groups folders within,
@@ -109,11 +108,11 @@ func TestExportSummaryReflectsPDFModeAndDefaultDirFallback(t *testing.T) {
 	}
 
 	docs := t.TempDir()
-	mygo.App.SetPath(mygo.PathDesktop, filepath.Join(t.TempDir(), "no-desktop"))
-	mygo.App.SetPath(mygo.PathDocuments, docs)
+	paths.Set(paths.Desktop, filepath.Join(t.TempDir(), "no-desktop"))
+	paths.Set(paths.Documents, docs)
 	t.Cleanup(func() {
-		mygo.App.SetPath(mygo.PathDesktop, "")
-		mygo.App.SetPath(mygo.PathDocuments, "")
+		paths.Set(paths.Desktop, "")
+		paths.Set(paths.Documents, "")
 	})
 	if got := defaultExportDir(); got != docs {
 		t.Fatalf("defaultExportDir = %q, want fallback %q", got, docs)
@@ -139,7 +138,7 @@ func TestExportViewBoundsWithLongFolderName(t *testing.T) {
 		},
 	}
 
-	tester := ui.NewTester(app.exportView, 900, 620)
+	tester := newWindowTester(t, app.exportView, 900, 620)
 	tester.Frame()
 
 	place, ok := tester.Access(locales.ExportPlace())

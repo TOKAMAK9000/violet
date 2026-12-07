@@ -1,31 +1,31 @@
 package window
 
 import (
-	"runtime"
 	"strings"
 
 	"github.com/caelyreth/incipit/internal/app/keymap"
 	"github.com/caelyreth/incipit/internal/editor/engine"
 	"github.com/caelyreth/incipit/internal/editor/vocab"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo"
+	"github.com/ekesti/etch"
+	"github.com/ekesti/etch/sys/menu"
 )
 
 // MainMenu builds the application menu from the keymap's commands: every
 // verb the app has stands in it, under its name, with its key, enabled
 // only where it acts on what is in front (commandState), so the menu bar
 // teaches the app and Help's search finds any verb. Edit's text items
-// keep MyGo's roles, so text fields anywhere still cut, copy and paste.
-func (a *AppState) MainMenu() *mygo.Menu {
+// keep Etch's roles, so text fields anywhere still cut, copy and paste.
+func (a *AppState) MainMenu() *menu.Menu {
 	a.menuItems = map[keymap.CommandID]*commandItem{}
-	a.menuShown = map[*mygo.MenuItem]menuShown{}
+	a.menuShown = map[*menu.MenuItem]menuShown{}
 	a.menuOffers = map[vocab.CommandID]engine.Offered{}
 	a.menuKeys = nil
 	a.offerItems = nil
 	a.undoField = nil
-	command := func(id keymap.CommandID) *mygo.MenuItem {
+	command := func(id keymap.CommandID) *menu.MenuItem {
 		declared, _ := a.Product.Keymap.Command(id)
-		item := &mygo.MenuItem{ID: string(id), Label: declared.Label(), Click: a.menuClick(func() {
+		item := &menu.MenuItem{ID: string(id), Label: declared.Label(), Click: a.menuClick(func() {
 			if err := a.routeCommand(id); err != nil {
 				a.fail(locales.CouldntRunCommand(), err)
 			}
@@ -33,76 +33,74 @@ func (a *AppState) MainMenu() *mygo.Menu {
 		switch id {
 		case keymap.Typewriter, keymap.Motion, keymap.ShowTrash, keymap.ViewList,
 			keymap.CheckSpelling, keymap.CheckGrammar, keymap.CorrectSpelling, keymap.PredictSpelling:
-			item.Type = mygo.MenuItemCheckbox
+			item.Type = menu.MenuItemCheckbox
 		}
 		a.menuItems[id] = &commandItem{item: item, label: item.Label, scope: declared.Scope}
 		return item
 	}
-	ellipsis := func(item *mygo.MenuItem) *mygo.MenuItem {
+	ellipsis := func(item *menu.MenuItem) *menu.MenuItem {
 		item.Label += "…"
 		c := a.menuItems[keymap.CommandID(item.ID)]
 		c.label, c.ellipsis = item.Label, true
 		return item
 	}
-	menu := mygo.NewMenu([]*mygo.MenuItem{
+	appMenu := menu.NewMenu([]*menu.MenuItem{
 		{
-			Role: mygo.RoleAppMenu,
-			Submenu: []*mygo.MenuItem{
-				{Role: mygo.RoleAbout},
-				mygo.Separator(),
-				ellipsis(command(keymap.CheckUpdates)),
-				mygo.Separator(),
+			Role: menu.RoleAppMenu,
+			Submenu: []*menu.MenuItem{
+				{Role: menu.RoleAbout},
+				menu.Separator(),
 				ellipsis(command(keymap.Settings)),
-				mygo.Separator(),
-				{Role: mygo.RoleServices},
-				mygo.Separator(),
-				{Role: mygo.RoleHide},
-				{Role: mygo.RoleHideOthers},
-				{Role: mygo.RoleUnhide},
-				mygo.Separator(),
-				{Role: mygo.RoleQuit},
+				menu.Separator(),
+				{Role: menu.RoleServices},
+				menu.Separator(),
+				{Role: menu.RoleHide},
+				{Role: menu.RoleHideOthers},
+				{Role: menu.RoleUnhide},
+				menu.Separator(),
+				{Role: menu.RoleQuit},
 			},
 		},
 		{
 			Label: locales.MenuFile(),
-			Submenu: []*mygo.MenuItem{
+			Submenu: []*menu.MenuItem{
 				command(keymap.NewPage),
 				command(keymap.NewGroup),
-				mygo.Separator(),
+				menu.Separator(),
 				ellipsis(command(keymap.FindPage)),
-				mygo.Separator(),
+				menu.Separator(),
 				command(keymap.Duplicate),
 				ellipsis(command(keymap.Rename)),
 				command(keymap.Pin),
 				command(keymap.SheetInfo),
-				mygo.Separator(),
+				menu.Separator(),
 				ellipsis(command(keymap.Export)),
-				mygo.Separator(),
+				menu.Separator(),
 				command(keymap.SplitPage),
-				mygo.Separator(),
+				menu.Separator(),
 				command(keymap.ClosePage),
 				command(keymap.CloseOthers),
-				{Role: mygo.RoleClose, Label: locales.CommandCloseWindow()},
-				mygo.Separator(),
+				{Role: menu.RoleClose, Label: locales.CommandCloseWindow()},
+				menu.Separator(),
 				command(keymap.Trash),
 				ellipsis(command(keymap.EmptyTrash)),
 			},
 		},
 		{
 			Label: locales.MenuEdit(),
-			Submenu: append([]*mygo.MenuItem{
+			Submenu: append([]*menu.MenuItem{
 				a.fieldUndo(),
 				a.fieldRedo(),
-				{Role: mygo.RoleUndo},
-				{Role: mygo.RoleRedo},
-				mygo.Separator(),
-				{Role: mygo.RoleCut},
-				{Role: mygo.RoleCopy},
-				{Role: mygo.RolePaste},
-				{Role: mygo.RolePasteAndMatchStyle},
-				{Role: mygo.RoleDelete},
-				{Role: mygo.RoleSelectAll},
-				mygo.Separator(),
+				{Role: menu.RoleUndo},
+				{Role: menu.RoleRedo},
+				menu.Separator(),
+				{Role: menu.RoleCut},
+				{Role: menu.RoleCopy},
+				{Role: menu.RolePaste},
+				{Role: menu.RolePasteAndMatchStyle},
+				{Role: menu.RoleDelete},
+				{Role: menu.RoleSelectAll},
+				menu.Separator(),
 				ellipsis(command(keymap.FindInSheet)),
 			}, a.spellingMenu(command)...),
 		},
@@ -112,63 +110,55 @@ func (a *AppState) MainMenu() *mygo.Menu {
 		},
 		{
 			Label: locales.MenuView(),
-			Submenu: []*mygo.MenuItem{
+			Submenu: []*menu.MenuItem{
 				command(keymap.Field),
 				command(keymap.ViewList),
-				mygo.Separator(),
+				menu.Separator(),
 				command(keymap.Typewriter),
 				command(keymap.Motion),
-				mygo.Separator(),
+				menu.Separator(),
 				ellipsis(command(keymap.Commands)),
-				mygo.Separator(),
-				{Role: mygo.RoleToggleFullScreen},
+				menu.Separator(),
+				{Role: menu.RoleToggleFullScreen},
 			},
 		},
 		{
 			Label: locales.MenuGo(),
-			Submenu: []*mygo.MenuItem{
+			Submenu: []*menu.MenuItem{
 				command(keymap.Back),
 				command(keymap.Forward),
-				mygo.Separator(),
+				menu.Separator(),
 				command(keymap.Home),
 				command(keymap.ShowTrash),
-				mygo.Separator(),
+				menu.Separator(),
 				command(keymap.NextPage),
 				command(keymap.PreviousPage),
 			},
 		},
-		{Role: mygo.RoleWindowMenu},
+		{Role: menu.RoleWindowMenu},
 		{
-			Role:  mygo.RoleHelp,
-			Label: locales.MenuHelp(),
-			Submenu: func() []*mygo.MenuItem {
-				items := []*mygo.MenuItem{command(keymap.Shortcuts)}
-				if runtime.GOOS != "darwin" {
-					items = append(items, mygo.Separator(), ellipsis(command(keymap.CheckUpdates)))
-				}
-				return items
-			}(),
+			Role:    menu.RoleHelp,
+			Label:   locales.MenuHelp(),
+			Submenu: []*menu.MenuItem{command(keymap.Shortcuts)},
 		},
 	})
-	a.menu = menu
+	a.menu = appMenu
 	// The system's items keep the keys their roles gave them; they stand
 	// down while recording, and come back from here.
-	a.systemKeys = make(map[*mygo.MenuItem]string)
-	eachMenuItem(menu, func(item *mygo.MenuItem) {
+	a.systemKeys = make(map[*menu.MenuItem]string)
+	eachMenuItem(appMenu, func(item *menu.MenuItem) {
 		if item.Accelerator != "" && !a.carries(item) {
 			a.systemKeys[item] = item.Accelerator
 		}
 	})
 	a.syncMenu()
-	return menu
+	return appMenu
 }
 
 // menuClick runs fn for a menu item, in the main window, which opens
-// again if it was closed (macOS keeps the app running without it). MyGo
-// runs a click without a frame after it, so the windows are redrawn here,
-// or the change would wait for the next event.
-func (a *AppState) menuClick(fn func()) func(*mygo.MenuItem, *mygo.Window) {
-	return func(*mygo.MenuItem, *mygo.Window) {
+// again if it was closed (macOS keeps the app running without it).
+func (a *AppState) menuClick(fn func()) func(*menu.MenuItem, *etch.Window) {
+	return func(*menu.MenuItem, *etch.Window) {
 		if w := a.mainWindow; w != nil && w.IsDestroyed() {
 			a.showMain()
 		}
@@ -183,7 +173,7 @@ func (a *AppState) menuClick(fn func()) func(*mygo.MenuItem, *mygo.Window) {
 // the menu is built again and the key as the keymap does, so syncMenu
 // reads neither the catalog nor the keymap for them each frame.
 type commandItem struct {
-	item        *mygo.MenuItem
+	item        *menu.MenuItem
 	label       string
 	ellipsis    bool
 	scope       keymap.Scope
@@ -194,7 +184,7 @@ type commandItem struct {
 // offer it for (vocab.SurfaceMenuBar), whose key and state it shows; its
 // key is spelled as a commandItem's is.
 type offerItem struct {
-	item        *mygo.MenuItem
+	item        *menu.MenuItem
 	id          vocab.CommandID
 	accelerator string
 }
@@ -203,31 +193,31 @@ type offerItem struct {
 // the menu bar, a group each, each followed by a separator: built once
 // from what the policies declare, each item kept in step with what is
 // offered for the page in front (syncOffers).
-func (a *AppState) offeredItems() []*mygo.MenuItem {
+func (a *AppState) offeredItems() []*menu.MenuItem {
 	labels := map[keymap.CommandID]string{}
 	for _, c := range keymap.Declared(a.Product.Program.Catalog()) {
 		labels[c.ID] = c.Label()
 	}
-	var out []*mygo.MenuItem
+	var out []*menu.MenuItem
 	for _, g := range a.Product.Program.Offered() {
 		if g.Group.In&vocab.SurfaceMenuBar == 0 {
 			continue
 		}
 		for _, c := range g.Commands {
 			id := c.ID
-			item := &mygo.MenuItem{ID: "offer-" + string(id), Label: labels[keymap.CommandID(id)], Click: a.menuClick(func() {
+			item := &menu.MenuItem{ID: "offer-" + string(id), Label: labels[keymap.CommandID(id)], Click: a.menuClick(func() {
 				if el := a.pageElement(); el != nil && a.Shell.OnDesk() {
 					el.RunTool(string(id))
 					a.refreshEditorChrome()
 				}
 			})}
 			if g.Group.Shape != vocab.OfferActions {
-				item.Type = mygo.MenuItemCheckbox
+				item.Type = menu.MenuItemCheckbox
 			}
 			a.offerItems = append(a.offerItems, offerItem{item: item, id: id})
 			out = append(out, item)
 		}
-		out = append(out, mygo.Separator())
+		out = append(out, menu.Separator())
 	}
 	return out
 }
@@ -241,7 +231,7 @@ type menuShown struct {
 
 // carries reports whether item runs one of the app's commands, whose key
 // is the keymap's.
-func (a *AppState) carries(item *mygo.MenuItem) bool {
+func (a *AppState) carries(item *menu.MenuItem) bool {
 	for _, held := range a.menuItems {
 		if held.item == item {
 			return true
@@ -317,7 +307,7 @@ func (a *AppState) syncMenu() {
 	// text fields answer.
 	field := a.Shell.FieldUndoes() && a.exportWindow == nil
 	for _, u := range [...]struct {
-		item  *mygo.MenuItem
+		item  *menu.MenuItem
 		verb  string
 		named func(string) string
 		can   func() (string, bool)
@@ -342,25 +332,25 @@ func (a *AppState) syncMenu() {
 	}
 	if a.undoField == nil || *a.undoField != field {
 		a.undoField = &field
-		for _, item := range []*mygo.MenuItem{a.undoItem, a.redoItem} {
+		for _, item := range []*menu.MenuItem{a.undoItem, a.redoItem} {
 			if item != nil {
 				item.SetVisible(field)
 			}
 		}
 		for item := range a.systemKeys {
-			if item.Role == mygo.RoleUndo || item.Role == mygo.RoleRedo {
+			if item.Role == menu.RoleUndo || item.Role == menu.RoleRedo {
 				item.SetVisible(!field)
 			}
 		}
 	}
 	for item, accelerator := range a.systemKeys {
-		if item.Role == mygo.RoleClose {
+		if item.Role == menu.RoleClose {
 			item.SetVisible(closeWindow)
 			item.SetEnabled(closeWindow)
 		}
 		if a.recording ||
-			field && (item.Role == mygo.RoleUndo || item.Role == mygo.RoleRedo) ||
-			!closeWindow && item.Role == mygo.RoleClose {
+			field && (item.Role == menu.RoleUndo || item.Role == menu.RoleRedo) ||
+			!closeWindow && item.Role == menu.RoleClose {
 			accelerator = ""
 		}
 		setAccelerator(item, accelerator)
@@ -388,20 +378,20 @@ func (a *AppState) spellKeys(keys *keymap.Keymap) {
 }
 
 // fieldUndo is Edit's Undo for the field's changes.
-func (a *AppState) fieldUndo() *mygo.MenuItem {
-	a.undoItem = &mygo.MenuItem{ID: "field-undo", Label: locales.Undo(), Click: a.menuClick(func() { a.Shell.Undo() })}
+func (a *AppState) fieldUndo() *menu.MenuItem {
+	a.undoItem = &menu.MenuItem{ID: "field-undo", Label: locales.Undo(), Click: a.menuClick(func() { a.Shell.Undo() })}
 	return a.undoItem
 }
 
 // fieldRedo is Edit's Redo for the field's changes.
-func (a *AppState) fieldRedo() *mygo.MenuItem {
-	a.redoItem = &mygo.MenuItem{ID: "field-redo", Label: locales.Redo(), Click: a.menuClick(func() { a.Shell.Redo() })}
+func (a *AppState) fieldRedo() *menu.MenuItem {
+	a.redoItem = &menu.MenuItem{ID: "field-redo", Label: locales.Redo(), Click: a.menuClick(func() { a.Shell.Redo() })}
 	return a.redoItem
 }
 
 // showItem gives item what shown says, telling the system only what
 // changed.
-func (a *AppState) showItem(item *mygo.MenuItem, shown menuShown) {
+func (a *AppState) showItem(item *menu.MenuItem, shown menuShown) {
 	was, ok := a.menuShown[item]
 	if ok && was == shown {
 		return
@@ -414,12 +404,12 @@ func (a *AppState) showItem(item *mygo.MenuItem, shown menuShown) {
 	if !ok || was.enabled != shown.enabled {
 		item.SetEnabled(shown.enabled)
 	}
-	if item.Type == mygo.MenuItemCheckbox && (!ok || was.checked != shown.checked) {
+	if item.Type == menu.MenuItemCheckbox && (!ok || was.checked != shown.checked) {
 		item.SetChecked(shown.checked)
 	}
 }
 
-func setAccelerator(item *mygo.MenuItem, accelerator string) {
+func setAccelerator(item *menu.MenuItem, accelerator string) {
 	if item.Accelerator != accelerator {
 		item.SetAccelerator(accelerator)
 	}
@@ -454,11 +444,11 @@ func (a *AppState) reservedKey(chord keymap.Chord) (string, bool) {
 	return "", false
 }
 
-func eachMenuItem(menu *mygo.Menu, visit func(*mygo.MenuItem)) {
-	eachItem(menu.Items(), visit)
+func eachMenuItem(m *menu.Menu, visit func(*menu.MenuItem)) {
+	eachItem(m.Items(), visit)
 }
 
-func eachItem(items []*mygo.MenuItem, visit func(*mygo.MenuItem)) {
+func eachItem(items []*menu.MenuItem, visit func(*menu.MenuItem)) {
 	for _, item := range items {
 		visit(item)
 		eachItem(item.Submenu, visit)

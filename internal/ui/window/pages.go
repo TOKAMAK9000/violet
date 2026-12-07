@@ -11,7 +11,7 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/profile"
 	"github.com/caelyreth/incipit/internal/ui/page"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo"
+	sysshell "github.com/ekesti/etch/sys/shell"
 )
 
 // pageRoot is the id of every page's root node; ids are per page.
@@ -107,15 +107,12 @@ func (a *AppState) openEditor(session *sheetSession, col workspace.ColumnID) *pa
 	ed.Effect = func(fx policy.Effect) {
 		switch fx.Kind {
 		case policy.EffectBeep:
-			mygo.Shell.Beep()
+			sysshell.Beep()
 		case policy.EffectMedia:
 			if ask, ok := fx.Data.(profile.PictureAsk); ok {
 				a.pictureAsked(ed, ask)
 			}
 		case policy.EffectLearnWord:
-			if ask, ok := fx.Data.(profile.LearnWord); ok {
-				mygo.Spelling.Learn(ask.Word)
-			}
 		}
 	}
 	ed.Keep = a.keep

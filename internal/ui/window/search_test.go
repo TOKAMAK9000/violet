@@ -14,7 +14,6 @@ import (
 	"github.com/caelyreth/incipit/internal/text/query"
 	"github.com/caelyreth/incipit/internal/ui/shell"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 // typeIntoActivePage types text into the page in front and lets the frame
@@ -313,7 +312,7 @@ func TestSearchLineSnippetNotPoisonedByFastWorker(t *testing.T) {
 
 func TestSearchIndexWriteFailurePostsNotice(t *testing.T) {
 	app := openNotebookApp(t, t.TempDir())
-	tester := ui.NewTester(app.View, 1260, 850)
+	tester := newWindowTester(t, app.View, 1260, 850)
 	tester.Frame()
 
 	// Closing the underlying search index causes subsequent indexing to fail.
