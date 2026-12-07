@@ -11,6 +11,7 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
+	"github.com/ekesti/etch/i18n"
 	"github.com/ekesti/etch/sys/input"
 	"github.com/ekesti/etch/ui"
 )
@@ -164,7 +165,7 @@ func (s *State) switchRows() []switchRow {
 		rev = s.Library.Revision()
 	}
 	var key strings.Builder
-	key.WriteString(written + "\x00" + s.ActiveColumn)
+	key.WriteString(i18n.Locale() + "\x00" + written + "\x00" + s.ActiveColumn)
 	for _, p := range s.Open {
 		key.WriteString("\x00" + p.Column)
 	}

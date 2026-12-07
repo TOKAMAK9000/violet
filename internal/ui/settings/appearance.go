@@ -8,6 +8,7 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
+	"github.com/ekesti/etch/i18n"
 	"github.com/ekesti/etch/ui"
 )
 
@@ -25,9 +26,12 @@ const (
 
 func (s *State) interfaceInfo() sectionInfo {
 	words := locales.Interface() + " " + locales.InterfaceKeywords() + " " + locales.Theme() + " " +
-		s.themeSearchWords() + " " + locales.UiFontSize()
+		s.themeSearchWords() + " " + locales.UiFontSize() + " " + locales.Language() + " " + locales.LanguageSystem()
 	if runtime.GOOS == "darwin" {
 		words += " " + locales.Menus() + " " + locales.MenusDescription()
+	}
+	for _, tag := range s.Languages {
+		words += " " + i18n.Autonym(tag)
 	}
 	return sectionInfo{interfaceKey, locales.Interface(), locales.InterfaceDescription(), words}
 }
@@ -55,7 +59,6 @@ func (s *State) appearanceSection(c *ui.Ctx, semantic theme.Theme, sec Section) 
 			components.SettingRow{
 				Label:       locales.UiFontSize(),
 				Description: locales.UiFontSizeDescription(),
-				Last:        runtime.GOOS != "darwin",
 				Control: func() {
 					s.fontStepper(c, semantic, true)
 				},
@@ -63,6 +66,7 @@ func (s *State) appearanceSection(c *ui.Ctx, semantic theme.Theme, sec Section) 
 			if runtime.GOOS == "darwin" {
 				s.menusRow(c, semantic)
 			}
+			s.languageRows(c, semantic)
 		})
 	case typefaceKey:
 		s.typefaceSection(c, semantic, sec)
@@ -109,7 +113,6 @@ func (s *State) menusRow(c *ui.Ctx, semantic theme.Theme) {
 	components.SettingRow{
 		Label:       locales.Menus(),
 		Description: locales.MenusDescription(),
-		Last:        true,
 		Control: func() {
 			choices := []struct {
 				key, label string

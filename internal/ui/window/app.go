@@ -17,6 +17,7 @@ import (
 	"github.com/ekesti/etch"
 	"github.com/ekesti/etch/gfx/paint"
 	"github.com/ekesti/etch/rt/engine"
+	syslocale "github.com/ekesti/etch/sys/locale"
 	"github.com/ekesti/etch/sys/menu"
 	"github.com/ekesti/etch/sys/paths"
 	sysshell "github.com/ekesti/etch/sys/shell"
@@ -180,8 +181,10 @@ func openApp(root, userData string) (*AppState, error) {
 // start shows the main window, once the app is ready, and follows the
 // system from then on.
 func (a *AppState) start() {
+	a.language = syslocale.ChosenLocale()
 	systheme.SetSource(themeSource(a.Product.Appearance.Appearance))
 	a.followSystem()
+	syslocale.OnLocaleChanged(func(string) { a.localeChanged() })
 	menu.SetAppMenu(a.MainMenu())
 	a.Notices.SetWake(a.wake)
 	if a.finder != nil {

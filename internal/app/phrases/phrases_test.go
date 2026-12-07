@@ -23,8 +23,8 @@ func TestTextNamesCommandsAsSettingsRead(t *testing.T) {
 		}
 	}
 	for _, m := range []string{"policiesListsDescription", "policiesTablesDescription"} {
-		msg, _, ok := locales.Catalog.Message("en", m)
-		if !ok || len(reference.FindAllString(msg.String(), -1)) != 0 {
+		msg, ok := locales.FormatWith("en", m, func(arg string) string { return "{" + arg + "}" })
+		if !ok || len(reference.FindAllString(msg, -1)) != 0 {
 			t.Errorf("%s keeps a dotted reference or is missing", m)
 		}
 	}

@@ -2,12 +2,11 @@ package components
 
 import (
 	"fmt"
-	"math"
-	"strconv"
 
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
 	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/i18n"
 	"github.com/ekesti/etch/ui"
 )
 
@@ -146,64 +145,24 @@ func AnimatedText(c *ui.Ctx, key, txt string, size, lineH float32, ink ui.Color,
 	return w
 }
 
-// Thousands writes n with English thousands grouping: 1,204.
+// Thousands writes n with locale-appropriate thousands grouping.
 func Thousands(n int) string {
-	return formatGroupedInt(int64(n))
-}
-
-func formatGroupedInt(n int64) string {
-	neg := n < 0
-	if neg {
-		if n == math.MinInt64 {
-			return "-9,223,372,036,854,775,808"
-		}
-		n = -n
-	}
-	s := strconv.FormatInt(n, 10)
-	if len(s) <= 3 {
-		if neg {
-			return "-" + s
-		}
-		return s
-	}
-	var out []byte
-	if neg {
-		out = append(out, '-')
-	}
-	rem := len(s) % 3
-	if rem > 0 {
-		out = append(out, s[:rem]...)
-		if len(s) > rem {
-			out = append(out, ',')
-		}
-	}
-	for i := rem; i < len(s); i += 3 {
-		if i > rem {
-			out = append(out, ',')
-		}
-		out = append(out, s[i:i+3]...)
-	}
-	return string(out)
+	return i18n.FormatInt(i18n.Locale(), int64(n))
 }
 
 // Bytes formats a byte count using Finder decimal units.
 func Bytes(n int64) string {
 	switch {
 	case n < 1000:
-		return locales.Bytes(formatGroupedInt(n))
+		return locales.Bytes(i18n.FormatInt(i18n.Locale(), n))
 	case n < 1_000_000:
-		return locales.Kilobytes(formatGroupedInt((n + 500) / 1000))
+		return locales.Kilobytes(i18n.FormatInt(i18n.Locale(), (n+500)/1000))
 	}
 	return Megabytes(n)
 }
 
 // Megabytes formats a byte count in megabytes to one decimal place.
 func Megabytes(n int64) string {
-	whole := n / 1_000_000
-	frac := ((n % 1_000_000) + 50_000) / 100_000
-	if frac >= 10 {
-		whole++
-		frac = 0
-	}
-	return locales.Megabytes(fmt.Sprintf("%s.%d", formatGroupedInt(whole), frac))
+	return locales.Megabytes(i18n.FormatNumber(i18n.Locale(), float64(n)/1e6,
+		i18n.NumberOptions{MinFractionDigits: 1, MaxFractionDigits: 1}))
 }

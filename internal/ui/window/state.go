@@ -132,7 +132,10 @@ type AppState struct {
 	backupsCached []settings.BackupOption
 	backupsRoot   string
 	backupsSeq    uint64
+	// settingsShown records whether settings have been opened.
 	settingsShown bool
+	// language is the chosen language tag ("" for System).
+	language string
 	// shownPictures decodes the notebook's pictures for every page, and
 	// cardPictures them small for the cards in the field.
 	shownPictures, cardPictures *page.Pictures
@@ -511,6 +514,7 @@ func (a *AppState) refreshSettingsData() {
 	a.Settings.Animate = a.Product.Presentation.Motion
 	a.Settings.Recording = a.setRecording
 	a.Settings.Reserved = a.reservedKey
+	a.Settings.Languages, a.Settings.Language, a.Settings.SetLanguage = locales.Languages(), a.language, a.chooseLanguage
 	a.Settings.Fonts, a.Settings.Font = a.fonts.rows(), a.fontAct
 	a.Settings.SystemFonts = a.fonts.families()
 	a.bindThemeSettings()

@@ -10,6 +10,7 @@ import (
 	"github.com/caelyreth/incipit/internal/editor/vocab"
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/i18n"
 	"github.com/ekesti/etch/sys/input"
 	"github.com/ekesti/etch/ui"
 )
@@ -89,7 +90,7 @@ func (el *Element) ToggleSelectionTools() {
 func (el *Element) Tools(surface vocab.Surface) []components.ToolGroup {
 	ed := el.Editor
 	t := &el.tools
-	version, lang := ed.Engine.Version(), "en"
+	version, lang := ed.Engine.Version(), i18n.Locale()
 	if d, ok := t.drawn[surface]; ok && d.version == version && d.keys == el.Keys && d.lang == lang {
 		return d.groups
 	}
@@ -135,7 +136,7 @@ func toolShape(s vocab.OfferShape) components.ToolShape {
 // language the app shows: kept while the program and the language stand.
 func (el *Element) commandLabels() map[vocab.CommandID]string {
 	t := &el.tools
-	prog, lang := el.Editor.Engine.Program(), "en"
+	prog, lang := el.Editor.Engine.Program(), i18n.Locale()
 	if t.labels == nil || t.labelsOf != prog || t.labelsIn != lang {
 		t.labels, t.labelsOf, t.labelsIn = map[vocab.CommandID]string{}, prog, lang
 		for _, c := range keymap.Declared(prog.Catalog()) {

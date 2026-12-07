@@ -7,6 +7,7 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
+	"github.com/ekesti/etch/i18n"
 	"github.com/ekesti/etch/kit/focus"
 	"github.com/ekesti/etch/kit/overlay"
 	rtmotion "github.com/ekesti/etch/rt/motion"
@@ -185,7 +186,7 @@ func (s *State) infoTime(c *ui.Ctx, semantic theme.Theme, name string, at, now t
 		s.infoRow(c, semantic, name, locales.InfoUnknown(), "")
 		return
 	}
-	date := locales.FormatDate(at.Local(), "yMMMEdHm")
+	date := i18n.FormatDate(i18n.Locale(), at.Local(), i18n.DateOptions{Skeleton: "yMMMEdHm"})
 	s.infoRow(c, semantic, name, date, ago(at, now))
 }
 
@@ -195,17 +196,20 @@ func ago(at, now time.Time) string {
 	at, now = at.Local(), now.Local()
 	since := now.Sub(at)
 	days := daysBetween(at, now)
+	tell := func(n int, unit i18n.RelativeTimeUnit) string {
+		return i18n.FormatRelativeTime(i18n.Locale(), float64(-n), unit, i18n.RelativeTimeOptions{Auto: true})
+	}
 	switch {
 	case since < time.Minute:
 		return locales.InfoJustNow()
 	case since < time.Hour:
-		return locales.FormatRelativeAgo(int(since.Minutes()), locales.RelativeMinute)
+		return tell(int(since.Minutes()), i18n.RelativeMinute)
 	case since < 24*time.Hour:
-		return locales.FormatRelativeAgo(int(since.Hours()), locales.RelativeHour)
+		return tell(int(since.Hours()), i18n.RelativeHour)
 	case days < 30:
-		return locales.FormatRelativeAgo(days, locales.RelativeDay)
+		return tell(days, i18n.RelativeDay)
 	case days < 365:
-		return locales.FormatRelativeAgo(days/30, locales.RelativeMonth)
+		return tell(days/30, i18n.RelativeMonth)
 	}
-	return locales.FormatRelativeAgo(days/365, locales.RelativeYear)
+	return tell(days/365, i18n.RelativeYear)
 }

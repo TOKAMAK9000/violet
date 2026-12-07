@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/caelyreth/incipit/locales"
+	"github.com/ekesti/etch/i18n"
 )
 
 // Describe says a key's value in words, as a filter shows it: 7d as "in
@@ -29,9 +30,23 @@ func Describe(k *Key, v string) string {
 	return v
 }
 
+var datePresets = map[string]struct {
+	ago  float64
+	unit i18n.RelativeTimeUnit
+}{
+	"today": {0, i18n.RelativeDay}, "yesterday": {-1, i18n.RelativeDay},
+	"this-week": {0, i18n.RelativeWeek}, "last-week": {-1, i18n.RelativeWeek},
+	"this-month": {0, i18n.RelativeMonth}, "last-month": {-1, i18n.RelativeMonth},
+	"this-year": {0, i18n.RelativeYear}, "last-year": {-1, i18n.RelativeYear},
+}
+
 // datePresetWords is the named date v in words, false if v names none.
 func datePresetWords(v string) (string, bool) {
-	return locales.DatePresetWords(v)
+	p, ok := datePresets[v]
+	if !ok {
+		return "", false
+	}
+	return i18n.FormatRelativeTime(i18n.Locale(), p.ago, p.unit, i18n.RelativeTimeOptions{Auto: true}), true
 }
 
 func describeDates(v string) string {

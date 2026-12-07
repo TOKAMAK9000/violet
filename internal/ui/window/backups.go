@@ -10,6 +10,7 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/settings"
 	"github.com/caelyreth/incipit/locales"
 	"github.com/ekesti/etch"
+	"github.com/ekesti/etch/i18n"
 	"github.com/ekesti/etch/sys/dialog"
 	sysshell "github.com/ekesti/etch/sys/shell"
 )
@@ -18,7 +19,10 @@ const locationNotice = "notebook.location"
 
 // formatBackupTime formats a backup timestamp for display.
 func formatBackupTime(t time.Time) string {
-	return t.Local().Format("2006-01-02 15:04")
+	return i18n.FormatDate(i18n.Locale(), t.Local(), i18n.DateOptions{
+		Date: i18n.StyleMedium,
+		Time: i18n.StyleShort,
+	})
 }
 
 // backupOptions returns all verified backups under root formatted for UI.

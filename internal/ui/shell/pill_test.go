@@ -8,6 +8,7 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/locales"
 	"github.com/ekesti/etch/sys/input"
+	syslocale "github.com/ekesti/etch/sys/locale"
 )
 
 // Words written search: the field shows the sheets found, and Return opens
@@ -483,61 +484,69 @@ func TestClearStandsBesideTheCount(t *testing.T) {
 // it, and neither a number, a unit nor Clear is ever cut. The window made
 // wide again, it comes back.
 func TestTheStatsAreNeverCutInANarrowWindow(t *testing.T) {
-	count, sheets, clearWord := components.Thousands(15), locales.UnitSheets(15), locales.ClearWord()
-	words, wordUnit := components.Thousands(2604), locales.UnitWords(2604)
-	state, library, tester := onField(t, 1260, 950)
-	library.extraSheets = 14
-	library.rev++
-	state.SetFieldQuery("$in:Novel")
-	settle(tester)
-	// With room for all of it, each stands at its own width.
-	widths := map[string]float32{}
-	for _, part := range []string{count, sheets, words, wordUnit, clearWord} {
-		r, ok := tester.Find(part)
-		if !ok {
-			t.Fatalf("A wide window does not say %q: %v", part, tester.Texts())
-		}
-		widths[part] = r.W
-	}
-	whole := func(parts ...string) {
-		t.Helper()
-		field, ok := tester.Find(locales.Field())
-		if !ok {
-			t.Fatal("No field.")
-		}
-		for _, part := range parts {
-			r, ok := tester.Find(part)
-			if !ok {
-				t.Errorf("%q is not said.", part)
-			} else if r.W < widths[part]-0.5 || r.X+r.W > field.X+field.W {
-				t.Errorf("%q is cut: it stands at %v, %v wide whole, in a field to %v.", part, r, widths[part], field.X+field.W)
+	t.Cleanup(func() { _ = syslocale.SetDevOverride("") })
+	for _, lang := range []string{"en", "ja", "zh-Hans", "zh-Hant"} {
+		t.Run(lang, func(t *testing.T) {
+			if err := syslocale.SetDevOverride(lang); err != nil {
+				t.Fatal(err)
 			}
-		}
+			count, sheets, clearWord := components.Thousands(15), locales.UnitSheets(15), locales.ClearWord()
+			words, wordUnit := components.Thousands(2604), locales.UnitWords(2604)
+			state, library, tester := onField(t, 1260, 950)
+			library.extraSheets = 14
+			library.rev++
+			state.SetFieldQuery("$in:Novel")
+			settle(tester)
+			// With room for all of it, each stands at its own width.
+			widths := map[string]float32{}
+			for _, part := range []string{count, sheets, words, wordUnit, clearWord} {
+				r, ok := tester.Find(part)
+				if !ok {
+					t.Fatalf("A wide window does not say %q: %v", part, tester.Texts())
+				}
+				widths[part] = r.W
+			}
+			whole := func(parts ...string) {
+				t.Helper()
+				field, ok := tester.Find(locales.Field())
+				if !ok {
+					t.Fatal("No field.")
+				}
+				for _, part := range parts {
+					r, ok := tester.Find(part)
+					if !ok {
+						t.Errorf("%q is not said.", part)
+					} else if r.W < widths[part]-0.5 || r.X+r.W > field.X+field.W {
+						t.Errorf("%q is cut: it stands at %v, %v wide whole, in a field to %v.", part, r, widths[part], field.X+field.W)
+					}
+				}
+			}
+			// Whether the word count has its room goes by the language and the
+			// fonts: said at all, it is said whole.
+			stand := func() {
+				t.Helper()
+				whole(count, sheets, clearWord)
+				if tester.HasText(words) {
+					whole(words, wordUnit)
+				}
+			}
+			tester.SetSize(760, 950)
+			settle(tester)
+			if !state.field.open {
+				t.Fatal("The pill should be open.")
+			}
+			stand()
+			tester.Key(0, input.KeyEscape)
+			settle(tester)
+			if state.field.open {
+				t.Fatal("Escape left the pill open.")
+			}
+			stand()
+			tester.SetSize(1260, 950)
+			settle(tester)
+			whole(count, sheets, words, wordUnit, clearWord)
+		})
 	}
-	// Whether the word count has its room goes by the language and the
-	// fonts: said at all, it is said whole.
-	stand := func() {
-		t.Helper()
-		whole(count, sheets, clearWord)
-		if tester.HasText(words) {
-			whole(words, wordUnit)
-		}
-	}
-	tester.SetSize(760, 950)
-	settle(tester)
-	if !state.field.open {
-		t.Fatal("The pill should be open.")
-	}
-	stand()
-	tester.Key(0, input.KeyEscape)
-	settle(tester)
-	if state.field.open {
-		t.Fatal("Escape left the pill open.")
-	}
-	stand()
-	tester.SetSize(1260, 950)
-	settle(tester)
-	whole(count, sheets, words, wordUnit, clearWord)
 }
 
 // A press on the field's controls leaves the keyboard with the pill, as a

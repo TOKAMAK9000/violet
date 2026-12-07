@@ -30,7 +30,12 @@ type State struct {
 	// Appearance is the theme mode chosen, System among them, which Theme shows
 	// resolved.
 	Appearance appsettings.ThemeChoice
-	Apply      func(appsettings.Change)
+	// Languages are the application's supported language tags, Language the
+	// chosen override ("" for System), and SetLanguage changes it.
+	Languages   []string
+	Language    string
+	SetLanguage func(string)
+	Apply       func(appsettings.Change)
 	// Themes are all available color schemes (built-in and custom) and any
 	// load issues found in the custom themes folder.
 	Themes           []themes.Entry

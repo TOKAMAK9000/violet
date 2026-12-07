@@ -8,6 +8,7 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
+	"github.com/ekesti/etch/i18n"
 	"github.com/ekesti/etch/ui"
 )
 
@@ -369,7 +370,7 @@ func when(at, now time.Time) string {
 	case at.Year() == now.Year():
 		skeleton = "MMMd"
 	}
-	return locales.FormatDate(at, skeleton)
+	return i18n.FormatDate(i18n.Locale(), at, i18n.DateOptions{Skeleton: skeleton})
 }
 
 // daysBetween is how many days of the calendar now is after at.
