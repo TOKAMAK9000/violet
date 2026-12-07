@@ -2,9 +2,13 @@ package shell
 
 import (
 	"fmt"
+	"math"
 	"testing"
 	"time"
 
+	"github.com/caelyreth/incipit/internal/ui/components"
+	"github.com/caelyreth/incipit/internal/ui/theme"
+	"github.com/caelyreth/incipit/locales"
 	"github.com/ekesti/etch/gfx/geom"
 	"github.com/ekesti/etch/gfx/paint"
 	"github.com/ekesti/etch/sys/input"
@@ -378,4 +382,89 @@ func TestFieldDeskTransitionLifecycle(t *testing.T) {
 			t.Fatalf("round %d: expected settled on field with visible field (onDesk=%v hidden=%v)", round, state.OnDesk(), state.field.hidden)
 		}
 	}
+}
+
+func TestViewSwitchThumbAlignsWithChoices(t *testing.T) {
+	t.Parallel()
+	state, _ := libraryState()
+	state.Settings.UIFontSize = theme.DefaultUIFontSize
+	semantic := theme.DefaultSettings().Semantic()
+
+	const size = float32(36)
+	const pad = float32(2)
+	wantInset := float64(components.Rim + pad)
+	face := float64(components.Within(size, pad))
+
+	tester := newShellTester(t, func(c *ui.Ctx) {
+		ui.Box(c).Fill().Body(func() {
+			state.viewSwitch(c, semantic, size, false)
+		})
+	}, 160, 160)
+
+	inspect := func(wantList bool) {
+		t.Helper()
+		nodes := tester.tv.View.Dev().TreeSnapshot()
+		var group ui.DevNodeInfo
+		var fieldBtn, listBtn, thumb ui.DevNodeInfo
+		var foundGroup, foundField, foundList, foundThumb bool
+
+		for _, n := range nodes {
+			if n.Label == locales.View() {
+				group = n
+				foundGroup = true
+				break
+			}
+		}
+		if !foundGroup {
+			t.Fatalf("missing viewSwitch radio group (%q)", locales.View())
+		}
+		for _, n := range nodes {
+			switch {
+			case n.Label == locales.ViewAsField():
+				fieldBtn = n
+				foundField = true
+			case n.Label == locales.ViewAsList():
+				listBtn = n
+				foundList = true
+			case n.Parent == group.ID && n.Kind == "Box" && n.Label == "" &&
+				math.Abs(n.Bounds.W-face) < 0.05 && math.Abs(n.Bounds.H-face) < 0.05:
+				thumb = n
+				foundThumb = true
+			}
+		}
+		if !foundField || !foundList || !foundThumb {
+			t.Fatalf("missing switch nodes (field=%v list=%v thumb=%v)", foundField, foundList, foundThumb)
+		}
+
+		approxEq := func(label string, got, want float64) {
+			t.Helper()
+			if math.Abs(got-want) > 0.05 {
+				t.Fatalf("%s: got %.2f, want %.2f", label, got, want)
+			}
+		}
+		// Thumb and both choice buttons must share equal left/right clearance (Rim + pad) inside the pill.
+		approxEq("fieldBtn left inset", fieldBtn.Bounds.X-group.Bounds.X, wantInset)
+		approxEq("fieldBtn right inset", (group.Bounds.X+group.Bounds.W)-(fieldBtn.Bounds.X+fieldBtn.Bounds.W), wantInset)
+		approxEq("thumb left inset", thumb.Bounds.X-group.Bounds.X, wantInset)
+		approxEq("thumb right inset", (group.Bounds.X+group.Bounds.W)-(thumb.Bounds.X+thumb.Bounds.W), wantInset)
+
+		target := fieldBtn
+		if wantList {
+			target = listBtn
+			approxEq("thumb bottom inset", (group.Bounds.Y+group.Bounds.H)-(thumb.Bounds.Y+thumb.Bounds.H), wantInset)
+		} else {
+			approxEq("thumb top inset", thumb.Bounds.Y-group.Bounds.Y, wantInset)
+		}
+		approxEq("thumb X vs target", thumb.Bounds.X, target.Bounds.X)
+		approxEq("thumb Y vs target", thumb.Bounds.Y, target.Bounds.Y)
+		approxEq("thumb W vs target", thumb.Bounds.W, target.Bounds.W)
+		approxEq("thumb H vs target", thumb.Bounds.H, target.Bounds.H)
+	}
+
+	tester.Frame()
+	inspect(false)
+
+	state.toggleList()
+	tester.Frame()
+	inspect(true)
 }

@@ -305,9 +305,10 @@ func (s *State) suggestions(c *ui.Ctx, semantic theme.Theme, in *queryInput, slo
 					},
 				})
 			panel.Body(func() {
+				hlInset := components.Rim + pad
 				hl := ui.Box(c).Float().
-					InsetLeft(pad).InsetRight(pad).
-					Pos(pad, pad+float32(in.suggestion-in.first)*row).H(ui.Px(row)).
+					InsetLeft(hlInset).InsetRight(hlInset).
+					Pos(hlInset, hlInset+float32(in.suggestion-in.first)*row).H(ui.Px(row)).
 					Radius(metrics.PanelRadius - pad).Bg(semantic.GhostElement.Hover).ZOrder(-1).
 					PassThrough()
 				if animate {

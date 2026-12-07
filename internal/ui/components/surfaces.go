@@ -8,9 +8,9 @@ import (
 )
 
 // Rim is the hairline a framed box is drawn in. It is laid out inside the
-// box and takes room from what the box holds, and an absolute child is
-// placed from inside it: sized from the box's outer edge, its children
-// would stand the rim's width off-centre and press into it on one side.
+// box and takes room from flow children, whereas Float children (Pos/Inset*)
+// are positioned relative to the parent's outer border-box and must add Rim
+// when aligning with flow children inside the rim.
 const Rim = float32(1)
 
 // Within is the room inside a box outer across, framed in a Rim and pad

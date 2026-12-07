@@ -210,7 +210,8 @@ func (s *State) viewSwitch(c *ui.Ctx, semantic theme.Theme, size float32, animat
 		at = followHandle(c, box, "thumb", at, components.MotionQuick, animate)
 	}
 	box.Body(func() {
-		ui.Box(c).Float().Pos(pad, pad+at*(face+pad)).Size(ui.Px(face), ui.Px(face)).Radius(face / 2).
+		inset := components.Rim + pad
+		ui.Box(c).Float().Pos(inset, inset+at*(face+pad)).Size(ui.Px(face), ui.Px(face)).Radius(face / 2).
 			Bg(semantic.Surface.Inverse).PassThrough().ZOrder(-1)
 		for i, choice := range [...]struct {
 			key, label string

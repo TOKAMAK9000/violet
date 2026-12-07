@@ -199,12 +199,12 @@ func (s *State) deskFoot(c *ui.Ctx, semantic theme.Theme, gutter float32, animat
 		// uncovers the body from the top.
 		if grown > 0.001 {
 			s.switcherView(c, semantic, components.Within(width, pad), sw.list, animate).Opacity(seen).
-				Float().InsetLeft(pad).InsetBottom(foot + scrubHeight*k + gap)
+				Float().InsetLeft(components.Rim + pad).InsetBottom(components.Rim + foot + scrubHeight*k + gap)
 		}
 		// The foot: the overview, a cell for each column, the window's
 		// span over them, and, open, the column the keys are on lit; the
 		// switcher's keys beside it.
-		ui.Box(c).Float().InsetLeft(foot).InsetBottom(foot).W(ui.Px(components.Within(width, foot))).H(ui.Px(scrubHeight * k)).Body(func() {
+		ui.Box(c).Float().InsetLeft(components.Rim + foot).InsetBottom(components.Rim + foot).W(ui.Px(components.Within(width, foot))).H(ui.Px(scrubHeight * k)).Body(func() {
 			if len(spans) >= 2 {
 				ui.Key(c, "scrub-track", func() {
 					s.scrubTrack(c, semantic, track, total, view, f, k)
