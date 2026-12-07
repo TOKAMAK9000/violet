@@ -36,10 +36,8 @@ func (s *State) statsClear(c *ui.Ctx, semantic theme.Theme, size, lineH float32,
 			LineHeight: lineH / max(size, 1),
 		}).Fg(ink).NoWrap(true).Shrink(0).PadXY(2*spaceW, 0)
 
-		hovered := ui.Use(c.Key("clear-hover"), func() *bool { return new(bool) })
 		btn := ui.Row(c.Key("clear-search")).H(ui.Px(lineH)).Shrink(0).Align(ui.AlignStart, ui.AlignCenter).
 			PreserveFocus().Cursor(input.CursorDefault).
-			OnHover(hoverSetter(c, hovered)).
 			Access(ui.Access{
 				Role:    input.RoleButton,
 				Label:   locales.ClearSearch(),
@@ -52,13 +50,15 @@ func (s *State) statsClear(c *ui.Ctx, semantic theme.Theme, size, lineH float32,
 		}
 		components.Hint(c, semantic, btn, locales.ClearSearch(), s.binding(VerbHome), components.HintAbove)
 		red := semantic.Status.Danger.Foreground
-		hover := hoverAmount(c, btn, *hovered, animate)
 		btn.Body(func() {
-			ui.Text(c, locales.ClearWord(), text.Style{
+			lbl := ui.Text(c, locales.ClearWord(), text.Style{
 				Family:     theme.UIFontFamily,
 				Size:       size,
 				LineHeight: lineH / max(size, 1),
-			}).Fg(red.WithAlpha(0.8 + 0.2*hover)).NoWrap(true)
+			}).Fg(red.WithAlpha(0.8)).NoWrap(true)
+			if target >= 1 && away <= 0.5 {
+				lbl.Hover(ui.Style{}.Fg(red)).LookTransition(components.LookSpec(animate))
+			}
 		})
 		clearW, _ = measureText(c, 0, locales.ClearWord(), text.Style{Family: theme.UIFontFamily, Size: size})
 	})

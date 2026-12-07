@@ -172,18 +172,17 @@ func (s *State) noticeView(c *ui.Ctx, semantic theme.Theme, r stageRect, w, gap,
 			return
 		}
 		h := 24 * k
-		hovered := ui.Use(c.Key("undo-hover"), func() *bool { return new(bool) })
 		btn := ui.Row(c.Key("undo")).H(ui.Px(h)).PadXY(8*k, 0).Radius(h/2).Align(ui.AlignStart, ui.AlignCenter).Shrink(0).
 			Cursor(input.CursorPointer).
-			OnHover(hoverSetter(c, hovered)).
 			Access(ui.Access{
 				Role:    input.RoleButton,
 				Label:   locales.Undo(),
 				Actions: input.ActionPress,
 			}).
-			OnClick(func(*ui.InputEvent) { s.undoNotice() })
-		hover := hoverAmount(c, btn, *hovered, animate)
-		btn.Bg(components.Blend(semantic.GhostElement.Background, semantic.GhostElement.Hover, hover))
+			OnClick(func(*ui.InputEvent) { s.undoNotice() }).
+			Bg(semantic.GhostElement.Background).
+			HoverBg(semantic.GhostElement.Hover).
+			LookTransition(components.LookSpec(animate))
 		btn.Body(func() {
 			components.CenteredLabel(c, locales.Undo(), theme.RowNote, semantic.Accent.Foreground).MaxLines(1)
 		})

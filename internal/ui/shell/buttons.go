@@ -42,10 +42,8 @@ func (b chromeButton) view(c *ui.Ctx, semantic theme.Theme, animate bool) ui.Han
 // laneCircleButton is a round field-lane control button sized size wide,
 // its hint, hint and its key binding, standing past it, into the field.
 func laneCircleButton(c *ui.Ctx, semantic theme.Theme, key string, icon components.IconName, label, hint, binding string, selected bool, size float32, animate bool, onClick func()) ui.Handle {
-	hovered := ui.Use(c.Key(key), func() *bool { return new(bool) })
 	btn := ui.Box(c.Key(key)).Size(ui.Px(size), ui.Px(size)).Radius(size/2).
 		Align(ui.AlignCenter, ui.AlignCenter).PreserveFocus().Cursor(input.CursorPointer).
-		OnHover(hoverSetter(c, hovered)).
 		Access(ui.Access{
 			Role:    input.RoleButton,
 			Label:   label,
@@ -58,7 +56,6 @@ func laneCircleButton(c *ui.Ctx, semantic theme.Theme, key string, icon componen
 			}
 		})
 	components.Hint(c, semantic, btn, hint, binding, components.HintAfter)
-	hover := hoverAmount(c, btn, *hovered, animate)
 	// The place the field shows stands inverse among them.
 	on := float32(0)
 	if selected {
@@ -70,8 +67,10 @@ func laneCircleButton(c *ui.Ctx, semantic theme.Theme, key string, icon componen
 	ground := components.Blend(semantic.Surface.Page, semantic.Surface.Inverse, on)
 	ink := components.Blend(semantic.Icon.Muted, semantic.Text.OnInverse, on)
 	rim := semantic.Border.Variant.WithAlpha(1 - on)
-	btn.Bg(components.Blend(ground, semantic.GhostElement.Hover, hover)).
-		Border(ui.Border{Width: 1, Color: rim})
+	btn.Bg(ground).
+		HoverBg(components.Blend(ground, semantic.GhostElement.Hover, 1)).
+		Border(ui.Border{Width: 1, Color: rim}).
+		LookTransition(components.LookSpec(animate))
 	btn.Body(func() {
 		components.Icon(c, icon.SVG(), size/2, ink)
 	})
@@ -79,7 +78,6 @@ func laneCircleButton(c *ui.Ctx, semantic theme.Theme, key string, icon componen
 }
 
 type miniCloseSlot struct {
-	hovered bool
 	pressed bool
 	fired   bool
 	downX   float32
@@ -100,7 +98,6 @@ func miniCloseButton(
 	slot := ui.Use(c.Key(key), func() *miniCloseSlot { return &miniCloseSlot{} })
 	btn := ui.Box(c.Key(key)).Size(ui.Px(size), ui.Px(size)).Radius(size/2).
 		Align(ui.AlignCenter, ui.AlignCenter).PreserveFocus().Cursor(input.CursorPointer).
-		OnHover(hoverSetter(c, &slot.hovered)).
 		Access(ui.Access{
 			Role:    input.RoleButton,
 			Label:   label,
@@ -151,8 +148,9 @@ func miniCloseButton(
 			}
 		})
 	components.Hint(c, semantic, btn, tooltip, "", components.HintAbove)
-	near := hoverAmount(c, btn, slot.hovered, animate)
-	btn.Bg(components.Blend(hoverFill.WithAlpha(0), hoverFill, near))
+	btn.Bg(hoverFill.WithAlpha(0)).
+		HoverBg(hoverFill).
+		LookTransition(components.LookSpec(animate))
 	btn.Body(func() {
 		components.Icon(c, components.IconClose.SVG(), glyph, ink)
 	})

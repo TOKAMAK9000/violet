@@ -291,15 +291,13 @@ func (s *State) actionCapsule(c *ui.Ctx, semantic theme.Theme, a fieldAction, x,
 	_ = above
 
 	renderCapsule := func(c *ui.Ctx, btn ui.Handle, onClick func()) {
-		hovered := ui.Use(c.Key("hover"), func() *bool { return new(bool) })
 		btn.Size(ui.Px(w), ui.Px(h)).PadXY(ribbonStart*k, 0).Gap(6*k).
 			Align(ui.AlignStart, ui.AlignCenter).Radius(h/2).PreserveFocus().Cursor(input.CursorPointer).
-			OnHover(hoverSetter(c, hovered)).
 			Access(ui.Access{Role: input.RoleButton, Label: label, Actions: input.ActionPress})
 		if onClick != nil {
 			btn.OnClick(func(*ui.InputEvent) { onClick() })
 		}
-		amount, dangerInk := dangerTone(c, btn, semantic, armed, *hovered || keyed, animate,
+		amount, dangerInk := dangerTone(c, btn, semantic, armed, keyed, animate,
 			semantic.Surface.Page, semantic.Border.Variant)
 		btn.Body(func() {
 			ui.Row(c.Key("inner")).Fill().Align(ui.AlignStart, ui.AlignCenter).Gap(6 * k).Body(func() {

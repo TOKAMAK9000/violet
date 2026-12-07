@@ -278,14 +278,13 @@ func (sc settingsCategoryCard) view(s *State, c *ui.Ctx, semantic theme.Theme, b
 
 func (s *State) settingsCategoryHead(c *ui.Ctx, semantic theme.Theme, sc settingsCategoryCard, fr stageFrame, m blockMetrics, animate bool) {
 	ui.Row(c.Key("head")).H(ui.Px(m.head)).W(ui.Pct(1)).Align(ui.AlignStart, ui.AlignCenter).Gap(4*m.k).Shrink(0).Body(func() {
-		hovered := ui.Use(c.Key("name"), func() *bool { return new(bool) })
 		head := ui.Row(c.Key("name")).W(ui.Flex(1)).MinW(ui.Px(0)).H(ui.Pct(1)).PadXY(8*m.k, 0).Gap(8*m.k).
 			Align(ui.AlignStart, ui.AlignCenter).Radius(8*m.k).PreserveFocus().Cursor(input.CursorPointer).
 			Access(ui.Access{Role: input.RoleButton, Label: sc.title, Actions: input.ActionPress}).
-			OnHover(hoverSetter(c, hovered)).
-			OnClick(func(*ui.InputEvent) { s.intoSettings(sc.category, "", fr.Rect) })
-		hover := hoverAmount(c, head, *hovered, animate)
-		head = head.Bg(components.Blend(semantic.GhostElement.Background, semantic.GhostElement.Hover, hover))
+			OnClick(func(*ui.InputEvent) { s.intoSettings(sc.category, "", fr.Rect) }).
+			Bg(semantic.GhostElement.Background).
+			HoverBg(semantic.GhostElement.Hover).
+			LookTransition(components.LookSpec(animate))
 		head.Body(func() {
 			components.Icon(c, settingsCategoryIcon(sc.category).SVG(), 15*m.k, semantic.Icon.Muted).Shrink(0)
 			components.BaselineRow(c.Key("words")).W(ui.Flex(1)).MinW(ui.Px(0)).Gap(8*m.k).Body(func() {

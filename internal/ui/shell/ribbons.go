@@ -541,7 +541,6 @@ func (s *State) ribbon(c *ui.Ctx, semantic theme.Theme, p ribbonPlace, k float32
 	moves := animate && s.field.offered > 0.001
 
 	drawRibbon := func(c *ui.Ctx, outer ui.Handle, withMenu bool) {
-		hovered := ui.Use(c.Key("hover"), func() *bool { return new(bool) })
 		shift := -8 * k
 		if above {
 			shift = 8 * k
@@ -566,17 +565,16 @@ func (s *State) ribbon(c *ui.Ctx, semantic theme.Theme, p ribbonPlace, k float32
 			btn := ui.Row(c.Key("ribbon-inner")).Fill().
 				Pad(ui.Edge{Left: ribbonStart * k, Right: map[bool]float32{true: ribbonEnd * k, false: ribbonStart * k}[l.closes]}).
 				Gap(6*k).Align(ui.AlignStart, ui.AlignCenter).Radius(h/2).PreserveFocus().Cursor(input.CursorPointer).
-				OnHover(hoverSetter(c, hovered)).
 				Access(ui.Access{Role: input.RoleButton, Label: l.label, Actions: input.ActionPress})
 			if shown < 0.5 {
 				btn.PassThrough().Disabled(true)
 			}
-			hover := hoverAmount(c, btn, *hovered, animate)
 			if l.fill.A > 0 {
-				btn.Bg(components.Blend(l.fill, l.fill.WithAlpha(min(1, float32(l.fill.A)/255+0.1)), hover))
+				btn.Bg(l.fill).HoverBg(l.fill.WithAlpha(min(1, float32(l.fill.A)/255+0.1)))
 			} else {
-				btn.Bg(components.Blend(semantic.GhostElement.Background, semantic.GhostElement.Hover, hover))
+				btn.Bg(semantic.GhostElement.Background).HoverBg(semantic.GhostElement.Hover)
 			}
+			btn.LookTransition(components.LookSpec(animate))
 			if l.edge == edgeSolid {
 				btn.Border(ui.Border{Width: 1, Color: semantic.Border.Focused})
 			}

@@ -531,16 +531,16 @@ func (s *State) statistics(c *ui.Ctx, semantic theme.Theme, layout theme.Layout,
 		return
 	}
 	scale := s.Settings.UIFontSize
-	hovered := ui.Use(c.Key("statistics"), func() *bool { return new(bool) })
 	button := ui.Row(c.Key("statistics")).Float().InsetRight(gutter).InsetBottom(0).
 		H(ui.Px(layout.Status * scale / theme.DefaultUIFontSize)).
 		Align(ui.AlignCenter, ui.AlignCenter).PreserveFocus().Cursor(input.CursorPointer).
 		Access(ui.Access{Role: input.RoleButton, Label: s.Statistics, Actions: input.ActionPress}).
-		OnHover(hoverSetter(c, hovered)).
 		OnClick(func(*ui.InputEvent) { s.ShowInfo(s.ActivePage) })
-	ink := components.Blend(semantic.Text.Muted, semantic.Text.Default, hoverAmount(c, button, *hovered, animate))
 	button.Body(func() {
-		components.CenteredLabel(c, s.Statistics, theme.TextXSmall, ink).FontFeatures("tnum")
+		components.CenteredLabel(c, s.Statistics, theme.TextXSmall, semantic.Text.Muted).
+			FontFeatures("tnum").
+			Hover(ui.Style{}.Fg(semantic.Text.Default)).
+			LookTransition(components.LookSpec(animate))
 	})
 	components.Hint(c, semantic, button, locales.CommandSheetInfo(), s.binding(verbInfo), components.HintAbove)
 }

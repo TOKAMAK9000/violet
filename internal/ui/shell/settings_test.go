@@ -687,3 +687,65 @@ func abs64(v float64) float64 {
 	}
 	return v
 }
+
+func TestSettingsCategoryHoverIsIsolatedPerCard(t *testing.T) {
+	_, _, tester := settingsState(t)
+	tester.tv.View.Dev().SetDiagnostics(true)
+	if err := tester.Click("Show settings"); err != nil {
+		t.Fatal(err)
+	}
+	settle(tester)
+
+	keymap, ok := tester.Find("Keymap")
+	if !ok {
+		t.Fatalf("missing Keymap category header in %v", tester.Texts())
+	}
+	appearance, ok := tester.Find("Appearance")
+	if !ok {
+		t.Fatalf("missing Appearance category header in %v", tester.Texts())
+	}
+	editor, ok := tester.Find("Editor")
+	if !ok {
+		t.Fatalf("missing Editor category header in %v", tester.Texts())
+	}
+
+	tester.Move(keymap.X+keymap.W/2, keymap.Y+keymap.H/2)
+	settle(tester)
+
+	btnRole := fmt.Sprintf("role(%d)", input.RoleButton)
+	hoveredByLabel := map[string]bool{}
+	scopeByLabel := map[string]uint32{}
+	for _, nd := range tester.tv.View.Dev().TreeSnapshot() {
+		if nd.Role != btnRole {
+			continue
+		}
+		if nd.Label == "Keymap" || nd.Label == "Appearance" || nd.Label == "Editor" {
+			hoveredByLabel[nd.Label] = nd.Hovered
+			scopeByLabel[nd.Label] = nd.ScopeID
+		}
+	}
+	if !hoveredByLabel["Keymap"] {
+		t.Fatalf("expected Keymap category header hovered=true, got %+v (rects k=%+v a=%+v e=%+v)", hoveredByLabel, keymap, appearance, editor)
+	}
+	if hoveredByLabel["Appearance"] || hoveredByLabel["Editor"] {
+		t.Fatalf("sibling category headers should NOT be hovered when only Keymap is hovered: %+v", hoveredByLabel)
+	}
+	if scopeByLabel["Keymap"] == scopeByLabel["Appearance"] || scopeByLabel["Keymap"] == scopeByLabel["Editor"] {
+		t.Fatalf("expected isolated ScopeIDs per settings category card, got %+v", scopeByLabel)
+	}
+
+	// Sample pixels inside Keymap vs Appearance & Editor header backgrounds to confirm no visual bleed.
+	img := tester.Image()
+	kCol := img.At(int(keymap.X+keymap.W-4), int(keymap.Y+keymap.H/2))
+	aCol := img.At(int(appearance.X+appearance.W-4), int(appearance.Y+appearance.H/2))
+	eCol := img.At(int(editor.X+editor.W-4), int(editor.Y+editor.H/2))
+	if kCol == aCol || kCol == eCol {
+		t.Fatalf("hovered Keymap header fill (%v) matches unhovered sibling header (Appearance=%v, Editor=%v)", kCol, aCol, eCol)
+	}
+
+	for _, w := range tester.tv.DevWarnings() {
+		if w.Code == "duplicate_use_key" || w.Code == "duplicate_motion_key" || w.Code == "duplicate_presence_key" || w.Code == "duplicate_key" {
+			t.Fatalf("unexpected duplicate key/slot warning in settings view: %+v", w)
+		}
+	}
+}

@@ -257,47 +257,49 @@ func (s *State) computeFieldStats(text string, cards []card) fieldStats {
 
 // cardView draws cd shaped sh as fr says, the field's origin at at.
 func (s *State) cardView(c *ui.Ctx, semantic theme.Theme, fr stageFrame, cd card, sh shape, at stagePoint, current bool, m blockMetrics, animate bool) {
-	scale := fr.Rect.W / max(fr.Size.W, 1)
-	cardBox := ui.Use(c.Key("card-box-"+fr.ID), func() *geom.RectF { return new(geom.RectF) })
-	// Its frame stands as tall as the change has it, its contents laid out
-	// at their own height within: a card growing or shrinking shows more
-	// or less of itself, and is never stretched. It moves by its transform,
-	// never its layout: standing, a translation paints its text as text at
-	// rest, on whole pixels and with subpixel antialiasing.
-	frame := ui.Box(c.Key("card-"+fr.ID)).Float().Pos(0, 0).Size(ui.Px(fr.Size.W), ui.Px(fr.Rect.H/max(scale, 0.01))).
-		TransformOrigin(0, 0).ScaleXY(ui.F(scale), ui.F(scale)).Translate(ui.F(at.X+fr.Rect.X), ui.F(at.Y+fr.Rect.Y)).
-		Opacity(ui.F(fr.Shown)).Radius(12*m.k).Clip(ui.ClipRounded).Access(ui.Access{Role: input.RoleGroup}).
-		RelayoutBoundary()
-	// The rim is inside the card's edge and takes room from what it holds:
-	// the contents stand within it, padded the less, so they are m.pad
-	// from the edge all round.
-	ground := cd.kind.ground()
-	var groundColor ui.Color
-	rim := float32(0)
-	if ground {
-		rim = components.Rim
-		// Arriving, it is marked, unless it is its own row, which is.
-		arriving := float32(0)
-		if !slices.Contains(cd.rows, fr.ID) {
-			arriving = s.arrivalAt(fr.ID, c.Now())
-		}
-		groundColor = components.Blend(semantic.Surface.Page, semantic.Accent.Tint, arriving)
-		frame = frame.Bg(groundColor).Border(ui.Border{Width: rim, Color: semantic.Border.Variant})
-	}
-	s.field.drawing = cardPlace{rect: fr.Rect, scale: scale, box: *cardBox}
-	frame.OnLayout(func(b, _ geom.RectF) {
-		*cardBox = b
-		s.field.drawing = cardPlace{rect: fr.Rect, scale: scale, box: b}
-	})
-	frame.Body(func() {
-		box := ui.Col(c.Key("content")).Size(ui.Px(sh.size.W-2*rim), ui.Px(sh.size.H-2*rim)).Shrink(0).PadAll(m.pad - rim)
+	ui.ScopeWhen(c.Key("card-scope-"+fr.ID), true, func(c *ui.Ctx) {
+		scale := fr.Rect.W / max(fr.Size.W, 1)
+		cardBox := ui.Use(c.Key("card-box-"+fr.ID), func() *geom.RectF { return new(geom.RectF) })
+		// Its frame stands as tall as the change has it, its contents laid out
+		// at their own height within: a card growing or shrinking shows more
+		// or less of itself, and is never stretched. It moves by its transform,
+		// never its layout: standing, a translation paints its text as text at
+		// rest, on whole pixels and with subpixel antialiasing.
+		frame := ui.Box(c.Key("card-"+fr.ID)).Float().Pos(0, 0).Size(ui.Px(fr.Size.W), ui.Px(fr.Rect.H/max(scale, 0.01))).
+			TransformOrigin(0, 0).ScaleXY(ui.F(scale), ui.F(scale)).Translate(ui.F(at.X+fr.Rect.X), ui.F(at.Y+fr.Rect.Y)).
+			Opacity(ui.F(fr.Shown)).Radius(12*m.k).Clip(ui.ClipRounded).Access(ui.Access{Role: input.RoleGroup}).
+			RelayoutBoundary()
+		// The rim is inside the card's edge and takes room from what it holds:
+		// the contents stand within it, padded the less, so they are m.pad
+		// from the edge all round.
+		ground := cd.kind.ground()
+		var groundColor ui.Color
+		rim := float32(0)
 		if ground {
-			box = box.Bg(groundColor)
+			rim = components.Rim
+			// Arriving, it is marked, unless it is its own row, which is.
+			arriving := float32(0)
+			if !slices.Contains(cd.rows, fr.ID) {
+				arriving = s.arrivalAt(fr.ID, c.Now())
+			}
+			groundColor = components.Blend(semantic.Surface.Page, semantic.Accent.Tint, arriving)
+			frame = frame.Bg(groundColor).Border(ui.Border{Width: rim, Color: semantic.Border.Variant})
 		}
-		if !current {
-			box = box.PassThrough().Disabled(true)
-		}
-		cd.kind.view(s, c, semantic, box, fr, sh, current, m, animate)
+		s.field.drawing = cardPlace{rect: fr.Rect, scale: scale, box: *cardBox}
+		frame.OnLayout(func(b, _ geom.RectF) {
+			*cardBox = b
+			s.field.drawing = cardPlace{rect: fr.Rect, scale: scale, box: b}
+		})
+		frame.Body(func() {
+			box := ui.Col(c.Key("content")).Size(ui.Px(sh.size.W-2*rim), ui.Px(sh.size.H-2*rim)).Shrink(0).PadAll(m.pad - rim)
+			if ground {
+				box = box.Bg(groundColor)
+			}
+			if !current {
+				box = box.PassThrough().Disabled(true)
+			}
+			cd.kind.view(s, c, semantic, box, fr, sh, current, m, animate)
+		})
 	})
 }
 

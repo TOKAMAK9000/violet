@@ -221,7 +221,6 @@ func (s *State) viewSwitch(c *ui.Ctx, semantic theme.Theme, size float32, animat
 			{"view-list", locales.ViewAsList(), components.IconList, listed},
 		} {
 			choice := choice
-			hovered := ui.Use(c.Key(choice.key), func() *bool { return new(bool) })
 			var accStates input.AccessStates
 			if choice.on {
 				accStates |= input.AccessChecked
@@ -237,7 +236,6 @@ func (s *State) viewSwitch(c *ui.Ctx, semantic theme.Theme, size float32, animat
 				Disabled(!open).PreserveFocus()
 			if open {
 				btn = btn.Cursor(input.CursorPointer).
-					OnHover(hoverSetter(c, hovered)).
 					OnClick(func(*ui.InputEvent) {
 						if !choice.on {
 							s.toggleList()
@@ -256,8 +254,11 @@ func (s *State) viewSwitch(c *ui.Ctx, semantic theme.Theme, size float32, animat
 			btn = components.Hint(c, semantic, btn, hint, binding, components.HintAfter)
 			// How far the fill stands behind this choice.
 			on := max(0, 1-abs32(at-float32(i)))
-			hover := hoverAmount(c, btn, open && *hovered && !choice.on, animate)
-			btn = btn.Bg(components.Blend(semantic.GhostElement.Hover.WithAlpha(0), semantic.GhostElement.Hover, hover*(1-on)))
+			btn = btn.Bg(semantic.GhostElement.Hover.WithAlpha(0)).
+				LookTransition(components.LookSpec(animate))
+			if open && !choice.on {
+				btn = btn.HoverBg(semantic.GhostElement.Hover)
+			}
 			btn.Body(func() {
 				components.Icon(c, choice.icon.SVG(), face/2,
 					components.Blend(semantic.Icon.Muted, semantic.Text.OnInverse, on))

@@ -87,10 +87,9 @@ func (s *State) blockHead(c *ui.Ctx, semantic theme.Theme, b block, fr stageFram
 				Align(ui.AlignStart, ui.AlignCenter).Radius(8*m.k).PreserveFocus().
 				Access(ui.Access{Role: input.RoleButton, Label: b.name(), Actions: input.ActionPress})
 			if g == nil {
-				hovered := ui.Use(c.Key("name-hover"), func() *bool { return new(bool) })
-				head = head.OnHover(hoverSetter(c, hovered))
-				hover := hoverAmount(c, head, *hovered, animate)
-				head = head.Bg(components.Blend(semantic.GhostElement.Background, semantic.GhostElement.Hover, hover))
+				head = head.Bg(semantic.GhostElement.Background).
+					HoverBg(semantic.GhostElement.Hover).
+					LookTransition(components.LookSpec(animate))
 			} else {
 				id := "group:" + g.ID
 				s.rowFill(c, semantic, head, id, animate)
@@ -213,23 +212,24 @@ func listBadge(c *ui.Ctx, semantic theme.Theme, m blockMetrics) {
 // read as a hover left behind, but its strip (openMark). It keeps where
 // the row stands, for the arrows (keys.go).
 func (s *State) rowFill(c *ui.Ctx, semantic theme.Theme, el ui.Handle, id string, animate bool) {
-	hovered := ui.Use(c.KeyU64(uint64(el.Key())), func() *bool { return new(bool) })
-	el = el.OnHover(hoverSetter(c, hovered))
-	hover := hoverAmount(c, el, *hovered, animate)
+	base, hover, hasHover := semantic.GhostElement.Background, semantic.GhostElement.Hover, true
 	selection := components.NavigationSelection(c, semantic)
-	fill := components.Blend(semantic.GhostElement.Background, semantic.GhostElement.Hover, hover)
 	switch {
 	case s.isPicked(id):
-		fill = components.Blend(selection.Picked, selection.PickedHover, hover)
+		base, hover, hasHover = selection.Picked, selection.PickedHover, true
 	case s.field.chosen == id:
-		fill = selection.Fill
+		base, hasHover = selection.Fill, false
 	}
+	arrival := s.arrivalAt(id, c.Now())
 	spec := components.LookSpec(animate)
-	el.Bg(components.Blend(fill, semantic.Accent.Tint, s.arrivalAt(id, c.Now()))).
+	el = el.Bg(components.Blend(base, semantic.Accent.Tint, arrival)).
 		TransformOrigin(0.5, 0.5).
 		Press(ui.Style{}.Scale(ui.F(0.985))).
 		FocusBorder(ui.Border{Width: 1, Color: semantic.Border.Focused}).
 		LookTransition(spec)
+	if hasHover {
+		el.HoverBg(components.Blend(hover, semantic.Accent.Tint, arrival))
+	}
 	s.rowPlace(el, id)
 }
 

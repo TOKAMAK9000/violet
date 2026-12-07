@@ -20,7 +20,7 @@ func dangerTone(
 	c *ui.Ctx,
 	btn ui.Handle,
 	semantic theme.Theme,
-	armed, hovered, animate bool,
+	armed, keyed, animate bool,
 	restGround, restBorder ui.Color,
 ) (float32, ui.Color) {
 	var amount float32
@@ -30,13 +30,18 @@ func dangerTone(
 	if animate {
 		amount = max(0, min(followHandle(c, btn, "armed", amount, motionArm, animate), 1))
 	}
-	hover := hoverAmount(c, btn, hovered, animate)
 	danger := semantic.Status.Danger
-	rest := components.Blend(restGround, semantic.GhostElement.Hover, hover)
-	btn.Bg(components.Blend(rest, danger.Background, amount)).
-		Border(ui.Border{Width: 1, Color: components.Blend(restBorder, danger.Border, amount)})
-	if c != nil && btn.Key() != 0 && c.IsFocusVisible(btn.Key()) {
-		btn.Border(ui.Border{Width: 1, Color: semantic.Border.Focused})
+	hoverGround := components.Blend(restGround, semantic.GhostElement.Hover, 1)
+	base := restGround
+	if keyed {
+		base = hoverGround
+	}
+	btn = btn.Bg(components.Blend(base, danger.Background, amount)).
+		Border(ui.Border{Width: 1, Color: components.Blend(restBorder, danger.Border, amount)}).
+		FocusBorder(ui.Border{Width: 1, Color: semantic.Border.Focused}).
+		LookTransition(components.LookSpec(animate))
+	if !keyed {
+		btn.HoverBg(components.Blend(hoverGround, danger.Background, amount))
 	}
 	return amount, danger.Foreground
 }
@@ -88,12 +93,10 @@ func (s *State) confirmButton(
 	if armed {
 		text = armedLabel
 	}
-	hovered := ui.Use(c.Key("hover-"+key), func() *bool { return new(bool) })
 	button := ui.Row(c.Key(key)).
 		H(ui.Px(components.CompactButton.Height(scale))).PadXY(theme.Space08.DIPs(scale), 0).
 		Align(ui.AlignCenter, ui.AlignCenter).Justify(ui.AlignCenter).
 		Radius(metrics.Radius).Shrink(0).Cursor(input.CursorPointer).
-		OnHover(hoverSetter(c, hovered)).
 		Access(ui.Access{
 			Role:    input.RoleButton,
 			Label:   text,
@@ -120,7 +123,7 @@ func (s *State) confirmButton(
 			}
 			s.arm(key)
 		})
-	amount, dangerInk := dangerTone(c, button, semantic, armed, *hovered, animate,
+	amount, dangerInk := dangerTone(c, button, semantic, armed, false, animate,
 		semantic.GhostElement.Background, ui.Transparent)
 	// Both labels stand in one cell, so the button is as wide as the longer
 	// from the first and keeps its width as it turns: the turn crosses the

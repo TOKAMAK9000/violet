@@ -173,18 +173,19 @@ func (s *State) trayView(c *ui.Ctx, semantic theme.Theme, h, k float32, hidden, 
 
 func (s *State) trayCard(c *ui.Ctx, semantic theme.Theme, sh SheetItem, width, shown, k float32, animate bool) {
 	renderCard := func(c *ui.Ctx, btn ui.Handle) {
-		hovered := ui.Use(c.Key("hover"), func() *bool { return new(bool) })
 		btn.W(ui.Px(width)).Shrink(0).PadXY(12*k, 10*k).Gap(4*k).
 			Align(ui.AlignStart, ui.AlignStart).Radius(8*k).PreserveFocus().Cursor(input.CursorPointer).
-			OnHover(hoverSetter(c, hovered)).
 			Access(ui.Access{Role: input.RoleButton, Label: sheetTitle(sh), Actions: input.ActionPress}).
 			OnClick(func(ev *ui.InputEvent) {
 				s.Library.OpenSheet(sh.ID, ev != nil && (ev.Mods&input.ModAlt) != 0)
 				s.ShowDesk()
-			})
-		hover := hoverAmount(c, btn, *hovered, animate)
-		btn.Bg(components.Blend(semantic.Surface.Page, semantic.GhostElement.Hover, hover)).
-			Border(ui.Border{Width: 1, Color: components.Blend(semantic.Border.Variant, semantic.Border.Default, hover)})
+			}).
+			Bg(semantic.Surface.Page).
+			Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).
+			Hover(ui.Style{}.
+				Bg(components.Blend(semantic.Surface.Page, semantic.GhostElement.Hover, 1)).
+				Border(ui.Border{Width: 1, Color: semantic.Border.Default})).
+			LookTransition(components.LookSpec(animate))
 		if s.dragFrom(c, btn, sheetDrag{id: sh.ID, tray: true}) {
 			shown = 1
 		}
