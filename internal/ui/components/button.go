@@ -41,16 +41,17 @@ func (s ButtonSize) Height(scale float32) float32 {
 }
 
 type Button struct {
-	Key      string
-	Label    string
-	Style    ButtonStyle
-	Size     ButtonSize
-	Selected bool
-	Disabled bool
-	Animate  bool
-	Fill     *ui.Color
-	Shortcut ButtonKey
-	Action   func()
+	Key           string
+	Label         string
+	Style         ButtonStyle
+	Size          ButtonSize
+	Selected      bool
+	Disabled      bool
+	Animate       bool
+	PreserveFocus bool
+	Fill          *ui.Color
+	Shortcut      ButtonKey
+	Action        func()
 }
 
 // ButtonKey is a key a Button answers to: pressed while the button can
@@ -65,16 +66,17 @@ func (b Button) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 	ink := buttonTextColor(semantic, b.Style, b.Selected)
 	scale := UIFontSize(c)
 	el := buttonElement(c, semantic, buttonOptions{
-		key:      b.Key,
-		label:    b.Label,
-		style:    b.Style,
-		size:     b.Size,
-		selected: b.Selected,
-		disabled: b.Disabled,
-		animate:  b.Animate,
-		fill:     b.Fill,
-		action:   b.Action,
-		shortcut: b.Shortcut,
+		key:           b.Key,
+		label:         b.Label,
+		style:         b.Style,
+		size:          b.Size,
+		selected:      b.Selected,
+		disabled:      b.Disabled,
+		animate:       b.Animate,
+		preserveFocus: b.PreserveFocus,
+		fill:          b.Fill,
+		action:        b.Action,
+		shortcut:      b.Shortcut,
 		children: func() {
 			if b.Shortcut.Cap == "" {
 				b.labelView(c, ink)
@@ -109,20 +111,21 @@ func buttonKeycap(semantic theme.Theme, scale float32, style ButtonStyle, select
 }
 
 type IconButton struct {
-	Key       string
-	Label     string
-	Tooltip   string
-	Binding   string
-	HintSide  HintSide
-	Icon      *svg.Doc
-	Style     ButtonStyle
-	Size      ButtonSize
-	IconSize  float32
-	IconColor ui.Color
-	Selected  bool
-	Disabled  bool
-	Animate   bool
-	Action    func()
+	Key           string
+	Label         string
+	Tooltip       string
+	Binding       string
+	HintSide      HintSide
+	Icon          *svg.Doc
+	Style         ButtonStyle
+	Size          ButtonSize
+	IconSize      float32
+	IconColor     ui.Color
+	Selected      bool
+	Disabled      bool
+	Animate       bool
+	PreserveFocus bool
+	Action        func()
 }
 
 func (b IconButton) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
@@ -151,17 +154,18 @@ func (b IconButton) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 		hint = b.Label
 	}
 	return buttonElement(c, semantic, buttonOptions{
-		key:      b.Key,
-		label:    b.Label,
-		tooltip:  hint,
-		binding:  b.Binding,
-		side:     b.HintSide,
-		style:    b.Style,
-		size:     size,
-		selected: b.Selected,
-		disabled: b.Disabled,
-		animate:  b.Animate,
-		action:   b.Action,
+		key:           b.Key,
+		label:         b.Label,
+		tooltip:       hint,
+		binding:       b.Binding,
+		side:          b.HintSide,
+		style:         b.Style,
+		size:          size,
+		selected:      b.Selected,
+		disabled:      b.Disabled,
+		animate:       b.Animate,
+		preserveFocus: b.PreserveFocus,
+		action:        b.Action,
 		children: func() {
 			Icon(c, b.Icon, iconSize, iconColor)
 		},
@@ -180,8 +184,9 @@ type buttonOptions struct {
 	size     ButtonSize
 	selected bool
 	disabled bool
-	animate  bool
-	fill     *ui.Color
+	animate       bool
+	preserveFocus bool
+	fill          *ui.Color
 	shortcut ButtonKey
 	action   func()
 	children func()
@@ -211,11 +216,14 @@ func buttonElement(
 		pressBg = Blend(hover, semantic.Text.Muted, 0.35)
 	}
 
+	tb := ui.Read(c, toolbarScopeKey)
 	var btn ui.Handle
 	if options.hasHandle {
 		btn = options.handle.
-			Disabled(options.disabled).
-			PreserveFocus()
+			Disabled(options.disabled)
+		if options.preserveFocus || tb != nil {
+			btn = btn.PreserveFocus()
+		}
 	} else {
 		var keyShortcuts string
 		if options.shortcut.Key != 0 {
@@ -228,10 +236,10 @@ func buttonElement(
 			Label:         options.label,
 			KeyShortcuts:  keyShortcuts,
 			Disabled:      options.disabled,
-			PreserveFocus: true,
+			PreserveFocus: options.preserveFocus || tb != nil,
 		})
 	}
-	if tb := ui.Read(c, toolbarScopeKey); tb != nil {
+	if tb != nil {
 		btn = tb.Item(c, btn, options.disabled)
 	} else {
 		btn = btn.Focusable()

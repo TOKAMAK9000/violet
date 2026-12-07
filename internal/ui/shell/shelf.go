@@ -5,7 +5,10 @@ import (
 
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/geom"
+	"github.com/ekesti/etch/gfx/paint"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // A shelf is a box resting in a lane, almost all of it past the window's
@@ -59,7 +62,7 @@ type shelf struct {
 	dwell time.Duration
 	// menu is its own menu, and drag what it is dragged as whole: nil for
 	// none.
-	menu func(*ui.Menu)
+	menu func(*components.Menu)
 	drag shellDrag
 }
 
@@ -67,11 +70,10 @@ type shelf struct {
 // is scrolled, the fades of its edges, and the hover dwell state before
 // expanding.
 type shelfState struct {
-	scroll ui.ScrollState
-	edges  components.EdgeFade
-	// top is where it stood last, with its label over it, and height how
-	// tall it stood.
+	scroll      ui.ScrollState
+	edges       components.EdgeFade
 	top, height float32
+	heldH       float32
 	hoverAt     time.Time
 	open        bool
 }
@@ -85,124 +87,147 @@ const laneRadius = 12
 // which scrolls, and foot what stands under it, each told how far the
 // shelf is out, to show their words as much. It returns what was dropped
 // on it.
-func (s *State) shelfView(c *ui.Context, semantic theme.Theme, sh shelf, st *shelfState, k float32, hidden, animate bool, list, foot func(out float32)) (shellDrag, bool) {
+func (s *State) shelfView(c *ui.Ctx, semantic theme.Theme, sh shelf, st *shelfState, k float32, hidden, animate bool, list, foot func(out float32)) (shellDrag, bool) {
 	paper, tail, pad, radius := sh.width, sh.tail, 10*k, laneRadius*k
 	ground, rim := semantic.Surface.Elevated, semantic.Border.Default
 	if sh.inset {
 		ground = semantic.Surface.Inset
 	}
-	// Resting past the window's edge, it is found by a drag from the
-	// lane's width and more, about where it stood.
 	reach := dropReach * k
 	zone, near, fromNear, droppedNear := s.reachFor(c, sh.key+"-reach", sh.takes)
-	zone.Top(st.top+24*k-reach).Height(st.height+2*reach).Width(s.laneShown()+reach).Translate(sh.offset, 0).Hidden(hidden)
-	box := ui.Box(c).Key(sh.key).Absolute().Width(paper + tail).Clip().Hidden(hidden).Role(ui.RoleGroup).Label(sh.label)
-	// What it holds stands out on the side of the window's middle, or
-	// stands in from it where nothing does.
-	inner := max(0, pad-tail)
-	padTop, padFoot := 14*k, 16*k
-	// Past the window's edge it keeps clear of its own rounded edge.
-	padLeft, padRight := pad+radius, inner
-	at, sign := float32(0), float32(-1)
-	if sh.right {
-		box.Right(0)
-		zone.Right(0)
-		padLeft, padRight = inner, pad+radius
-		at, sign = tail, 1
-	} else {
-		box.Left(0)
-		zone.Left(0)
-	}
-	if sh.menu != nil {
-		box.ContextMenu(sh.menu)
-	}
-	if sh.drag != nil {
-		s.dragFrom(box, sh.drag)
-	}
-	over, dropped, ok := dragOn(box, sh.takes)
-	if !ok && droppedNear {
-		dropped, ok = fromNear, true
-	}
-	over = over || near
-	out := shelfOut(c, st, sh, hidden, box.Hovered(), over)
-	lit := map[bool]float32{true: 1}[over]
-	if animate {
-		settle := components.MotionPanel
-		if out > 0 {
-			settle = components.MotionPanel
+	if zone.Key() != 0 {
+		zone.InsetTop(st.top+24*k-reach).Size(ui.Px(s.laneShown()+reach), ui.Px(st.height+2*reach)).
+			TranslateX(ui.F(sh.offset))
+		if hidden {
+			zone.PassThrough().Disabled(true).Opacity(ui.F(0))
 		}
-		out = components.Follow(box, "out", out, settle)
-		lit = components.Follow(box, "lit", lit, components.MotionQuick)
-	}
-	// At rest it stands past the edge but for what the desk shows; out,
-	// all of it but its rounded edge is in the window.
-	rest := paper + tail - s.laneShown()
-	box.Translate(sh.offset+sign*(rest+(radius-rest)*out), 0)
-	fill, stroke := components.Blend(ground, semantic.Accent.Muted, lit), components.Blend(rim, semantic.Border.Focused, lit)
-	box.Draw(func(p *ui.Painter, r ui.Rect) {
-		edge := ui.Rect{X: r.X + at, Y: r.Y, W: paper, H: r.H}
-		p.Fill(edge, fill, radius)
-		p.Stroke(edge, stroke, radius, 1)
-	})
-	// Fixed, it is as tall as it may be; else as tall as what it holds,
-	// following it as things come and go, what it holds standing at its
-	// foot, so that the slab grows and shrinks from it as smoothly as they
-	// fold open and shut, and its icon above it rises and falls with it.
-	most := max(0, sh.most)
-	height := most
-	box.Children(func() {
-		content := ui.Column(c).Key("content").Absolute().Left(padLeft).Right(padRight).Bottom(padFoot).
-			MaxHeight(max(0, most-padTop-padFoot)).Gap(6 * k)
-		if sh.fixed {
-			content.Top(padTop)
+		if sh.right {
+			zone.InsetRight(0)
 		} else {
-			held := content.LayoutBounds().H
-			height = min(most, held+padTop+padFoot)
-			if animate && held > 0 {
-				height = components.Follow(box, "height", height, components.MotionPanel)
+			zone.InsetLeft(0)
+		}
+	}
+
+	var droppedOut shellDrag
+	var okOut bool
+
+	renderBox := func(c *ui.Ctx, box ui.Handle) {
+		hovered := ui.Use(c.Key("hover"), func() *bool { return new(bool) })
+		box.Float().W(ui.Px(paper+tail)).Clip(ui.ClipRect).
+			PreserveFocus().
+			OnHover(hoverSetter(c, hovered)).
+			Access(ui.Access{Role: input.RoleGroup, Label: sh.label})
+		if hidden {
+			box.PassThrough().Disabled(true).Opacity(ui.F(0))
+		}
+		inner := max(0, pad-tail)
+		padTop, padFoot := 14*k, 16*k
+		padLeft, padRight := pad+radius, inner
+		at, sign := float32(0), float32(-1)
+		if sh.right {
+			box.InsetRight(0)
+			padLeft, padRight = inner, pad+radius
+			at, sign = tail, 1
+		} else {
+			box.InsetLeft(0)
+		}
+		if sh.drag != nil {
+			s.dragFrom(c, box, sh.drag)
+		}
+		over, dropped, ok := dragOn(c, box, sh.takes)
+		if !ok && droppedNear {
+			dropped, ok = fromNear, true
+		}
+		droppedOut, okOut = dropped, ok
+		over = over || near
+		out := shelfOut(c, st, sh, hidden, *hovered, over)
+		lit := boolFloat(over)
+		out = followHandle(c, box, "out", out, components.MotionPanel, animate)
+		lit = followHandle(c, box, "lit", lit, components.MotionQuick, animate)
+		rest := paper + tail - s.laneShown()
+		box.TranslateX(ui.F(sh.offset + sign*(rest+(radius-rest)*out)))
+		fill, stroke := components.Blend(ground, semantic.Accent.Muted, lit), components.Blend(rim, semantic.Border.Focused, lit)
+		most := max(0, sh.most)
+		height := most
+		if !sh.fixed {
+			height = min(most, st.heldH+padTop+padFoot)
+			if animate && st.heldH > 0 {
+				height = followHandle(c, box, "height", height, components.MotionPanel, animate)
 			} else {
-				box.Jump("height", height)
+				jumpHandle(c, box, "height", height)
 			}
 		}
-		lists, right := sh.count > 0 || sh.listing, sh.right
-		content.Children(func() {
-			if lists {
-				fade := 16 * k
-				sc := &st.scroll
-				ui.Scroll(c).Key("held").MinHeight(0).Shrink(1).Scrollbars(false).TrackScroll(sc).DrawOver(func(p *ui.Painter, r ui.Rect) {
-					// Scrolled, what it holds softens into its edges, within it:
-					// the fades span the scroll where the box stands behind it.
-					left := r.X
-					if right {
-						left = r.X + at - inner
+		box.H(ui.Px(height))
+		top := sh.top
+		if sh.bottom {
+			top -= height
+		}
+		box.InsetTop(top)
+		st.top, st.height = top-24*k, height
+
+		box.Body(func() {
+			ui.Box(c.Key("paper")).Float().Fill().PassThrough().Draw(func(p *paint.Painter, r geom.RectF) {
+				edge := geom.RectF{X: r.X + float64(at), Y: r.Y, W: float64(paper), H: r.H}
+				p.FillRoundedRect(edge, radius, fill.Paint())
+				strokeRoundedRect(p, edge, radius, 1, stroke)
+			})
+			listMaxH := max(0, most-padTop-padFoot)
+			content := ui.Col(c.Key("content")).Float().InsetLeft(padLeft).InsetRight(padRight).InsetBottom(padFoot).
+				MaxH(ui.Px(listMaxH)).Gap(6*k).
+				OnLayout(func(b, _ geom.RectF) {
+					if h := float32(b.H); abs32(h-st.heldH) > 0.5 {
+						st.heldH = h
+						invalidate(c)
 					}
-					x0, x1 := max(r.X, left), min(r.X+r.W, left+paper-pad-radius)
-					st.edges.Paint(p, ui.Rect{X: x0, Y: r.Y, W: x1 - x0, H: r.H}, ground, min(sc.Y, fade), min(sc.MaxY-sc.Y, fade))
-				}).Children(func() {
-					ui.Column(c).Key("list").WidthPercent(100).Gap(6 * k).Children(func() { list(out) })
 				})
+			if sh.fixed {
+				content.InsetTop(padTop)
 			}
-			foot(out)
+			lists, right := sh.count > 0 || sh.listing, sh.right
+			content.Body(func() {
+				if lists {
+					fade := 16 * k
+					sc := &st.scroll
+					ui.Box(c.Key("held-wrap")).W(ui.Pct(1)).MaxH(ui.Px(listMaxH)).Shrink(1).Body(func() {
+						ui.Box(c.Key("held")).W(ui.Pct(1)).MaxH(ui.Px(listMaxH)).Clip(ui.ClipRect).ScrollState(sc, ui.ScrollOpts{Axes: ui.ScrollVertical}).Body(func() {
+							ui.Col(c.Key("list")).W(ui.Pct(1)).Gap(6 * k).Body(func() { list(out) })
+						})
+						ui.Box(c.Key("held-fade")).Float().Fill().PassThrough().Draw(func(p *paint.Painter, r geom.RectF) {
+							left := float32(r.X)
+							if right {
+								left = float32(r.X) + at - inner
+							}
+							x0, x1 := max(float32(r.X), left), min(float32(r.X+r.W), left+paper-pad-radius)
+							_, sy := sc.Offset()
+							_, ch := sc.ContentSize()
+							_, vh := sc.ViewportSize()
+							maxY := max(0, ch-vh)
+							st.edges.Paint(p, geom.RectF{X: float64(x0), Y: r.Y, W: float64(x1 - x0), H: r.H}, ground, min(sy, fade), min(maxY-sy, fade))
+						})
+					})
+				}
+				foot(out)
+			})
 		})
+	}
+
+	ui.ScopeWhen(c.Key(sh.key), true, func(c *ui.Ctx) {
+		if sh.menu != nil {
+			components.AttachContextMenu(c, semantic, sh.label, sh.menu, renderBox, passiveContextMenuOpts())
+		} else {
+			renderBox(c, ui.Box(c.Key("box")))
+		}
 	})
-	box.Height(height)
-	top := sh.top
-	if sh.bottom {
-		top -= height
+	if !hidden {
+		label := s.laneIcon(c, semantic, sh.key+"-label", sh.icon, sh.name, sh.count, stageRect{Y: st.top + 24*k}, !sh.right, k)
+		if sh.offset != 0 {
+			label.TranslateX(ui.F(sh.offset))
+		}
 	}
-	box.Top(top)
-	st.top, st.height = top-24*k, height
-	label := s.laneIcon(c, semantic, sh.key+"-label", sh.icon, sh.name, sh.count, stageRect{Y: top}, !sh.right, k).Hidden(hidden)
-	if sh.offset != 0 {
-		label.Translate(sh.offset, 0)
-	}
-	return dropped, ok
+	return droppedOut, okOut
 }
 
-// shelfOut reports whether sh should be drawn out (1) or at rest (0), waiting
-// sh.dwell before a hover at rest draws it out while expanding at once on drag
-// or sh.out and collapsing as soon as the pointer leaves.
-func shelfOut(c *ui.Context, st *shelfState, sh shelf, hidden, hovered, over bool) float32 {
+func shelfOut(c *ui.Ctx, st *shelfState, sh shelf, hidden, hovered, over bool) float32 {
 	if hidden {
 		st.open, st.hoverAt = false, time.Time{}
 		return 0
@@ -224,36 +249,39 @@ func shelfOut(c *ui.Context, st *shelfState, sh shelf, hidden, hovered, over boo
 		st.hoverAt = now
 	}
 	if left := sh.dwell - now.Sub(st.hoverAt); left > 0 {
-		c.After(left)
+		after(c, "dwell-"+sh.key, left)
 		return 0
 	}
 	st.open, st.hoverAt = true, time.Time{}
 	return 1
 }
 
-// shelfHint is what an empty shelf says it is for, shown as much as out:
-// centred in it, or set from its start, kept clear of what stands out of
-// it by tail. It unfolds as it comes, at the pace what went before it
-// folds shut, so the shelf moves one way.
-func shelfHint(c *ui.Context, semantic theme.Theme, text string, centered bool, tail, out, k float32, animate bool) {
+type shelfHintSlot struct {
+	mounted bool
+	hintH   float32
+}
+
+func shelfHint(c *ui.Ctx, semantic theme.Theme, txt string, centered bool, tail, out, k float32, animate bool) {
 	pad := 10 * k
-	room := ui.Box(c).Key("hint").WidthPercent(100).Shrink(0)
-	room.Children(func() {
-		hint := components.Label(c, text, theme.TextXSmall, semantic.Text.Muted).MaxLines(3).Opacity(out).Shrink(0)
+	slot := ui.Use(c.Key("hint-slot"), func() *shelfHintSlot { return &shelfHintSlot{} })
+	room := ui.Box(c.Key("hint")).W(ui.Pct(1)).Shrink(0)
+	room.Body(func() {
+		hint := components.Label(c, txt, theme.TextXSmall, semantic.Text.Muted).MaxLines(3).Opacity(ui.F(out)).Shrink(0).
+			OnLayout(func(b, _ geom.RectF) { slot.hintH = float32(b.H) })
 		if centered {
-			hint.WidthPercent(100).TextAlign(ui.Center).Padding(4 * k)
+			hint.W(ui.Pct(1)).TextAlign(ui.TextAlignCenter).PadAll(4 * k)
 		} else {
-			hint.Padding(4*k, tail+pad, 4*k, 4*k)
+			hint.Pad(ui.Edge{Top: 4 * k, Right: tail + pad, Bottom: 4 * k, Left: 4 * k})
 		}
 		if !animate {
 			return
 		}
-		// New, it starts shut.
-		if laid := room.LayoutBounds(); laid.W == 0 && laid.H == 0 {
-			room.Jump("appear", 0)
+		if !slot.mounted {
+			slot.mounted = true
+			jumpHandle(c, room, "appear", 0)
 		}
-		if appear := components.Follow(room, "appear", 1, components.MotionPanel); appear < 1 {
-			room.Height(hint.LayoutBounds().H * appear).Clip()
+		if appear := followHandle(c, room, "appear", 1, components.MotionPanel, animate); appear < 1 {
+			room.H(ui.Px(slot.hintH * appear)).Clip(ui.ClipRect)
 		}
 	})
 }

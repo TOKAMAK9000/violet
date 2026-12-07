@@ -3,13 +3,11 @@ package shell
 import (
 	"slices"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // trayState is the field on the Novel group, its Chapter and Arc shown,
 // with the sheets held set aside in the tray.
-func trayState(t *testing.T, held ...string) (*State, *fakeLibrary, *ui.Tester) {
+func trayState(t *testing.T, held ...string) (*State, *fakeLibrary, *shellTester) {
 	t.Helper()
 	state, library := libraryState()
 	library.groupTree = map[string][]GroupItem{
@@ -19,7 +17,7 @@ func trayState(t *testing.T, held ...string) (*State, *fakeLibrary, *ui.Tester) 
 	library.extraSheets = 2
 	state.ShowField()
 	state.SetFieldQuery("$in:Novel")
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 	state.toTray(held)
 	settle(tester)
@@ -27,7 +25,7 @@ func trayState(t *testing.T, held ...string) (*State, *fakeLibrary, *ui.Tester) 
 }
 
 // dragTo drags from (x, y) to (tx, ty), a frame a step.
-func dragTo(tester *ui.Tester, x, y, tx, ty float32) {
+func dragTo(tester *shellTester, x, y, tx, ty float32) {
 	tester.Press(x, y)
 	for i := 1; i <= 10; i++ {
 		f := float32(i) / 10
@@ -40,7 +38,7 @@ func dragTo(tester *ui.Tester, x, y, tx, ty float32) {
 }
 
 // drawOut moves the pointer onto the tray's edge, drawing it out.
-func drawOut(tester *ui.Tester) {
+func drawOut(tester *shellTester) {
 	tray, _ := tester.Find("Sheets in the tray")
 	tester.Move(tray.X+tray.W-4, tray.Y+tray.H/2)
 	settle(tester)

@@ -6,7 +6,8 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // FindCount is what a sheet's find found: how many matches, and the one
@@ -36,7 +37,7 @@ func (s *State) StartFind(text string) {
 	s.FindQuery = text
 	s.finder.open = true
 	s.FindRequested = true
-	s.finder.input.focus.SelectAll()
+	s.finder.input.selectAll = true
 	if s.Find != nil {
 		s.Find(s.FindText())
 	}
@@ -82,54 +83,57 @@ func (s *State) stepFind(forward bool) {
 // findBarView is the find in the writing dock's place, on its material:
 // the query under its fixed $sheet, set as the language reads it, what it
 // found, and the steps through it.
-func (s *State) findBarView(c *ui.Context, semantic theme.Theme, animate bool) {
+func (s *State) findBarView(c *ui.Ctx, semantic theme.Theme, animate bool) {
 	scale := s.Settings.UIFontSize
 	metrics := theme.DefaultControls.Scaled(scale)
-	bar := ui.Row(c).Key("find-dock").Role(ui.RoleToolbar).Label(locales.FindInSheet()).
-		Width(480*scale/theme.DefaultUIFontSize).MaxWidthPercent(100).
-		AlignItems(ui.Center).Gap(theme.Space06.DIPs(scale)).Padding(theme.Space04.DIPs(scale)).
-		Radius(metrics.DockRadius).Border(1, semantic.Border.Variant).
-		Background(semantic.Surface.Panel).Transition(popTransition(animate))
-	var input ui.Element
-	bar.Children(func() {
-		var field ui.Element
-		field, input = queryField{
-			Key: "sheet-find", Label: locales.FindInSheet(), Placeholder: locales.FindPlaceholder(),
-			Value: &s.FindQuery, In: &s.finder.input, Scope: query.InSheet,
-			Fixed: sheetKey, FixedLabel: locales.FindsInThisSheet(),
-			Focus: s.FindRequested, Animate: animate, Keys: s.findKey,
-		}.View(s, c, semantic)
-		field.Grow(1)
-		// What the find found is said as it changes, to the eye and to
-		// assistive technology; finding nothing is marked.
-		note := findNote(s.FindText(), s.FindCount)
-		color := semantic.Text.Muted
-		if note != "" && s.FindCount.Total == 0 {
-			color = semantic.Status.Danger.Foreground
-		}
-		components.CenteredLabel(c, note, theme.RowMeta, color).FontFeatures("tnum").Key("find-count").Role(ui.RoleStatus).
-			Shrink(0).FontFeatures("tnum")
-		components.VerticalDivider(c, semantic)
-		step := func(key, label, binding string, icon components.IconName, forward bool) {
+	ui.Presence(c.Key("find-dock-pres"), true, popTransitionSpec(animate), func(c *ui.Ctx, st ui.PresenceState) {
+		bar := ui.Row(c.Key("find-dock")).
+			W(ui.Px(480*scale/theme.DefaultUIFontSize)).MaxW(ui.Pct(1)).
+			Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space06.DIPs(scale)).PadAll(theme.Space04.DIPs(scale)).
+			Radius(metrics.DockRadius).Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).
+			Bg(semantic.Surface.Panel).Opacity(st.Progress).
+			Access(ui.Access{Role: input.RoleToolbar, Label: locales.FindInSheet()})
+		prevQuery := s.FindQuery
+		bar.Body(func() {
+			ui.Box(c.Key("find-field-wrap")).W(ui.Flex(1)).MinW(ui.Px(0)).Body(func() {
+				queryField{
+					Key: "sheet-find", Label: locales.FindInSheet(), Placeholder: locales.FindPlaceholder(),
+					Value: &s.FindQuery, In: &s.finder.input, Scope: query.InSheet,
+					Fixed: sheetKey, FixedLabel: locales.FindsInThisSheet(),
+					Focus: s.FindRequested, Animate: animate, Keys: s.findKey,
+				}.View(s, c, semantic)
+			})
+			// What the find found is said as it changes, to the eye and to
+			// assistive technology; finding nothing is marked.
+			note := findNote(s.FindText(), s.FindCount)
+			color := semantic.Text.Muted
+			if note != "" && s.FindCount.Total == 0 {
+				color = semantic.Status.Danger.Foreground
+			}
+			components.CenteredLabel(c, note, theme.RowMeta, color).FontFeatures("tnum").
+				Access(ui.Access{Role: input.RoleStatus}).Shrink(0)
+			components.VerticalDivider(c, semantic)
+			step := func(key, label, binding string, icon components.IconName, forward bool) {
+				components.IconButton{
+					Key: key, Label: label, Binding: binding, Icon: icon.SVG(),
+					Style: components.SubtleButton, Size: components.MediumButton,
+					Disabled: s.FindCount.Total == 0, Animate: animate,
+					IconColor: semantic.Icon.Muted, Action: func() { s.stepFind(forward) },
+				}.View(c, semantic)
+			}
+			step("find-previous", locales.PreviousMatch(), keymap.Spell(keymap.NewChord("enter", keymap.ModifiersShift), keymap.PlatformCurrent), components.IconChevronUp, false)
+			step("find-next", locales.NextMatch(), keymap.Spell(keymap.NewChord("enter", keymap.ModifiersNone), keymap.PlatformCurrent), components.IconChevronDown, true)
 			components.IconButton{
-				Key: key, Label: label, Binding: binding, Icon: icon.SVG(),
-				Style: components.SubtleButton, Size: components.MediumButton,
-				Disabled: s.FindCount.Total == 0, Animate: animate,
-				IconColor: semantic.Icon.Muted, Action: func() { s.stepFind(forward) },
+				Key: "find-close", Label: locales.CloseFind(), Binding: keymap.Spell(keymap.NewChord("escape", keymap.ModifiersNone), keymap.PlatformCurrent),
+				Icon: components.IconClose.SVG(), Style: components.SubtleButton, Size: components.MediumButton,
+				Animate: animate, IconColor: semantic.Icon.Muted, Action: s.endFind,
 			}.View(c, semantic)
+		})
+		s.FindRequested = false
+		if s.FindQuery != prevQuery && s.Find != nil {
+			s.Find(s.FindText())
 		}
-		step("find-previous", locales.PreviousMatch(), keymap.Spell(keymap.NewChord("enter", keymap.ModifiersShift), keymap.PlatformCurrent), components.IconChevronUp, false)
-		step("find-next", locales.NextMatch(), keymap.Spell(keymap.NewChord("enter", keymap.ModifiersNone), keymap.PlatformCurrent), components.IconChevronDown, true)
-		components.IconButton{
-			Key: "find-close", Label: locales.CloseFind(), Binding: keymap.Spell(keymap.NewChord("escape", keymap.ModifiersNone), keymap.PlatformCurrent),
-			Icon: components.IconClose.SVG(), Style: components.SubtleButton, Size: components.MediumButton,
-			Animate: animate, IconColor: semantic.Icon.Muted, Action: s.endFind,
-		}.View(c, semantic)
 	})
-	s.FindRequested = false
-	if input.Changed() && s.Find != nil {
-		s.Find(s.FindText())
-	}
 }
 
 // findNote says what the find found: the match the selection is on and
@@ -151,17 +155,18 @@ func findNote(text string, count FindCount) string {
 // findKey is what the keys do in a sheet's find past its completion:
 // Enter and Down go to the next match, Shift+Enter and Up to the one
 // before, Cmd+G and Cmd+Shift+G as on the page; Escape ends the find.
-func (s *State) findKey(k ui.TextKey) bool {
+func (s *State) findKey(ev *ui.InputEvent, _ string) bool {
+	mods := ev.Mods & shortcutModMask
 	switch {
-	case k.Key == ui.KeyEnter && k.Mods == 0, k.Key == ui.KeyDown && k.Mods == 0,
-		k.Key == ui.KeyG && k.Mods == ui.Cmd:
+	case ev.Key == input.KeyEnter && mods == 0, ev.Key == input.KeyDown && mods == 0,
+		ev.Key == input.KeyG && mods == primaryMod():
 		s.stepFind(true)
 		return true
-	case k.Key == ui.KeyEnter && k.Mods == ui.Shift, k.Key == ui.KeyUp && k.Mods == 0,
-		k.Key == ui.KeyG && k.Mods == ui.Cmd|ui.Shift:
+	case ev.Key == input.KeyEnter && mods == input.ModShift, ev.Key == input.KeyUp && mods == 0,
+		ev.Key == input.KeyG && mods == (primaryMod()|input.ModShift):
 		s.stepFind(false)
 		return true
-	case k.Key == ui.KeyEscape:
+	case ev.Key == input.KeyEscape:
 		s.endFind()
 		return true
 	}

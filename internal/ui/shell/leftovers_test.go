@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/ui"
 )
 
 // Duplicate is one change, undone as Finder undoes it: the copy goes to
@@ -38,9 +38,11 @@ func TestTheDeskHeadRestsDimmedAndKeepsAwayWhileWriting(t *testing.T) {
 	var wrote time.Time
 	state.Wrote = func() time.Time { return wrote }
 	var shown float32
-	tester := ui.NewTester(func(c *ui.Context) {
-		col := ui.Column(c).Key("column").Label("Column").Size(200, 200)
-		shown = state.headShown(c, col)
+	hovered := false
+	tester := newShellTester(t, func(c *ui.Ctx) {
+		ui.Col(c.Key("column")).Access(ui.Access{Label: "Column"}).Size(ui.Px(200), ui.Px(200)).
+			OnHover(func(e bool) { hovered = e })
+		shown = state.headShown(c, hovered)
 	}, 300, 300)
 	tester.Frame()
 	if shown != headRest {
@@ -75,7 +77,7 @@ func TestTheLaneOffersItsMenus(t *testing.T) {
 	var selected string
 	state.SelectColumn = func(id string) { selected = id }
 	state.ShowField()
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 	if err := tester.RightClick("Show Trash"); err != nil {
 		t.Fatal(err)

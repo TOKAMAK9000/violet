@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // The window opens on the field, the sheets open waiting on the desk past
@@ -17,7 +17,7 @@ func TestTheWindowOpensOnTheFieldAndGoesToTheDeskToWrite(t *testing.T) {
 	state := New()
 	state.Open = []Page{{ID: "1", Column: "1", Title: "Untitled"}}
 	inFront(state, "1")
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 	if state.OnDesk() {
 		t.Fatal("The window should open on the field.")
@@ -105,7 +105,7 @@ func TestFieldTopBandLetsTopContentStayInteractive(t *testing.T) {
 			tester.ClickAt(state.laneRoom()+12, 16)
 			settle(tester)
 
-			var novel ui.Rect
+			var novel testRect
 			ok := false
 			for h := 700; h >= 300; h -= 10 {
 				tester.SetSize(1260, h)
@@ -324,7 +324,7 @@ func TestKeptBoxStaysInLowerLaneAndCapsHeight(t *testing.T) {
 	state.ShowField()
 	library.groupTree[""] = append(library.groupTree[""], GroupItem{ID: "s1", Name: "Mark 1", Query: "$tag:a"})
 	library.rev++
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 
 	oneBox, ok := tester.Find("Kept searches")
@@ -408,8 +408,8 @@ func TestHomeButtonClearsFiltersAndRecentersPill(t *testing.T) {
 	library.groupTree["2"] = append(library.groupTree["2"], novelSubs...)
 	library.rev++
 	state.ShowField()
-	tester := ui.NewTester(state.View, 1260, 850)
-	tester.SetTitleBar(ui.TitleBar{Height: 40, Left: 76})
+	tester := newShellTester(t, state.View, 1260, 850)
+	tester.SetTitleBar(input.TitleBar{Height: 40, Left: 76})
 	settle(tester)
 
 	settings, ok := tester.Find("Show settings")
@@ -432,12 +432,12 @@ func TestHomeButtonClearsFiltersAndRecentersPill(t *testing.T) {
 
 	// With no traffic lights over the lane, as on Windows and Linux, Home
 	// stands at the lane's top, as far in as it stands from the side.
-	tester.SetTitleBar(ui.TitleBar{Height: 32, Right: 138})
+	tester.SetTitleBar(input.TitleBar{Height: 32, Right: 138})
 	settle(tester)
 	if bare, _ := tester.Find("Home"); abs(bare.Y-bare.X) > 0.5 {
 		t.Fatalf("Home button %v should stand at the lane's top, as far in as from the side.", bare)
 	}
-	tester.SetTitleBar(ui.TitleBar{Height: 40, Left: 76})
+	tester.SetTitleBar(input.TitleBar{Height: 40, Left: 76})
 	settle(tester)
 
 	pillRest, ok := tester.Find("Search")

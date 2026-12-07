@@ -6,15 +6,16 @@ import (
 	"time"
 
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // onDesk is the shell with a sheet open on the desk.
-func onDesk(t *testing.T) (*State, *fakeLibrary, *ui.Tester) {
+func onDesk(t *testing.T) (*State, *fakeLibrary, *shellTester) {
 	t.Helper()
 	state, library := libraryState()
 	library.desk = state
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 	return state, library, tester
 }
@@ -41,7 +42,7 @@ func sheetPage(id, title string) Page { return Page{ID: id, Column: id, Title: t
 func inFront(state *State, id string) { state.ActivePage, state.ActiveColumn = id, id }
 
 // joining opens sheets one after another, each beside the one before.
-func joining(state *State, tester *ui.Tester, pages ...Page) {
+func joining(state *State, tester *shellTester, pages ...Page) {
 	for _, page := range pages {
 		openOnDesk(state, page, false)
 		tester.Frame()
@@ -61,12 +62,12 @@ func sheetPages(ids ...string) []Page {
 // column stands.
 func gapAfter(state *State, i int) float32 {
 	sp := state.desk.spans[i]
-	return state.desk.viewport.X - state.desk.strip.X + sp.End() + columnGap/2
+	return float32(state.desk.viewport.X) - state.stripX() + sp.End() + columnGap/2
 }
 
 // closeColumn presses close in the column labelled column, its head shown
 // with the pointer on it.
-func closeColumn(tester *ui.Tester, column, close string) error {
+func closeColumn(tester *shellTester, column, close string) error {
 	if col, ok := tester.Find(column); ok {
 		tester.Move(col.X+col.W/2, col.Y+col.H/2)
 		settle(tester)
@@ -75,7 +76,7 @@ func closeColumn(tester *ui.Tester, column, close string) error {
 }
 
 // closeSheet closes the sheet titled title.
-func closeSheet(tester *ui.Tester, title string) error {
+func closeSheet(tester *shellTester, title string) error {
 	return closeColumn(tester, title, "Close "+title)
 }
 
@@ -92,10 +93,10 @@ func columnsOf(state *State) []string {
 func TestOneSheetFillsTheDesk(t *testing.T) {
 	state, _, tester := onDesk(t)
 	var frame SheetFrame
-	state.Sheet = func(c *ui.Context, _ Page, f SheetFrame) { frame = f; ui.Text(c, "Body") }
+	state.Sheet = func(c *ui.Ctx, _ Page, f SheetFrame) { frame = f; ui.Text(c, "Body", ui.TextStyle{}) }
 	settle(tester)
-	if spans := state.desk.spans; len(spans) != 1 || abs(spans[0].W-state.desk.viewport.W) > 1 {
-		t.Fatalf("One sheet should fill the desk, %v wide, but the strip holds %+v.", state.desk.viewport.W, spans)
+	if spans := state.desk.spans; len(spans) != 1 || abs(spans[0].W-float32(state.desk.viewport.W)) > 1 {
+		t.Fatalf("One sheet should fill the desk, %v wide, but the strip holds %+v.", float32(state.desk.viewport.W), spans)
 	}
 	if want := frame.Prose.Inset(frame.LayoutWidth); frame.Inset != want || want <= 0 {
 		t.Fatalf("Its text should be centred at reading measure, inset %v, but it is inset %v.", want, frame.Inset)
@@ -112,7 +113,7 @@ func TestSheetsShareTheDeskByHalvesOrThirds(t *testing.T) {
 	}{{1260, []string{"7"}, 2}, {2600, []string{"7"}, 2}, {2600, []string{"7", "8"}, 3}} {
 		state, library := libraryState()
 		library.desk = state
-		tester := ui.NewTester(state.View, int(window.width), 850)
+		tester := newShellTester(t, state.View, int(window.width), 850)
 		settle(tester)
 		joining(state, tester, sheetPages(window.sheets...)...)
 		want := (window.width - columnGap*(window.n-1)) / window.n
@@ -147,10 +148,10 @@ func TestASheetOpenedInPlaceTakesTheFrontsPlace(t *testing.T) {
 func TestTheDeskHoldsItsSheetsAtOnce(t *testing.T) {
 	state, _, tester := onDesk(t)
 	focused := map[string]bool{}
-	state.Sheet = func(c *ui.Context, page Page, frame SheetFrame) {
+	state.Sheet = func(c *ui.Ctx, page Page, frame SheetFrame) {
 		id := page.ID
 		focused[id] = frame.Focus
-		ui.Text(c, "Body of "+id)
+		ui.Text(c, "Body of "+id, ui.TextStyle{})
 	}
 	var selected, closed []string
 	state.SelectColumn = func(id string) { selected = append(selected, id); inFront(state, id) }
@@ -199,17 +200,17 @@ func TestTheDeskHoldsItsSheetsAtOnce(t *testing.T) {
 // between columns moves it along, coming to rest at a column.
 func TestTheStripFollowsTheFrontAndPansByDrag(t *testing.T) {
 	state, _, tester := onDesk(t)
-	state.Sheet = func(c *ui.Context, page Page, _ SheetFrame) { ui.Text(c, "Body of "+page.ID) }
+	state.Sheet = func(c *ui.Ctx, page Page, _ SheetFrame) { ui.Text(c, "Body of "+page.ID, ui.TextStyle{}) }
 	state.SelectColumn = func(id string) { inFront(state, id) }
 	joining(state, tester, sheetPages("7", "8", "9", "10")...)
 	inFront(state, "7")
 	tester.Frame()
 	settle(tester)
-	before := state.desk.strip.X
+	before := state.stripX()
 	inFront(state, "10")
 	tester.Frame()
 	settle(tester)
-	last := state.desk.strip.X
+	last := state.stripX()
 	if last <= before {
 		t.Fatalf("The strip should go to the sheet in front, but it stayed at %v.", last)
 	}
@@ -220,16 +221,16 @@ func TestTheStripFollowsTheFrontAndPansByDrag(t *testing.T) {
 		tester.Advance(16 * time.Millisecond)
 		tester.Frame()
 	}
-	if moved := last - state.desk.strip.X; moved < 200 {
+	if moved := last - state.stripX(); moved < 200 {
 		t.Fatalf("A drag on the strip should move it along, but it moved %v.", moved)
 	}
 	tester.Release(x+300, y)
 	tester.Frame()
 	settle(tester)
-	rest := state.desk.strip.X
+	rest := state.stripX()
 	settle(tester)
-	if state.desk.strip.X != rest {
-		t.Fatalf("The strip should come to rest, but it went on from %v to %v.", rest, state.desk.strip.X)
+	if state.stripX() != rest {
+		t.Fatalf("The strip should come to rest, but it went on from %v to %v.", rest, state.stripX())
 	}
 }
 
@@ -239,9 +240,9 @@ func TestTheStripFollowsTheFrontAndPansByDrag(t *testing.T) {
 func TestTheStripPinsToAColumnItComesToRestNear(t *testing.T) {
 	state, _, tester := onDesk(t)
 	joining(state, tester, sheetPages("7", "8", "9", "10")...)
-	state.desk.strip.ScrollTo(0, 0, ui.Animation{Duration: 1})
+	state.desk.strip.ScrollTo(0, 0)
 	settle(tester)
-	rests := stageRests(state.desk.spans, state.desk.strip.MaxX)
+	rests := stageRests(state.desk.spans, state.stripMaxX())
 	scroll := func(dx float32) {
 		tester.Scroll(600, 400, dx, 0)
 		tester.Frame()
@@ -249,22 +250,22 @@ func TestTheStripPinsToAColumnItComesToRestNear(t *testing.T) {
 		settle(tester)
 	}
 	scroll(rests[1] - 30)
-	if abs(state.desk.strip.X-rests[1]) > 1 {
+	if abs(state.stripX()-rests[1]) > 1 {
 		t.Fatalf("Coming to rest 30 short of a column, the strip should pin to it at %v, but it is at %v.",
-			rests[1], state.desk.strip.X)
+			rests[1], state.stripX())
 	}
 	mid := (rests[1] + rests[2]) / 2
-	scroll(mid - state.desk.strip.X)
-	if abs(state.desk.strip.X-mid) > 1 {
+	scroll(mid - state.stripX())
+	if abs(state.stripX()-mid) > 1 {
 		t.Fatalf("Coming to rest far from any column, the strip should stay at %v, but it went to %v.",
-			mid, state.desk.strip.X)
+			mid, state.stripX())
 	}
 }
 
 // The strip stretches past its start, as the lists do, and comes back.
 func TestTheStripStretchesPastItsEnds(t *testing.T) {
 	state, _, tester := onDesk(t)
-	state.desk.strip.ScrollTo(0, 0, ui.Animation{Duration: 1})
+	state.desk.strip.ScrollTo(0, 0)
 	settle(tester)
 	tester.Scroll(600, 400, -80, 0)
 	tester.Frame()
@@ -273,8 +274,8 @@ func TestTheStripStretchesPastItsEnds(t *testing.T) {
 	}
 	tester.Scroll(600, 400, 0, 0)
 	settle(tester)
-	if x, _ := state.desk.over.Offset(); x != 0 || state.desk.strip.X != 0 {
-		t.Fatalf("Let go, the strip should come back to its start, but it is %v past it at %v.", x, state.desk.strip.X)
+	if x, _ := state.desk.over.Offset(); x != 0 || state.stripX() != 0 {
+		t.Fatalf("Let go, the strip should come back to its start, but it is %v past it at %v.", x, state.stripX())
 	}
 }
 
@@ -288,7 +289,7 @@ func TestTheScrubberMovesTheStrip(t *testing.T) {
 	settle(tester)
 	// The scrubber shows while the strip moves, as it did coming to the
 	// sheet in front.
-	state.desk.strip.X = 1
+	state.desk.strip.ScrollTo(1, 0)
 	tester.Frame()
 	bar, ok := tester.Find("Desk overview")
 	if !ok {
@@ -300,12 +301,12 @@ func TestTheScrubberMovesTheStrip(t *testing.T) {
 	tester.Release(bar.X+4+(spans[3].X+10)*f, bar.Y+bar.H/2)
 	tester.Frame()
 	settle(tester)
-	if want := stageRests(state.desk.spans, state.desk.strip.MaxX)[3]; abs(state.desk.strip.X-want) > 1 {
+	if want := stageRests(state.desk.spans, state.stripMaxX())[3]; abs(state.stripX()-want) > 1 {
 		t.Fatalf("A column pressed in the scrubber should come to the strip's start at %v, but the strip is at %v.",
-			want, state.desk.strip.X)
+			want, state.stripX())
 	}
 	x, y := bar.X+bar.W-6, bar.Y+bar.H/2
-	before := state.desk.strip.X
+	before := state.stripX()
 	tester.Press(x, y)
 	for i := 1; i <= 5; i++ {
 		tester.Move(x-float32(i)*8, y)
@@ -315,7 +316,7 @@ func TestTheScrubberMovesTheStrip(t *testing.T) {
 	tester.Release(x-40, y)
 	tester.Frame()
 	settle(tester)
-	if rest := state.desk.strip.X; rest >= before {
+	if rest := state.stripX(); rest >= before {
 		t.Fatalf("A drag back on the scrubber should bring the strip back, but it went from %v to %v.", before, rest)
 	}
 }
@@ -333,7 +334,7 @@ func TestClosingAColumnEasesTheStripBack(t *testing.T) {
 	}
 	joining(state, tester, sheetPage("7", "Sheet 7"), sheetPage("8", "Sheet 8"), sheetPage("9", "Sheet 9"))
 	settle(tester)
-	before := state.desk.strip.X
+	before := state.stripX()
 	if before <= 0 {
 		t.Fatal("The test needs the strip scrolled along.")
 	}
@@ -342,13 +343,13 @@ func TestClosingAColumnEasesTheStripBack(t *testing.T) {
 	}
 	tester.Advance(16 * time.Millisecond)
 	tester.Frame()
-	if jump := before - state.desk.strip.X; jump > 40 {
+	if jump := before - state.stripX(); jump > 40 {
 		t.Fatalf("Closing a column, the strip should ease back, but it jumped %v at once.", jump)
 	}
 	settle(tester)
-	if state.desk.strip.X >= before {
+	if state.stripX() >= before {
 		t.Fatalf("Once it has closed, the strip should have come back, but it stands at %v from %v.",
-			state.desk.strip.X, before)
+			state.stripX(), before)
 	}
 }
 
@@ -358,19 +359,19 @@ func TestClosingAColumnEasesTheStripBack(t *testing.T) {
 func TestThePointerBringsTheColumnUnderItInFront(t *testing.T) {
 	state, _, tester := onDesk(t)
 	var claimed []string
-	state.Sheet = func(c *ui.Context, page Page, frame SheetFrame) {
+	state.Sheet = func(c *ui.Ctx, page Page, frame SheetFrame) {
 		id := page.ID
 		if frame.Claim {
 			claimed = append(claimed, id)
 		}
-		ui.Text(c, "Body of "+id)
+		ui.Text(c, "Body of "+id, ui.TextStyle{})
 	}
 	state.SelectColumn = func(id string) { inFront(state, id) }
 	joining(state, tester, sheetPages("7")...)
 	inFront(state, "1")
 	tester.Frame()
 	settle(tester)
-	strip := state.desk.strip.X
+	strip := state.stripX()
 	body, ok := tester.Find("Body of 7")
 	if !ok {
 		t.Fatalf("The second sheet should show, but the strip shows %#v.", tester.Texts())
@@ -382,12 +383,12 @@ func TestThePointerBringsTheColumnUnderItInFront(t *testing.T) {
 		t.Fatalf("The pointer moved onto a sheet should bring it in front and give it the keyboard, but %q is in front (claimed %v).",
 			state.ActivePage, claimed)
 	}
-	if state.desk.strip.X != strip {
+	if state.stripX() != strip {
 		t.Fatalf("A sheet the pointer brings in front is where it is: the strip should stay at %v, but went to %v.",
-			strip, state.desk.strip.X)
+			strip, state.stripX())
 	}
 	// The strip moved under the pointer at rest brings nothing in front.
-	state.stripAt(state.desk.strip.MaxX)
+	state.stripAt(state.stripMaxX())
 	tester.Frame()
 	settle(tester)
 	if state.ActivePage != "7" || state.desk.at != "sheet-7" {
@@ -418,14 +419,15 @@ func TestTheSheetHeadPutsBackAtItsStartAndCloseAtItsEnd(t *testing.T) {
 		state, _ := libraryState()
 		state.Settings.UIFontSize = size
 		semantic := state.Settings.Semantic()
-		tester := ui.NewTester(func(c *ui.Context) {
-			c.SetTheme(state.Settings.MyGoTheme())
-			ui.Column(c).Fill().Children(func() {
-				state.sheetHead(c, semantic, sheetPage("1", "A place to begin"),
-					size/theme.DefaultUIFontSize, 0, 0, 1, false)
+		tester := newShellTester(t, func(c *ui.Ctx) {
+			theme.Provide(c, state.Settings, semantic, func() {
+				ui.Col(c.Key("root")).Fill().Body(func() {
+					state.sheetHead(c, semantic, sheetPage("1", "A place to begin"),
+						size/theme.DefaultUIFontSize, 0, 0, 1, false)
+				})
 			})
 		}, 520, 80)
-		tester.SetTitleBar(ui.TitleBar{Height: 64})
+		tester.SetTitleBar(input.TitleBar{Height: 64})
 		tester.Frame()
 		pill, hasPill := tester.Find("Column")
 		back, hasBack := tester.Find("Back to the Field")
@@ -466,26 +468,26 @@ func TestAColumnOpeningIsTravelledToWhereItSettles(t *testing.T) {
 	for range 40 {
 		tester.Advance(16 * time.Millisecond)
 		tester.Frame()
-		if state.desk.strip.X > 0.5 {
-			t.Fatalf("The strip travelled to %v while both columns fit the window.", state.desk.strip.X)
+		if state.stripX() > 0.5 {
+			t.Fatalf("The strip travelled to %v while both columns fit the window.", state.stripX())
 		}
 	}
 	joining(state, tester, sheetPage("8", "Eight"))
 	settle(tester)
 	split()
-	last := state.desk.strip.X
+	last := state.stripX()
 	for range 40 {
 		tester.Advance(16 * time.Millisecond)
 		tester.Frame()
-		if x := state.desk.strip.X; x < last-0.5 {
+		if x := state.stripX(); x < last-0.5 {
 			t.Fatalf("The strip went back from %v to %v on its way to the new column.", last, x)
 		} else {
 			last = x
 		}
 	}
 	sp := state.desk.spans[len(state.desk.spans)-1]
-	if end := sp.End() - state.desk.strip.X; end > state.desk.viewport.W+1 {
-		t.Fatalf("The new column ends %v past the window's %v.", end, state.desk.viewport.W)
+	if end := sp.End() - state.stripX(); end > float32(state.desk.viewport.W)+1 {
+		t.Fatalf("The new column ends %v past the window's %v.", end, float32(state.desk.viewport.W))
 	}
 }
 
@@ -495,7 +497,7 @@ func TestAColumnOpeningIsTravelledToWhereItSettles(t *testing.T) {
 // none of; where the traffic lights stand at its start, as on macOS, the
 // head keeps clear of them and its close button goes to the column's end.
 func TestTheSheetHeadKeepsClearOfTheWindowsControls(t *testing.T) {
-	for _, bar := range []ui.TitleBar{{Height: 32, Right: 138}, {Height: 40, Left: 76}} {
+	for _, bar := range []input.TitleBar{{Height: 32, Right: 138}, {Height: 40, Left: 76}} {
 		state, _, tester := onDesk(t)
 		tester.SetTitleBar(bar)
 		tester.Move(600, 400)
@@ -506,13 +508,13 @@ func TestTheSheetHeadKeepsClearOfTheWindowsControls(t *testing.T) {
 			t.Fatalf("The head should show its buttons: %v", tester.Texts())
 		}
 		w := float32(1260)
-		if close.X+close.W > w-bar.Right-chromeInset+0.5 {
+		if close.X+close.W > w-float32(bar.Right)-chromeInset+0.5 {
 			t.Fatalf("Under %+v, close %v should keep clear of the window's buttons.", bar, close)
 		}
 		if bar.Right == 0 && close.X+close.W < w-chromeInset-2*close.W {
 			t.Fatalf("Under %+v, close %v should stand at the column's end.", bar, close)
 		}
-		if back.X < bar.Left || bar.Left == 0 && back.X > 2*chromeInset+back.W {
+		if back.X < float32(bar.Left) || bar.Left == 0 && back.X > 2*chromeInset+back.W {
 			t.Fatalf("Under %+v, back %v should stand clear of the lights, and no further in.", bar, back)
 		}
 	}

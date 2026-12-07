@@ -4,12 +4,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo/i18n"
-	"github.com/egoist/mygo/ui"
-
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
+	"github.com/ekesti/etch/kit/focus"
+	"github.com/ekesti/etch/kit/overlay"
+	rtmotion "github.com/ekesti/etch/rt/motion"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // A sheet's information is all that is known of it, shown over the window
@@ -87,74 +89,103 @@ const (
 	infoLabel = 96
 )
 
-func (s *State) infoView(c *ui.Context, semantic theme.Theme, animate bool) {
-	sheet := s.info.sheet
-	ui.DialogBase(c.Key("sheet-info-dialog"), &s.info.open, func(backdrop, panel ui.Element) {
+func (s *State) infoView(c *ui.Ctx, semantic theme.Theme, animate bool) {
+	openSt := ui.Use(c.Key("sheet-info-open"), func() *ui.State[bool] {
+		return ui.NewState(false)
+	})
+	if openSt.Peek() != s.info.open {
+		openSt.Set(s.info.open)
+	}
+	revSt := ui.Use(c.Key("sheet-info-rev"), func() *ui.State[int] {
+		return ui.NewState(0)
+	})
+	if s.info.open {
+		revSt.Set(revSt.Peek() + 1)
+	}
+	tr := rtmotion.TransitionSpec{Instant: true}
+	if animate {
+		tr = rtmotion.TransitionSpec{Duration: components.MotionQuick, Curve: components.GlideEase}
+	}
+	trueVal := true
+	overlay.Dialog(c.Key("sheet-info-dialog"), openSt, func(c *ui.Ctx, d overlay.DialogParts) {
+		_ = revSt.Get(c)
+		sheet := s.info.sheet
 		scale := s.Settings.UIFontSize
 		k := scale / theme.DefaultUIFontSize
 		pad := theme.Space20.DIPs(scale)
-		backdrop.Background(semantic.Surface.Background.Alpha(0.6)).Padding(pad)
-		components.ElevatedSurface(panel, semantic, scale, components.PanelElevation)
-		panel.Width(infoWidth * k).MaxWidthPercent(100).Padding(pad).Gap(theme.Space16.DIPs(scale)).
-			Column().Label(locales.CommandSheetInfo())
-		if animate {
-			backdrop.Transition(ui.ElementTransition{Duration: components.MotionQuick,
-				Enter: &ui.Motion{Opacity: 0}, Exit: &ui.Motion{Opacity: 0}})
-		}
-		ui.Column(c).WidthPercent(100).MinWidth(0).Gap(theme.Space02.DIPs(scale)).Children(func() {
-			components.Headline(c, sheet.Title, theme.HeadlineSmall, semantic.Text.Heading).
-				SingleLine().MinWidth(0).Role(ui.RoleHeading)
-			components.Label(c, sheet.Place, theme.TextSmall, semantic.Text.Muted).SingleLine().MinWidth(0)
-		})
-		now := c.Now()
-		s.infoRows(c, func() {
-			s.infoTime(c, semantic, locales.InfoCreated(), sheet.Created, now)
-			s.infoTime(c, semantic, locales.InfoEdited(), sheet.Updated, now)
-			s.infoTime(c, semantic, locales.InfoViewed(), sheet.Viewed, now)
-		})
-		components.HorizontalDivider(c, semantic, components.VariantDivider)
-		s.infoRows(c, func() {
-			s.infoRow(c, semantic, locales.InfoWords(), thousands(sheet.Words), "")
-			s.infoRow(c, semantic, locales.InfoCharacters(), thousands(sheet.Characters), "")
-			if sheet.CJK > 0 {
-				s.infoRow(c, semantic, locales.InfoCJK(), thousands(sheet.CJK), "")
-			}
-			if all := sheet.Tasks.All(); all > 0 {
-				s.infoRow(c, semantic, locales.InfoTasks(), locales.TasksDone(thousands(sheet.Tasks.Done), thousands(all)), "")
-			}
-			if len(sheet.Tags) > 0 {
-				s.infoRow(c, semantic, locales.Tags(), strings.Join(sheet.Tags, locales.ListSeparator()), "")
-			}
-		})
+		d.Backdrop.Bg(semantic.Surface.Background.WithAlpha(0.6)).
+			Opacity(d.Presence.Progress).PadAll(pad)
+		components.ElevatedSurface(d.Panel, semantic, scale, components.PanelElevation).
+			W(ui.Px(infoWidth*k)).MaxW(ui.Pct(1)).PadAll(pad).
+			Opacity(d.Presence.Progress).
+			Body(func() {
+				ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(theme.Space16.DIPs(scale)).Body(func() {
+					ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(theme.Space02.DIPs(scale)).Body(func() {
+						components.Headline(c, sheet.Title, theme.HeadlineSmall, semantic.Text.Heading).
+							MaxLines(1).MinW(ui.Px(0)).Access(ui.Access{Role: input.RoleHeading})
+						components.Label(c, sheet.Place, theme.TextSmall, semantic.Text.Muted).
+							MaxLines(1).MinW(ui.Px(0))
+					})
+					now := c.Now()
+					s.infoRows(c, func() {
+						s.infoTime(c, semantic, locales.InfoCreated(), sheet.Created, now)
+						s.infoTime(c, semantic, locales.InfoEdited(), sheet.Updated, now)
+						s.infoTime(c, semantic, locales.InfoViewed(), sheet.Viewed, now)
+					})
+					components.HorizontalDivider(c, semantic, components.VariantDivider)
+					s.infoRows(c, func() {
+						s.infoRow(c, semantic, locales.InfoWords(), thousands(sheet.Words), "")
+						s.infoRow(c, semantic, locales.InfoCharacters(), thousands(sheet.Characters), "")
+						if sheet.CJK > 0 {
+							s.infoRow(c, semantic, locales.InfoCJK(), thousands(sheet.CJK), "")
+						}
+						if all := sheet.Tasks.All(); all > 0 {
+							s.infoRow(c, semantic, locales.InfoTasks(), locales.TasksDone(thousands(sheet.Tasks.Done), thousands(all)), "")
+						}
+						if len(sheet.Tags) > 0 {
+							s.infoRow(c, semantic, locales.Tags(), strings.Join(sheet.Tags, locales.ListSeparator()), "")
+						}
+					})
+				})
+			})
+	}, overlay.DialogOpts{
+		Label:            locales.CommandSheetInfo(),
+		DismissOnOutside: &trueVal,
+		DismissOnEscape:  &trueVal,
+		ZOrder:           220,
+		Transition:       tr,
+		OnDismiss: func(focus.DismissReason) {
+			s.info.open = false
+		},
 	})
 }
 
 // infoRows stacks rows of a sheet's information.
-func (s *State) infoRows(c *ui.Context, rows func()) {
-	ui.Column(c).WidthPercent(100).MinWidth(0).Gap(theme.Space08.DIPs(s.Settings.UIFontSize)).Children(rows)
+func (s *State) infoRows(c *ui.Ctx, rows func()) {
+	ui.Col(c).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(theme.Space08.DIPs(s.Settings.UIFontSize)).Body(rows)
 }
 
 // infoRow is one thing known of a sheet: its name, what it is, and a note
 // on it at the row's end.
-func (s *State) infoRow(c *ui.Context, semantic theme.Theme, name, value, note string) {
+func (s *State) infoRow(c *ui.Ctx, semantic theme.Theme, name, value, note string) {
 	scale := s.Settings.UIFontSize
-	ui.Row(c).WidthPercent(100).MinWidth(0).Gap(theme.Space12.DIPs(scale)).AlignItems(ui.Start).Children(func() {
+	ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(theme.Space12.DIPs(scale)).Align(ui.AlignStart, ui.AlignStart).Body(func() {
 		components.Label(c, name, theme.TextSmall, semantic.Text.Muted).
-			Width(infoLabel * scale / theme.DefaultUIFontSize).Shrink(0)
-		components.Label(c, value, theme.TextSmall, semantic.Text.Default).Grow(1).MinWidth(0).FontFeatures("tnum")
+			W(ui.Px(infoLabel*scale/theme.DefaultUIFontSize)).Shrink(0)
+		components.Label(c, value, theme.TextSmall, semantic.Text.Default).W(ui.Flex(1)).MinW(ui.Px(0)).FontFeatures("tnum")
 		if note != "" {
-			components.Label(c, note, theme.TextSmall, semantic.Text.Muted).Shrink(0).SingleLine().FontFeatures("tnum")
+			components.Label(c, note, theme.TextSmall, semantic.Text.Muted).Shrink(0).MaxLines(1).FontFeatures("tnum")
 		}
 	})
 }
 
 // infoTime is a row telling a time: its date, and how long ago it is.
-func (s *State) infoTime(c *ui.Context, semantic theme.Theme, name string, at, now time.Time) {
+func (s *State) infoTime(c *ui.Ctx, semantic theme.Theme, name string, at, now time.Time) {
 	if at.IsZero() {
 		s.infoRow(c, semantic, name, locales.InfoUnknown(), "")
 		return
 	}
-	date := i18n.FormatDate(i18n.Locale(), at.Local(), i18n.DateOptions{Skeleton: "yMMMEdHm"})
+	date := locales.FormatDate(at.Local(), "yMMMEdHm")
 	s.infoRow(c, semantic, name, date, ago(at, now))
 }
 
@@ -162,22 +193,19 @@ func (s *State) infoTime(c *ui.Context, semantic theme.Theme, name string, at, n
 // clock within a day, and by the calendar after.
 func ago(at, now time.Time) string {
 	at, now = at.Local(), now.Local()
-	tell := func(n int, unit i18n.RelativeTimeUnit) string {
-		return i18n.FormatRelativeTime(i18n.Locale(), float64(-n), unit, i18n.RelativeTimeOptions{Auto: true})
-	}
 	since := now.Sub(at)
 	days := daysBetween(at, now)
 	switch {
 	case since < time.Minute:
 		return locales.InfoJustNow()
 	case since < time.Hour:
-		return tell(int(since.Minutes()), i18n.RelativeMinute)
+		return locales.FormatRelativeAgo(int(since.Minutes()), locales.RelativeMinute)
 	case since < 24*time.Hour:
-		return tell(int(since.Hours()), i18n.RelativeHour)
+		return locales.FormatRelativeAgo(int(since.Hours()), locales.RelativeHour)
 	case days < 30:
-		return tell(days, i18n.RelativeDay)
+		return locales.FormatRelativeAgo(days, locales.RelativeDay)
 	case days < 365:
-		return tell(days/30, i18n.RelativeMonth)
+		return locales.FormatRelativeAgo(days/30, locales.RelativeMonth)
 	}
-	return tell(days/365, i18n.RelativeYear)
+	return locales.FormatRelativeAgo(days/365, locales.RelativeYear)
 }

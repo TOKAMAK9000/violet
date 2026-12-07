@@ -1,6 +1,10 @@
 package shell
 
-import "github.com/egoist/mygo/ui"
+import (
+	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/kit/edit"
+	"github.com/ekesti/etch/ui"
+)
 
 type nameEditAction uint8
 
@@ -10,23 +14,62 @@ const (
 	nameCommit
 )
 
-// inlineName follows an existing input: select when naming starts, cancel
-// on Escape, and commit on submission, after the field loses focus, or on
-// a press elsewhere.
-func inlineName(input ui.Element) nameEditAction {
-	selection := ui.Local(input, "name-selection", func() ui.Handle {
-		var handle ui.Handle
-		handle.SelectAll()
-		return handle
+type inlineNameSlot struct {
+	buf      *edit.TextBuffer
+	val      *ui.State[string]
+	action   nameEditAction
+	selected bool
+}
+
+// inlineNameInput mounts an inline rename TextInput with SelectAll on first mount,
+// Escape to cancel, and Enter/Blur to commit.
+func inlineNameInput(c *ui.Ctx, key string, val *string, style text.Style, fg ui.Color, label string, autoFocus bool) (ui.Handle, nameEditAction) {
+	slot := ui.Use(c.Key("slot-"+key), func() *inlineNameSlot {
+		initV := ""
+		if val != nil {
+			initV = *val
+		}
+		return &inlineNameSlot{
+			buf: edit.NewTextBuffer(initV),
+			val: ui.NewState(initV),
+		}
 	})
-	input.Bind(selection)
-	switch {
-	case input.Shortcut(0, ui.KeyEscape):
-		return nameCancel
-	case input.Submitted(), input.FocusLeft(), input.PressedOutside():
-		// A press elsewhere ends it as the focus leaving does: a button
-		// pressed leaves the focus where it is, as a Mac's do.
-		return nameCommit
+	if val != nil && slot.val.Peek() != *val {
+		slot.buf.SelectAll()
+		slot.buf.ReplaceText(nil, *val)
+		slot.val.Set(*val)
 	}
-	return nameContinue
+	act := slot.action
+	slot.action = nameContinue
+
+	h := edit.TextInput(c.Key(key), slot.val, edit.TextInputOpts{
+		Buffer:    slot.buf,
+		Label:     label,
+		Style:     style,
+		TextColor: &fg,
+		OnChange: func(v string) {
+			if val != nil {
+				*val = v
+			}
+		},
+		OnSubmit: func(string) {
+			slot.action = nameCommit
+		},
+		OnCancel: func() {
+			slot.action = nameCancel
+		},
+		OnBlur: func() {
+			if slot.action == nameContinue {
+				slot.action = nameCommit
+			}
+		},
+	})
+	if autoFocus {
+		c.Focus(h.Key(), ui.FocusOpts{PreventScroll: true})
+	}
+	if !slot.selected {
+		slot.selected = true
+		slot.buf.SelectAll()
+	}
+	return h, act
 }

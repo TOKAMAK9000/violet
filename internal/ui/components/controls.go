@@ -84,7 +84,7 @@ func (b MenuButton) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 		b.Build(&m)
 	}
 	var trig ui.Handle
-	overlay.Menu(c.KeyStr(b.Key), open, m.overlayItems(),
+	overlay.Menu(c.KeyStr(b.Key), open, m.overlayItems(c.Surface()),
 		func(c *ui.Ctx, h ui.Handle, opened bool) {
 			trig = IconButton{
 				Key:       b.Key + "-btn",

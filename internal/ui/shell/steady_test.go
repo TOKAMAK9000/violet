@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // While a key's values are written, the room the ribbons take only grows:
@@ -29,7 +29,7 @@ func TestNarrowingAKeysValuesLeavesTheFieldBe(t *testing.T) {
 	if nowNovel, _ := tester.Find("Novel"); nowNovel != novel {
 		t.Fatalf("Narrowing the values should leave Novel where it was: %v, now %v.", novel, nowNovel)
 	}
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	settle(tester)
 	if nowInbox, _ := tester.Find("Inbox"); nowInbox.Y >= inbox.Y {
 		t.Fatalf("The key closed, the field should close in about the pill again: %v -> %v.", inbox, nowInbox)
@@ -160,7 +160,7 @@ func TestTheFieldSettlesAsTheWritingPauses(t *testing.T) {
 	state.Search()
 	settle(tester)
 	for range len("chapter") {
-		tester.Key(0, ui.KeyBackspace)
+		tester.Key(0, input.KeyBackspace)
 	}
 	tester.Frame()
 	heldPill, _ := tester.Find("Search")
@@ -270,7 +270,7 @@ func TestReturnRightAfterWritingEntersWhatIsWritten(t *testing.T) {
 	settle(tester)
 	tester.Type("b")
 	tester.Frame()
-	tester.Key(0, ui.KeyEnter)
+	tester.Key(0, input.KeyEnter)
 	settle(tester)
 	if !slices.Contains(library.calls, "open found 8 ab") {
 		t.Fatalf("Return should enter what the words written rank first: %v.", library.calls)
@@ -296,7 +296,7 @@ func TestTypingDebouncesAndMovesCardsWithPillTogether(t *testing.T) {
 	tester.Type("z")
 	tester.Advance(writingQuiet / 3)
 	tester.Frame()
-	tester.Key(0, ui.KeyBackspace)
+	tester.Key(0, input.KeyBackspace)
 	settle(tester)
 	if got := shownBlocks(state); !slices.Equal(got, beforeBlocks) {
 		t.Fatalf("Cancelling within debounce should leave blocks unchanged: got %v, want %v.", got, beforeBlocks)

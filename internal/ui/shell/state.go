@@ -5,8 +5,9 @@ import (
 
 	"github.com/caelyreth/incipit/internal/app/settings"
 	"github.com/caelyreth/incipit/internal/ui/components"
+	"github.com/caelyreth/incipit/internal/ui/page"
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/ui"
 )
 
 // Command is one of the app's commands: what it is called, the group it
@@ -63,11 +64,11 @@ type ToolbarBindings struct {
 }
 
 type State struct {
-	// root is the shell's outermost element, for where the focus is.
-	root ui.Handle
-	// dockHandle is the writing actions, which float over the window
+	// rootKey is the shell's outermost element key, for where the focus is.
+	rootKey ui.NodeKey
+	// dockKey is the writing actions key, which float over the window
 	// outside root (components.Floating).
-	dockHandle ui.Handle
+	dockKey ui.NodeKey
 
 	Appearance settings.PresentationState
 	Settings   theme.Settings
@@ -94,11 +95,11 @@ type State struct {
 	Toolbar       ToolbarState
 
 	// Sheet draws an open column's page, as frame sets it.
-	Sheet func(c *ui.Context, page Page, frame SheetFrame)
+	Sheet func(c *ui.Ctx, page Page, frame SheetFrame)
 	// Thumbnail is the small picture a card shows of a sheet's first
 	// figure, by its media id, as far as it has come: nil while it is
 	// read, and false where it cannot show. Nil shows each one's place.
-	Thumbnail func(media string, now time.Time) (*ui.Bitmap, bool)
+	Thumbnail func(media string, now time.Time) (*page.DecodedImage, bool)
 	// SelectColumn brings a column in front, CloseColumnID closes one,
 	// and SplitColumnID opens its sheet again beside it.
 	SelectColumn  func(column string)
@@ -159,6 +160,6 @@ func New() *State {
 	}
 }
 
-func (s *State) animate(c *ui.Context) bool {
+func (s *State) animate(c *ui.Ctx) bool {
 	return s != nil && components.MotionEnabled(c, s.Appearance.Motion)
 }

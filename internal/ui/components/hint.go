@@ -63,7 +63,7 @@ func Hint(c *ui.Ctx, semantic theme.Theme, el ui.Handle, label, binding string, 
 		hovered := st.hovered.Get(c)
 		shown := st.shown.Get(c)
 
-		el = el.OnHover(func(entered bool) {
+		el = el.AddOnHover(func(entered bool) {
 			st.hovered.Set(entered)
 			if !entered {
 				st.shown.Set(false)

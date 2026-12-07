@@ -2,6 +2,7 @@ package components
 
 import (
 	"math"
+	"sync"
 
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/ekesti/etch/gfx/geom"
@@ -10,39 +11,74 @@ import (
 	"github.com/ekesti/etch/ui"
 )
 
+type dashedKey struct {
+	w, h, radius, width float32
+}
+
+var (
+	dashedMu    sync.RWMutex
+	dashedCache = map[dashedKey][4][]paint.PathCmd{}
+)
+
 // DashedOutline strokes a dashed outline width wide just inside r, its
 // corners rounded by radius.
 func DashedOutline(p *paint.Painter, r geom.RectF, radius, width float32, color ui.Color) {
+	if p == nil || width <= 0 || color.A <= 0 {
+		return
+	}
 	inset := width / 2
-	x, y, w, h := float32(r.X)+inset, float32(r.Y)+inset, float32(r.W)-width, float32(r.H)-width
+	x, y, w, h := inset, inset, float32(r.W)-width, float32(r.H)-width
 	radius = max(0, min(radius-inset, w/2, h/2))
 	if w <= 0 || h <= 0 {
 		return
 	}
-	dash, gap := 4*width, 3*width
-	corners := [4][2]float32{
-		{x + radius, y + radius}, {x + w - radius, y + radius},
-		{x + w - radius, y + h - radius}, {x + radius, y + h - radius},
-	}
-	sides := [4]float32{w - 2*radius, h - 2*radius, w - 2*radius, h - 2*radius}
-	col := color.Paint()
-	for side := range 4 {
-		from := float64(225+90*side) * math.Pi / 180
-		length := sides[side] + float32(math.Pi)*radius/2
-		n := max(1, float32(math.Round(float64(length/(dash+gap)))))
-		scale := length / (n * (dash + gap))
+	key := dashedKey{w: w, h: h, radius: radius, width: width}
+	dashedMu.RLock()
+	cmds, ok := dashedCache[key]
+	dashedMu.RUnlock()
+	if !ok {
+		dash, gap := 4*width, 3*width
+		corners := [4][2]float32{
+			{x + radius, y + radius}, {x + w - radius, y + radius},
+			{x + w - radius, y + h - radius}, {x + radius, y + h - radius},
+		}
+		sides := [4]float32{w - 2*radius, h - 2*radius, w - 2*radius, h - 2*radius}
 		var run paint.PathBuilder
-		start := corners[side]
-		end := corners[(side+1)%4]
-		arc(&run, start, radius, from, from+math.Pi/4, true)
-		arc(&run, end, radius, from+math.Pi/4, from+math.Pi/2, false)
-		strokeStyled(p, run.Commands(), svg.StrokeStyle{
-			Width:      width,
-			Cap:        svg.CapButt,
-			Join:       svg.JoinMiter,
-			DashArray:  []float32{dash * scale, gap * scale},
-			DashOffset: dash * scale / 2,
-		}, col)
+		for side := range 4 {
+			from := float64(225+90*side) * math.Pi / 180
+			length := sides[side] + float32(math.Pi)*radius/2
+			n := max(1, float32(math.Round(float64(length/(dash+gap)))))
+			scale := length / (n * (dash + gap))
+			run.Reset()
+			start := corners[side]
+			end := corners[(side+1)%4]
+			arc(&run, start, radius, from, from+math.Pi/4, true)
+			arc(&run, end, radius, from+math.Pi/4, from+math.Pi/2, false)
+			st := svg.StrokeStyle{
+				Width:      width,
+				Cap:        svg.CapButt,
+				Join:       svg.JoinMiter,
+				DashArray:  []float32{dash * scale, gap * scale},
+				DashOffset: dash * scale / 2,
+			}
+			cmds[side] = svg.ExpandStroke(run.Commands(), st)
+		}
+		dashedMu.Lock()
+		if len(dashedCache) >= 256 {
+			clear(dashedCache)
+		}
+		dashedCache[key] = cmds
+		dashedMu.Unlock()
+	}
+	col := color.Paint()
+	if r.X != 0 || r.Y != 0 {
+		p.PushTranslate(float32(r.X), float32(r.Y))
+		defer p.PopTransform()
+	}
+	for side := range 4 {
+		if len(cmds[side]) > 0 {
+			p.FillPath(cmds[side], paint.FillNonZero, col)
+		}
 	}
 }
 
@@ -66,6 +102,17 @@ func arc(path *paint.PathBuilder, center [2]float32, radius float32, a0, a1 floa
 		x1+k*float32(math.Sin(a1)), y1-k*float32(math.Cos(a1)),
 		x1, y1,
 	)
+}
+
+// StrokeDashed strokes cmds as a dashed outline of width, dash, and gap DIPs.
+func StrokeDashed(p *paint.Painter, cmds []paint.PathCmd, width, dash, gap float32, color ui.Color) {
+	strokeStyled(p, cmds, svg.StrokeStyle{
+		Width:      width,
+		Cap:        svg.CapButt,
+		Join:       svg.JoinMiter,
+		DashArray:  []float32{dash, gap},
+		DashOffset: dash / 2,
+	}, color.Paint())
 }
 
 // DropFrame is where something dragged would land: a dashed outline in the

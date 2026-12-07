@@ -2,6 +2,7 @@ package shell
 
 import (
 	"fmt"
+	"image"
 	"slices"
 	"strings"
 	"testing"
@@ -9,8 +10,386 @@ import (
 
 	"github.com/caelyreth/incipit/internal/text/query"
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/geom"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
+	"github.com/ekesti/etch/ui/uitest"
 )
+
+type testRect struct {
+	X, Y, W, H float32
+}
+
+func rectFromGeom(b geom.RectF) testRect {
+	return testRect{X: float32(b.X), Y: float32(b.Y), W: float32(b.W), H: float32(b.H)}
+}
+
+type testAccessNode struct {
+	Name   string
+	Bounds testRect
+	Role   input.AccessRole
+}
+
+type shellTester struct {
+	tv    *uitest.TestView
+	now   time.Time
+	ts    time.Duration
+	lastX float64
+	lastY float64
+	vpW   float64
+	vpH   float64
+	env   input.Env
+}
+
+func newShellTester(t testing.TB, build func(*ui.Ctx), w, h int) *shellTester {
+	t.Helper()
+	st := &shellTester{
+		vpW: float64(w),
+		vpH: float64(h),
+		env: input.Env{Focused: true, Active: true},
+	}
+	tv, err := uitest.NewTestView(func(c *ui.Ctx) {
+		st.now = c.Now()
+		build(c)
+	}, uitest.TestViewOptions{
+		Width:   w,
+		Height:  h,
+		Scale:   1,
+		Backend: "noop",
+	})
+	if err != nil {
+		t.Fatalf("uitest.NewTestView: %v", err)
+	}
+	st.tv = tv
+	tv.Harness.SetAccessibility(true)
+	t.Cleanup(st.Close)
+	return st
+}
+
+func (st *shellTester) Close() {
+	if st != nil && st.tv != nil {
+		st.tv.Close()
+		st.tv = nil
+	}
+}
+
+func (st *shellTester) Now() time.Time { return st.now }
+
+func (st *shellTester) Frame() {
+	st.tv.View.RequestFrame()
+	st.tv.StepFrame(16 * time.Millisecond)
+	st.ts += 16 * time.Millisecond
+}
+
+func (st *shellTester) Advance(d time.Duration) {
+	if d <= 0 {
+		st.tv.StepFrame(0)
+		return
+	}
+	const step = 16 * time.Millisecond
+	rem := d
+	for rem > 0 {
+		chunk := min(step, rem)
+		st.tv.StepFrame(chunk)
+		st.ts += chunk
+		rem -= chunk
+	}
+	st.tv.StepFrame(0)
+}
+
+func (st *shellTester) FramePending() bool {
+	return st.tv.FramePending()
+}
+
+func (st *shellTester) SetSize(w, h int) {
+	st.vpW, st.vpH = float64(w), float64(h)
+	st.tv.Resize(w, h, 1)
+}
+
+func (st *shellTester) SetFocused(focused bool) {
+	st.env.Focused = focused
+	st.tv.SetEnv(st.env, input.EnvFocused)
+}
+
+func (st *shellTester) SetTitleBar(tb input.TitleBar) {
+	st.env.TitleBar = tb
+	st.tv.SetEnv(st.env, input.EnvTitleBar)
+}
+
+func (st *shellTester) SetPreferences(prefs input.Preferences) {
+	st.env.Preferences = prefs
+	st.tv.SetEnv(st.env, input.EnvPreferences)
+}
+
+func (st *shellTester) Move(x, y float32) {
+	st.lastX, st.lastY = float64(x), float64(y)
+	st.tv.MoveTo(float64(x), float64(y))
+}
+
+func (st *shellTester) Press(x, y float32) {
+	st.lastX, st.lastY = float64(x), float64(y)
+	st.tv.SendEvent(input.SurfaceEvent{Kind: input.PointerMove, X: float64(x), Y: float64(y), Timestamp: st.ts})
+	st.tv.SendEvent(input.SurfaceEvent{Kind: input.PointerDown, X: float64(x), Y: float64(y), Button: 0, Clicks: 1, Timestamp: st.ts})
+}
+
+func (st *shellTester) Release(x, y float32) {
+	st.lastX, st.lastY = float64(x), float64(y)
+	st.tv.SendEvent(input.SurfaceEvent{Kind: input.PointerMove, X: float64(x), Y: float64(y), Buttons: 1, Timestamp: st.ts})
+	st.tv.SendEvent(input.SurfaceEvent{Kind: input.PointerUp, X: float64(x), Y: float64(y), Button: 0, Clicks: 1, Timestamp: st.ts})
+}
+
+func (st *shellTester) ClickAt(x, y float32, mods ...input.Modifiers) {
+	var m input.Modifiers
+	for _, mod := range mods {
+		m |= mod
+	}
+	st.lastX, st.lastY = float64(x), float64(y)
+	st.tv.SendEvent(input.SurfaceEvent{Kind: input.PointerMove, X: float64(x), Y: float64(y), Mods: m, Timestamp: st.ts})
+	st.tv.SendEvent(input.SurfaceEvent{Kind: input.PointerDown, X: float64(x), Y: float64(y), Button: 0, Clicks: 1, Mods: m, Timestamp: st.ts})
+	st.tv.SendEvent(input.SurfaceEvent{Kind: input.PointerUp, X: float64(x), Y: float64(y), Button: 0, Clicks: 1, Mods: m, Timestamp: st.ts})
+}
+
+func (st *shellTester) RightClickAt(x, y float32) {
+	st.lastX, st.lastY = float64(x), float64(y)
+	st.tv.RightClickAt(float64(x), float64(y))
+}
+
+func (st *shellTester) Scroll(x, y, dx, dy float32) {
+	st.lastX, st.lastY = float64(x), float64(y)
+	st.tv.SendEvent(input.SurfaceEvent{Kind: input.PointerMove, X: float64(x), Y: float64(y), Timestamp: st.ts})
+	st.tv.SendEvent(input.SurfaceEvent{Kind: input.PointerScroll, X: float64(x), Y: float64(y), DX: float64(dx), DY: float64(dy), Precise: true, Timestamp: st.ts})
+	st.tv.StepFrame(16 * time.Millisecond)
+	st.ts += 16 * time.Millisecond
+}
+
+func (st *shellTester) Wheel(x, y, dx, dy float32) {
+	st.lastX, st.lastY = float64(x), float64(y)
+	st.tv.SendEvent(input.SurfaceEvent{Kind: input.PointerMove, X: float64(x), Y: float64(y), Timestamp: st.ts})
+	st.tv.SendEvent(input.SurfaceEvent{Kind: input.PointerScroll, X: float64(x), Y: float64(y), DX: float64(dx), DY: float64(dy), Precise: false, Timestamp: st.ts})
+}
+
+func (st *shellTester) Key(mods input.Modifiers, key input.Key) {
+	st.tv.PressKey(key, mods)
+}
+
+func (st *shellTester) Type(s string) {
+	st.tv.TypeText(s)
+}
+
+func (st *shellTester) TypeKey(mods input.Modifiers, key input.Key, s string) {
+	st.tv.SendEvent(input.SurfaceEvent{Kind: input.KeyPressed, Key: key, Mods: mods, Text: s, Timestamp: st.ts})
+	if s != "" && mods&(input.ModCtrl|input.ModSuper|input.ModAlt) == 0 {
+		st.tv.SendEvent(input.SurfaceEvent{Kind: input.TextInput, Text: s, Timestamp: st.ts})
+	}
+	st.tv.SendEvent(input.SurfaceEvent{Kind: input.KeyReleased, Key: key, Mods: mods, Timestamp: st.ts})
+	st.tv.StepFrame(16 * time.Millisecond)
+	st.ts += 16 * time.Millisecond
+}
+
+func (st *shellTester) clipBounds(b geom.RectF) geom.RectF {
+	if st.vpW <= 0 || st.vpH <= 0 {
+		return b
+	}
+	// Intersect partially visible widgets with the clipped window viewport.
+	if b.X < st.vpW && b.X+b.W > 0 && b.Y < st.vpH && b.Y+b.H > 0 {
+		x0 := max(b.X, 0)
+		y0 := max(b.Y, 0)
+		x1 := min(b.X+b.W, st.vpW)
+		y1 := min(b.Y+b.H, st.vpH)
+		if x1 > x0 && y1 > y0 {
+			return geom.RectF{X: x0, Y: y0, W: x1 - x0, H: y1 - y0}
+		}
+	}
+	return b
+}
+
+func (st *shellTester) findExact(label string) (uitest.Node, bool) {
+	all := st.tv.FindAllByText(label)
+	if len(all) == 0 {
+		return uitest.Node{}, false
+	}
+	pick := all[0]
+	found := false
+	for _, n := range all {
+		if n.Label == label && n.Role != input.RoleText && n.Role != input.RoleGroup {
+			pick = n
+			found = true
+			break
+		}
+	}
+	if !found {
+		for _, n := range all {
+			if n.Label == label && n.Role != input.RoleText {
+				pick = n
+				found = true
+				break
+			}
+		}
+	}
+	if !found {
+		for _, n := range all {
+			if n.Label == label || n.Text == label {
+				pick = n
+				break
+			}
+		}
+	}
+	pick.Bounds = st.clipBounds(pick.Bounds)
+	return pick, true
+}
+
+func (st *shellTester) Find(label string) (testRect, bool) {
+	st.tv.View.RequestFrame()
+	st.tv.StepFrame(0)
+	n, ok := st.findExact(label)
+	if !ok {
+		return testRect{}, false
+	}
+	return rectFromGeom(n.Bounds), true
+}
+
+func (st *shellTester) Click(label string) error {
+	st.tv.View.RequestFrame()
+	st.tv.StepFrame(0)
+	if n, ok := st.findExact(label); ok {
+		cx, cy := n.Center()
+		st.ClickAt(float32(cx), float32(cy))
+		return nil
+	}
+	return fmt.Errorf("shellTester: %q not found in %v", label, st.Texts())
+}
+
+func (st *shellTester) RightClick(label string) error {
+	st.tv.View.RequestFrame()
+	st.tv.StepFrame(0)
+	if n, ok := st.findExact(label); ok {
+		st.tv.RightClick(n)
+		return nil
+	}
+	return fmt.Errorf("shellTester: %q not found in %v", label, st.Texts())
+}
+
+func (st *shellTester) Texts() []string {
+	var out []string
+	seen := make(map[string]bool)
+	add := func(s string) {
+		if s != "" && !seen[s] {
+			seen[s] = true
+			out = append(out, s)
+		}
+	}
+	if tree := st.tv.AccessTree(); tree != nil {
+		for _, an := range tree.Nodes {
+			add(an.Label)
+			add(an.Value)
+		}
+	}
+	for _, n := range st.tv.FindAllByText(" ") {
+		add(n.Text)
+		add(n.Label)
+	}
+	for _, info := range st.tv.View.Dev().TreeSnapshot() {
+		add(info.Text)
+		add(info.Label)
+	}
+	return out
+}
+
+func (st *shellTester) HasText(sub string) bool {
+	if _, ok := st.findExact(sub); ok {
+		return true
+	}
+	for _, txt := range st.Texts() {
+		if strings.Contains(txt, sub) {
+			return true
+		}
+	}
+	return false
+}
+
+func (st *shellTester) Focused(label string) bool {
+	n, ok := st.tv.FocusedNode()
+	if !ok {
+		return false
+	}
+	return n.Label == label || n.Text == label || strings.Contains(n.Label, label)
+}
+
+func (st *shellTester) AccessAll() []testAccessNode {
+	tree := st.tv.AccessTree()
+	if tree == nil {
+		return nil
+	}
+	out := make([]testAccessNode, 0, len(tree.Nodes))
+	for _, an := range tree.Nodes {
+		out = append(out, testAccessNode{
+			Name:   an.Label,
+			Bounds: rectFromGeom(st.clipBounds(an.Bounds)),
+			Role:   an.Role,
+		})
+	}
+	return out
+}
+
+func (st *shellTester) menuNodes() []uitest.Node {
+	var items []uitest.Node
+	for _, role := range []input.AccessRole{input.RoleMenuItem, input.RoleMenuItemCheckBox, input.RoleMenuItemRadio} {
+		items = append(items, st.tv.FindAllByRole(role)...)
+	}
+	return items
+}
+
+func (st *shellTester) Menu() []string {
+	items := st.menuNodes()
+	out := make([]string, 0, len(items))
+	seen := make(map[string]bool, len(items))
+	for _, it := range items {
+		label := it.Label
+		if label == "" {
+			label = it.Text
+		}
+		if label != "" && !seen[label] {
+			seen[label] = true
+			out = append(out, label)
+		}
+	}
+	return out
+}
+
+func (st *shellTester) ChooseMenuItem(path ...string) error {
+	settle(st)
+	for i, label := range path {
+		var matched uitest.Node
+		var found bool
+		for _, it := range st.menuNodes() {
+			if it.Label == label || it.Text == label {
+				matched = it
+				found = true
+				break
+			}
+		}
+		if !found {
+			return fmt.Errorf("shellTester: menu item %q not found in %v", label, st.Menu())
+		}
+		if i < len(path)-1 {
+			st.tv.Hover(matched)
+			st.Advance(200 * time.Millisecond)
+			st.Frame()
+			settle(st)
+			continue
+		}
+		st.tv.Click(matched)
+	}
+	return nil
+}
+
+func (st *shellTester) CloseMenu() {
+	st.tv.PressKey(input.KeyEscape)
+}
+
+func (st *shellTester) Image() image.Image {
+	return st.tv.Snapshot()
+}
 
 // openState is the shell with a sheet open, the window on the desk.
 func openState() *State {
@@ -21,21 +400,40 @@ func openState() *State {
 	return state
 }
 
-func settle(tester *ui.Tester) {
-	for range 30 {
-		tester.Advance(50 * time.Millisecond)
-		tester.Frame()
+func settle(tester *shellTester) {
+	tester.Frame()
+	idle := 0
+	timerTicks := 0
+	for range 120 {
+		tester.tv.StepFrame(16 * time.Millisecond)
+		tester.ts += 16 * time.Millisecond
+		surf := tester.tv.Harness.Surface
+		mot := surf.Motion()
+		tbl := surf.Bindings()
+		pendingScopes := tbl != nil && tbl.Scopes.Count() > 0
+		hasShortTimer := surf.ActiveTimerCount() > 0 && timerTicks < 35
+		if hasShortTimer {
+			timerTicks++
+		}
+		if !tester.FramePending() && mot.ActiveCount() == 0 && mot.PendingSettleCount() == 0 && !pendingScopes && !hasShortTimer {
+			idle++
+			if idle >= 2 {
+				return
+			}
+		} else {
+			idle = 0
+		}
 	}
 }
 
 // onField is the shell on its field, its library the fake one, the
 // window w by h.
-func onField(t *testing.T, w, h int) (*State, *fakeLibrary, *ui.Tester) {
+func onField(t *testing.T, w, h int) (*State, *fakeLibrary, *shellTester) {
 	t.Helper()
 	state, library := libraryState()
 	library.desk = state
 	state.ShowField()
-	tester := ui.NewTester(state.View, w, h)
+	tester := newShellTester(t, state.View, w, h)
 	settle(tester)
 	return state, library, tester
 }
@@ -479,8 +877,8 @@ func (f *fakeSettings) Sections(find SettingsFind) []SettingsSection {
 	return out
 }
 
-func (f *fakeSettings) SectionView(c *ui.Context, _ theme.Theme, id string, _ SettingsFind) {
-	ui.Text(c, id+" rows")
+func (f *fakeSettings) SectionView(c *ui.Ctx, _ theme.Theme, id string, _ SettingsFind) {
+	ui.Text(c, id+" rows", ui.TextStyle{})
 	if f.grow > 0 {
 		if f.drawn == nil {
 			f.drawn = map[string]time.Time{}
@@ -489,30 +887,29 @@ func (f *fakeSettings) SectionView(c *ui.Context, _ theme.Theme, id string, _ Se
 			f.drawn[id] = c.Now()
 		}
 		if h := f.grow * (1 + float32(c.Now().Sub(f.drawn[id])/(16*time.Millisecond))); h < f.tall {
-			ui.Box(c).Height(h)
-			c.AnimationFrame()
+			ui.Box(c.Key("grow")).H(ui.Px(h))
+			invalidate(c)
 		} else {
-			ui.Box(c).Height(f.tall)
+			ui.Box(c.Key("grow")).H(ui.Px(f.tall))
 		}
 		return
 	}
 	if id == "Appearance/Theme" && f.showTheme {
-		btn := ui.ButtonBase(c.Key("choose-theme")).Size(160, 40).Label("Choose Theme")
-		if btn.Clicked() {
-			f.themeClicks++
-		}
-		btn.Children(func() { ui.Text(c, "Choose Theme") })
-		ui.Box(c).Height(f.tall)
+		btn := ui.Row(c.Key("choose-theme")).Size(ui.Px(160), ui.Px(40)).
+			Access(ui.Access{Role: input.RoleButton, Label: "Choose Theme", Actions: input.ActionPress}).
+			OnClick(func(*ui.InputEvent) { f.themeClicks++ })
+		btn.Body(func() { ui.Text(c, "Choose Theme", ui.TextStyle{}) })
+		ui.Box(c.Key("tall")).H(ui.Px(f.tall))
 	}
 	if id == "Keymap/Keys" {
-		ui.Box(c).Height(f.tall)
+		ui.Box(c.Key("tall")).H(ui.Px(f.tall))
 	}
 }
 
 func (f *fakeSettings) Away() { f.away++ }
 
 // KeyName spells a chord by its modifiers' bits and its key's number.
-func (f *fakeSettings) KeyName(mods ui.Modifiers, key ui.Key) (string, bool) {
+func (f *fakeSettings) KeyName(mods input.Modifiers, key input.Key) (string, bool) {
 	return fmt.Sprintf("m%dk%d", mods, key), true
 }
 

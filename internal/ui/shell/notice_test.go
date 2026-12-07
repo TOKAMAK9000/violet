@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // What moves a sheet says so in the stats' place, with Undo: pressed, the
@@ -32,9 +32,9 @@ func TestCommandZUndoesAndTheQueryEndsTheNotice(t *testing.T) {
 	state, library, tester := onField(t, 1260, 850)
 	state.moveSheets([]string{"7"}, "1")
 	settle(tester)
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	settle(tester)
-	tester.Key(ui.Cmd, ui.KeyZ)
+	tester.Key(primaryMod(), input.KeyZ)
 	settle(tester)
 	if n := len(library.calls); n == 0 || !strings.HasPrefix(library.calls[n-1], "move 7 to ") || state.field.notice != nil {
 		t.Fatalf("⌘Z should move the sheet back: %v.", library.calls)
@@ -57,8 +57,8 @@ func TestTheKeysGoAlongTheActions(t *testing.T) {
 		t.Fatal(err)
 	}
 	settle(tester)
-	tester.Key(0, ui.KeyDown)
-	tester.Key(0, ui.KeyEnter)
+	tester.Key(0, input.KeyDown)
+	tester.Key(0, input.KeyEnter)
 	settle(tester)
 	if !slices.ContainsFunc(library.calls, func(c string) bool { return strings.HasPrefix(c, "new sheet") }) || state.field.acting {
 		t.Fatalf("Down and Return should make a new sheet and close the actions: %v.", library.calls)
@@ -170,7 +170,7 @@ func TestFailedLibraryMutationsDoNotPushUndoAndRespectFocusedTextField(t *testin
 	}
 
 	// Pressing Escape moves focus from the search pill to the library field.
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	settle(tester)
 	if !state.FieldUndoes() {
 		t.Fatal("FieldUndoes should be true on the library field after Escape")
@@ -184,7 +184,7 @@ func TestFailedLibraryMutationsDoNotPushUndoAndRespectFocusedTextField(t *testin
 	}
 	state.ShowSettings()
 	settle(tester)
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	settle(tester)
 
 	// Focusing the search pill puts textFocused=true so FieldUndoes is false.

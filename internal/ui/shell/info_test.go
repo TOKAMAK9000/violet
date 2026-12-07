@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // Pressing the counts at the desk's foot shows the sheet's information,
@@ -17,7 +17,7 @@ func TestTheCountsShowTheSheetsInformation(t *testing.T) {
 		SheetItem: SheetItem{ID: "1", Title: "Chapter", Created: now.AddDate(-2, 0, 0), Updated: now, Words: 1204},
 		Place:     "Novel", Characters: 6021,
 	}
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 	tester.Click("3 words")
 	settle(tester)
@@ -35,7 +35,7 @@ func TestTheCountsShowTheSheetsInformation(t *testing.T) {
 	if tester.HasText("CJK characters") || tester.HasText("Tasks") {
 		t.Fatal("What a sheet has none of should not be told.")
 	}
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	settle(tester)
 	if state.InfoShown() || tester.HasText("No record yet") {
 		t.Fatal("Escape should put the information away.")

@@ -1,9 +1,12 @@
 package shell
 
 import (
+	"math"
+
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // chromeButton is one of the shell's icon buttons on the desk's column
@@ -19,7 +22,7 @@ type chromeButton struct {
 	action              func()
 }
 
-func (b chromeButton) view(c *ui.Context, semantic theme.Theme, animate bool) ui.Element {
+func (b chromeButton) view(c *ui.Ctx, semantic theme.Theme, animate bool) ui.Handle {
 	tooltip := b.tooltip
 	if tooltip == "" {
 		tooltip = b.label
@@ -38,48 +41,120 @@ func (b chromeButton) view(c *ui.Context, semantic theme.Theme, animate bool) ui
 
 // laneCircleButton is a round field-lane control button sized size wide,
 // its hint, hint and its key binding, standing past it, into the field.
-func laneCircleButton(c *ui.Context, semantic theme.Theme, key string, icon components.IconName, label, hint, binding string, selected bool, size float32, animate bool) ui.Element {
-	btn := ui.ButtonBase(c.Key(key)).Size(size, size).Radius(size / 2).
-		AlignItems(ui.Center).Justify(ui.Center).FocusRing(false).KeepFocus().Label(label).Selected(selected)
+func laneCircleButton(c *ui.Ctx, semantic theme.Theme, key string, icon components.IconName, label, hint, binding string, selected bool, size float32, animate bool, onClick func()) ui.Handle {
+	hovered := ui.Use(c.Key(key), func() *bool { return new(bool) })
+	btn := ui.Box(c.Key(key)).Size(ui.Px(size), ui.Px(size)).Radius(size/2).
+		Align(ui.AlignCenter, ui.AlignCenter).PreserveFocus().Cursor(input.CursorPointer).
+		OnHover(hoverSetter(c, hovered)).
+		Access(ui.Access{
+			Role:    input.RoleButton,
+			Label:   label,
+			Actions: input.ActionPress,
+		}).
+		OnClick(func(ev *ui.InputEvent) {
+			ev.StopPropagation()
+			if onClick != nil {
+				onClick()
+			}
+		})
 	components.Hint(c, semantic, btn, hint, binding, components.HintAfter)
-	hover := components.HoverAmount(btn, btn.Hovered(), animate)
+	hover := hoverAmount(c, btn, *hovered, animate)
 	// The place the field shows stands inverse among them.
-	on := map[bool]float32{true: 1}[selected]
+	on := float32(0)
+	if selected {
+		on = 1
+	}
 	if animate {
-		on = components.Follow(btn, "selected", on, components.MotionQuick)
+		on = followHandle(c, btn, "selected", on, components.MotionQuick, animate)
 	}
 	ground := components.Blend(semantic.Surface.Page, semantic.Surface.Inverse, on)
 	ink := components.Blend(semantic.Icon.Muted, semantic.Text.OnInverse, on)
-	rim := semantic.Border.Variant.Alpha(1 - on)
-	btn.Background(components.Blend(ground, semantic.GhostElement.Hover, hover)).Border(1, rim)
-	btn.Children(func() {
-		ui.Icon(c, icon.SVG()).FontSize(size / 2).TextColor(ink)
+	rim := semantic.Border.Variant.WithAlpha(1 - on)
+	btn.Bg(components.Blend(ground, semantic.GhostElement.Hover, hover)).
+		Border(ui.Border{Width: 1, Color: rim})
+	btn.Body(func() {
+		components.Icon(c, icon.SVG(), size/2, ink)
 	})
 	return btn
+}
+
+type miniCloseSlot struct {
+	hovered bool
+	pressed bool
+	fired   bool
+	downX   float32
+	downY   float32
 }
 
 // miniCloseButton renders a compact round × icon button with a faded hover
 // fill, used on kept bookmarks and query ribbons.
 func miniCloseButton(
-	c *ui.Context,
+	c *ui.Ctx,
 	semantic theme.Theme,
 	key, label, tooltip string,
 	size, glyph float32,
 	ink, hoverFill ui.Color,
 	animate bool,
 	onClick func(),
-) ui.Element {
-	btn := ui.ButtonBase(c.Key(key)).Size(size, size).Radius(size / 2).
-		AlignItems(ui.Center).Justify(ui.Center).FocusRing(false).KeepFocus().
-		Label(label)
+) ui.Handle {
+	slot := ui.Use(c.Key(key), func() *miniCloseSlot { return &miniCloseSlot{} })
+	btn := ui.Box(c.Key(key)).Size(ui.Px(size), ui.Px(size)).Radius(size/2).
+		Align(ui.AlignCenter, ui.AlignCenter).PreserveFocus().Cursor(input.CursorPointer).
+		OnHover(hoverSetter(c, &slot.hovered)).
+		Access(ui.Access{
+			Role:    input.RoleButton,
+			Label:   label,
+			Actions: input.ActionPress,
+		}).
+		Input(ui.Input{
+			Opaque:        true,
+			PreserveFocus: true,
+			OnPointerDown: func(ev *ui.InputEvent) {
+				if ev == nil || ev.Button != 0 {
+					return
+				}
+				slot.pressed = true
+				slot.fired = false
+				slot.downX, slot.downY = ev.WindowX, ev.WindowY
+				ev.SetCapture()
+				ev.PreventDefault()
+				ev.StopPropagation()
+			},
+			OnPointerUp: func(ev *ui.InputEvent) {
+				if !slot.pressed || ev == nil || ev.Button != 0 {
+					return
+				}
+				wasPressed := slot.pressed
+				slot.pressed = false
+				ev.ReleaseCapture()
+				ev.StopPropagation()
+				if wasPressed && math.Hypot(float64(ev.WindowX-slot.downX), float64(ev.WindowY-slot.downY)) <= input.TouchSlop {
+					slot.fired = true
+					if onClick != nil {
+						onClick()
+					}
+					invalidate(c)
+				}
+			},
+			OnPointerCancel: func(*ui.InputEvent) {
+				slot.pressed = false
+			},
+		}).
+		OnClick(func(ev *ui.InputEvent) {
+			ev.StopPropagation()
+			if slot.fired {
+				slot.fired = false
+				return
+			}
+			if onClick != nil {
+				onClick()
+			}
+		})
 	components.Hint(c, semantic, btn, tooltip, "", components.HintAbove)
-	near := components.HoverAmount(btn, btn.Hovered(), animate)
-	btn.Background(components.Blend(hoverFill.Alpha(0), hoverFill, near))
-	if btn.Clicked() && onClick != nil {
-		onClick()
-	}
-	btn.Children(func() {
-		ui.Icon(c, components.IconClose.SVG()).FontSize(glyph).TextColor(ink)
+	near := hoverAmount(c, btn, slot.hovered, animate)
+	btn.Bg(components.Blend(hoverFill.WithAlpha(0), hoverFill, near))
+	btn.Body(func() {
+		components.Icon(c, components.IconClose.SVG(), glyph, ink)
 	})
 	return btn
 }

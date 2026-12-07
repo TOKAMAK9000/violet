@@ -7,7 +7,8 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // The scrubber stands in for the strip's scroll bar: an overview of the
@@ -32,8 +33,10 @@ const (
 // was, and how many times it has moved, the last
 // of which its stay counts from.
 type scrubState struct {
-	x     float32
-	moves int
+	x        float32
+	movedAt  time.Time
+	hovered  bool
+	dragging bool
 	// drawn is whether the scrubber was drawn in the last frame.
 	drawn bool
 }
@@ -50,7 +53,7 @@ type scrubState struct {
 // is uncovered above it as the scrubber grows and fades in once there is
 // room for it, its corners rounding to a panel's; a guard dims the desk
 // behind it. Closing runs the same way back.
-func (s *State) deskFoot(c *ui.Context, semantic theme.Theme, gutter float32, animate bool) {
+func (s *State) deskFoot(c *ui.Ctx, semantic theme.Theme, gutter float32, animate bool) {
 	s.noteClosed()
 	spans := s.desk.spans
 	sw := &s.desk.switcher
@@ -68,49 +71,52 @@ func (s *State) deskFoot(c *ui.Context, semantic theme.Theme, gutter float32, an
 		track = min(scrubWidth*k, float32(len(spans))*scrubHeight*k*2)
 		f = track / max(total, 1)
 	}
-	view := s.desk.viewport.W - 2*gutter
-	if s.desk.strip.X != s.desk.scrub.x {
-		s.desk.scrub.x = s.desk.strip.X
-		s.desk.scrub.moves++
+	stripX := s.stripX()
+	view := float32(s.desk.viewport.W) - 2*gutter
+	if stripX != s.desk.scrub.x {
+		s.desk.scrub.x = stripX
+		s.desk.scrub.movedAt = c.Now()
 	}
 	if len(spans) < 2 && !open && sw.grown < 0.001 {
 		s.desk.scrub.drawn = false
 		return
 	}
-	bar := ui.Column(c).Key("desk-scrubber").Absolute().Left(gutter).Bottom(gutter).
-		Clip().
-		Background(semantic.Surface.Elevated).Border(components.Rim, semantic.Border.Default).
-		Role(ui.RoleGroup).Label(locales.DeskOverview())
+	bar := ui.Col(c.Key("desk-scrubber")).Float().InsetLeft(gutter).InsetBottom(gutter).
+		Clip(ui.ClipRounded).
+		Bg(semantic.Surface.Elevated).Border(ui.Border{Width: components.Rim, Color: semantic.Border.Default}).
+		Access(ui.Access{Role: input.RoleGroup, Label: locales.DeskOverview()})
 	// grown is how far open the switcher is, 0 to 1, the guard, the
 	// corners and the body following it.
-	grown := float32(0)
-	if open {
-		grown = 1
-	}
+	grown := boolFloat(open)
 	if animate {
 		if !s.desk.scrub.drawn {
 			// Not drawn until the switcher opens, as with a sheet alone on
 			// the desk: it grows from closed all the same.
-			bar.Jump("grown", 0)
+			jumpHandle(c, bar, "grown", 0)
 		}
-		grown = components.Follow(bar, "grown", grown, switchMotion)
+		grown = followHandle(c, bar, "grown", grown, switchMotion, true)
 	}
 	s.desk.scrub.drawn = true
 	sw.grown = grown
-	bar.Radius(lerp(6*k, theme.DefaultControls.Scaled(scale).DockRadius, grown))
+	bar = bar.Radius(lerp(6*k, theme.DefaultControls.Scaled(scale).DockRadius, grown))
 	if grown > 0.001 {
-		guard := ui.Box(c).Key("switch-guard").Absolute().Left(0).Right(0).Top(0).Bottom(0).ZIndex(1).
-			Background(semantic.Surface.Background.Alpha(guardDim * grown))
+		guard := ui.Box(c.Key("switch-guard")).Float().Fill().ZOrder(1).
+			Bg(semantic.Surface.Background.WithAlpha(guardDim * grown))
 		if !open {
-			guard.IgnoreInput(true)
-		} else if guard.Label(locales.CloseSwitcher()).Pressed() {
-			s.closeSwitcher()
+			guard.PassThrough().Disabled(true)
+		} else {
+			guard.Access(ui.Access{Role: input.RoleButton, Label: locales.CloseSwitcher(), Actions: input.ActionPress}).
+				Input(ui.Input{OnPointerDown: func(*ui.InputEvent) { s.closeSwitcher() }})
 		}
 	}
-	// The stay counts from the strip's last move: the value reaches the
-	// moves so far scrubLinger after the last.
-	rest := bar.AnimateTo("scrub-rest", float32(s.desk.scrub.moves), ui.Animation{Duration: scrubLinger})
-	moving := rest != float32(s.desk.scrub.moves)
+	// The stay counts from the strip's last move for scrubLinger.
+	moving := false
+	if !s.desk.scrub.movedAt.IsZero() {
+		if rem := scrubLinger - c.Now().Sub(s.desk.scrub.movedAt); rem > 0 {
+			moving = true
+			after(c, "scrub-rest", rem)
+		}
+	}
 	width := switchWidth * k
 	// The body's room: the desk's height less the field, the gaps and the
 	// foot, so it never overflows the panel.
@@ -119,7 +125,7 @@ func (s *State) deskFoot(c *ui.Context, semantic theme.Theme, gutter float32, an
 	// The foot stands further in as the switcher opens, clear of its edge.
 	foot := lerp(pad, theme.Space12.DIPs(scale), grown)
 	inner := theme.Space12.DIPs(scale)
-	most := max(3*metrics.Height*1.5, s.desk.viewport.H-2*gutter-pad-inner-scrubHeight*k-
+	most := max(3*metrics.Height*1.5, float32(s.desk.viewport.H)-2*gutter-pad-inner-scrubHeight*k-
 		metrics.Height-theme.Space04.DIPs(scale)-3*gap-1-2*components.Rim)
 	// Its size, grown from the scrubber's to the switcher's and back: set
 	// here, not laid out, so it grows from the corner it stands in, the
@@ -133,61 +139,84 @@ func (s *State) deskFoot(c *ui.Context, semantic theme.Theme, gutter float32, an
 	}
 	openH := sw.height
 	if animate {
-		closedW = components.Follow(bar, "closed-w", closedW, components.MotionNormal)
+		closedW = followHandle(c, bar, "closed-w", closedW, components.MotionNormal, true)
 	}
-	bar.Width(lerp(closedW, width, grown)).Height(lerp(closedH, openH, grown))
+	bar = bar.Size(ui.Px(lerp(closedW, width, grown)), ui.Px(lerp(closedH, openH, grown)))
 	if open {
-		bar.Label(locales.GoToSheet())
+		s.desk.scrub.dragging = false
+		bar = bar.Access(ui.Access{Role: input.RoleGroup, Label: locales.GoToSheet()}).
+			OnHover(hoverSetter(c, &s.desk.scrub.hovered))
 	} else {
-		if dx, _, ok := bar.Dragged(); ok && dx != 0 && f > 0 {
-			s.stripAt(s.desk.strip.X + dx/f)
-		}
-		if _, _, ok := bar.DragEnded(); ok && f > 0 {
-			s.settleStrip(s.desk.strip.X)
-		} else if x, _, _ := bar.PointerPosition(); bar.Clicked() && f > 0 {
-			s.scrubTo((x - components.Rim - pad) / f)
-		}
+		bar = bar.OnPan(ui.PanOpts{
+			Slop:       4,
+			Cursor:     input.CursorPointer,
+			DragCursor: input.CursorGrabbing,
+			OnHover:    hoverSetter(c, &s.desk.scrub.hovered),
+			OnClick: func(ev *ui.InputEvent) {
+				if f > 0 {
+					s.scrubTo((ev.LocalX - components.Rim - pad) / f)
+				}
+			},
+			OnPan: func(ev *ui.PanEvent) {
+				switch ev.Phase {
+				case ui.PanStart:
+					s.desk.scrub.dragging = true
+					if ev.StepX != 0 && f > 0 {
+						s.stripAt(s.stripX() + ev.StepX/f)
+					}
+				case ui.PanMove:
+					if ev.StepX != 0 && f > 0 {
+						s.stripAt(s.stripX() + ev.StepX/f)
+					}
+				case ui.PanEnd, ui.PanCancel:
+					s.desk.scrub.dragging = false
+					if f > 0 {
+						s.settleStrip(s.stripX())
+					}
+				}
+			},
+		})
 	}
 	target := float32(0)
-	if open || moving || bar.Hovered() || bar.Dragging() {
+	if open || moving || s.desk.scrub.hovered || s.desk.scrub.dragging {
 		target = 1
 	}
-	shown := target
-	if animate {
-		shown = components.Follow(bar, "scrub-shown", target, components.MotionNormal)
-	}
-	bar.Opacity(max(shown, grown)).ZIndex(2)
+	shown := followHandle(c, bar, "scrub-shown", target, components.MotionNormal, animate)
+	bar = bar.Opacity(ui.F(max(shown, grown))).ZOrder(2)
 	if shown > 0.001 && grown < 0.001 {
 		depth := closedH + 2*gutter
-		ui.Box(c).Key("desk-foot-fade").Absolute().Left(0).Right(0).Bottom(0).Height(depth).
-			IgnoreInput(true).Opacity(shown).
-			Gradient(semantic.Surface.Background.Alpha(0), semantic.Surface.Background, 180)
+		ui.Box(c.Key("desk-foot-fade")).Float().InsetLeft(0).InsetRight(0).InsetBottom(0).H(ui.Px(depth)).
+			PassThrough().Opacity(ui.F(shown)).
+			BgBrush(ui.LinearGradient(180,
+				ui.ColorStop(0, semantic.Surface.Background.WithAlpha(0)),
+				ui.ColorStop(1, semantic.Surface.Background),
+			))
 	}
 	// The body comes in once the scrubber has grown most of the way, and
 	// goes first on the way back.
 	seen := components.Smoothstep((grown - 0.35) / 0.65)
-	bar.Children(func() {
+	bar.Body(func() {
 		// Both stand from the foot, so the scrubber's edge, growing,
 		// uncovers the body from the top.
 		if grown > 0.001 {
-			s.switcherView(c, semantic, components.Within(width, pad), sw.list, animate).Opacity(seen).
-				Absolute().Left(pad).Bottom(foot + scrubHeight*k + gap)
+			s.switcherView(c, semantic, components.Within(width, pad), sw.list, animate).Opacity(ui.F(seen)).
+				Float().InsetLeft(pad).InsetBottom(foot + scrubHeight*k + gap)
 		}
 		// The foot: the overview, a cell for each column, the window's
 		// span over them, and, open, the column the keys are on lit; the
 		// switcher's keys beside it.
-		ui.Box(c).Key("scrub-foot").Absolute().Left(foot).Bottom(foot).Width(components.Within(width, foot)).Height(scrubHeight * k).Children(func() {
+		ui.Box(c.Key("scrub-foot")).Float().InsetLeft(foot).InsetBottom(foot).W(ui.Px(components.Within(width, foot))).H(ui.Px(scrubHeight * k)).Body(func() {
 			if len(spans) >= 2 {
 				s.scrubTrack(c, semantic, track, total, view, f, k)
 			}
 			if grown > 0.001 {
 				hints := s.switchHints(c, semantic)
-				hints.Absolute().Top((scrubHeight*k - components.KeycapStyle(semantic, scale, true).Height) / 2).
-					Opacity(seen).IgnoreInput(true)
+				hints = hints.Float().InsetTop((scrubHeight*k - components.KeycapStyle(semantic, scale, true).Height) / 2).
+					Opacity(ui.F(seen)).PassThrough()
 				if track > 0 {
-					hints.Left(track + theme.Space12.DIPs(scale))
+					hints.InsetLeft(track + theme.Space12.DIPs(scale))
 				} else {
-					hints.Left(theme.Space04.DIPs(scale))
+					hints.InsetLeft(theme.Space04.DIPs(scale))
 				}
 			}
 		})
@@ -196,7 +225,7 @@ func (s *State) deskFoot(c *ui.Context, semantic theme.Theme, gutter float32, an
 
 // scrubTrack is the overview's cells and the window's span over them,
 // track wide at f of the strip; the column the switcher's keys are on lit.
-func (s *State) scrubTrack(c *ui.Context, semantic theme.Theme, track, total, view, f, k float32) {
+func (s *State) scrubTrack(c *ui.Ctx, semantic theme.Theme, track, total, view, f, k float32) {
 	spans := s.desk.spans
 	sw := &s.desk.switcher
 	lit := ""
@@ -205,19 +234,19 @@ func (s *State) scrubTrack(c *ui.Context, semantic theme.Theme, track, total, vi
 			lit = rows[sw.at].column
 		}
 	}
-	ui.Box(c).Key("scrub-track").Absolute().Left(0).Top(0).Width(track).Height(scrubHeight * k).Children(func() {
+	ui.Box(c.Key("scrub-track")).Float().Pos(0, 0).Size(ui.Px(track), ui.Px(scrubHeight*k)).Body(func() {
 		for i, sp := range spans {
 			fill := semantic.Element.Hover
 			if lit != "" && i < len(s.Open) && s.Open[i].Column == lit {
 				fill = semantic.Accent.Muted
 			}
-			ui.Box(c).Key(fmt.Sprintf("scrub-%d", i)).Absolute().
-				Left(sp.X * f).Top(0).Width(max(1, sp.W*f-k)).Height(scrubHeight * k).
-				Radius(2 * k).Background(fill)
+			ui.Box(c.KeyStr(fmt.Sprintf("scrub-%d", i))).Float().
+				Pos(sp.X*f, 0).Size(ui.Px(max(1, sp.W*f-k)), ui.Px(scrubHeight*k)).
+				Radius(2 * k).Bg(fill)
 		}
-		ui.Box(c).Key("scrub-span").Absolute().Left(s.desk.strip.X*f).Top(0).
-			Width(min(view, total)*f).Height(scrubHeight*k).Radius(2*k).
-			Border(1, semantic.Accent.Foreground)
+		ui.Box(c.Key("scrub-span")).Float().Pos(s.stripX()*f, 0).
+			Size(ui.Px(min(view, total)*f), ui.Px(scrubHeight*k)).Radius(2*k).
+			Border(ui.Border{Width: 1, Color: semantic.Accent.Foreground})
 	})
 }
 
@@ -236,17 +265,18 @@ func (s *State) scrubTo(x float32) {
 		return
 	}
 	at := stageAt(s.desk.spans, x)
-	s.desk.strip.ScrollTo(stageRests(s.desk.spans, s.desk.strip.MaxX)[at], 0, deskMotion(true))
+	s.moveStrip(stageRests(s.desk.spans, s.stripMaxX())[at], true)
 }
 
 // settleStrip brings the strip to rest at at, or pinned to a column's
 // start near it, as the magnet would (magnet).
 func (s *State) settleStrip(at float32) {
 	k := s.Settings.UIFontSize / theme.DefaultUIFontSize
-	at = max(0, min(at, s.desk.strip.MaxX))
-	if rest, ok := stageNearRest(s.desk.spans, s.desk.strip.MaxX, at, magnetReach*k); ok {
+	maxX := s.stripMaxX()
+	at = max(0, min(at, maxX))
+	if rest, ok := stageNearRest(s.desk.spans, maxX, at, magnetReach*k); ok {
 		at = rest
 	}
 	s.desk.armed = false
-	s.desk.strip.ScrollTo(at, 0, deskMotion(true))
+	s.moveStrip(at, true)
 }

@@ -7,11 +7,11 @@ import (
 	"time"
 
 	"github.com/caelyreth/incipit/internal/text/query"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // pressKey opens the key name from its idle ribbon around the open pill.
-func pressKey(t *testing.T, state *State, tester *ui.Tester, label string) {
+func pressKey(t *testing.T, state *State, tester *shellTester, label string) {
 	t.Helper()
 	// A key past the first few stands behind More Filters.
 	if _, ok := tester.Find(label); !ok {
@@ -67,7 +67,7 @@ func TestEveryKeyOffersItsValues(t *testing.T) {
 			if _, ok := tester.Find(label); !ok {
 				t.Fatalf("What is written should stand as %q: %v", label, tester.Texts())
 			}
-			tester.Key(0, ui.KeyEnter)
+			tester.Key(0, input.KeyEnter)
 			settle(tester)
 			want := (&query.Condition{Key: k, Value: written}).String()
 			if !slices.Contains(state.field.conditions, want) {
@@ -88,7 +88,7 @@ func TestWhatIsWrittenStandsAfterTheValuesItStarts(t *testing.T) {
 	if len(items) != 2 || items[0].Label != "work" || !items[1].Written {
 		t.Fatalf("The tags written should be offered, what is written after: %v.", items)
 	}
-	tester.Key(0, ui.KeyEnter)
+	tester.Key(0, input.KeyEnter)
 	settle(tester)
 	if !slices.Contains(state.field.conditions, "$tag:work") {
 		t.Fatalf("Return should take work: %v.", state.field.conditions)
@@ -186,7 +186,7 @@ func TestRibbonsComeInAtOnceWhereverThePillStands(t *testing.T) {
 		}
 		settle(tester)
 		for i := 0; i < 3 && state.field.open; i++ {
-			tester.Key(0, ui.KeyEscape)
+			tester.Key(0, input.KeyEscape)
 			settle(tester)
 		}
 		if err := tester.Click("Search"); err != nil {
@@ -274,7 +274,7 @@ func TestListBackdropBlocksCardPassthroughAndDismissesPill(t *testing.T) {
 	// Find a sheet whose bounds fall inside the blur area (Y >= 850-state.field.backdrop)
 	// and click it at an X clear of the pill/ribbons: must not open the sheet.
 	blurTop := float32(850) - state.field.backdrop
-	var covered ui.Rect
+	var covered testRect
 	var coveredTitle string
 	for _, a := range tester.AccessAll() {
 		if strings.HasPrefix(a.Name, "Sheet ") && a.Bounds.H > 0 && a.Bounds.Y+a.Bounds.H > blurTop+4 {
@@ -303,7 +303,7 @@ func TestListBackdropBlocksCardPassthroughAndDismissesPill(t *testing.T) {
 	}
 
 	// Verify clicking the same sheet above the blur area still opens it normally.
-	var clearRow ui.Rect
+	var clearRow testRect
 	for _, a := range tester.AccessAll() {
 		if strings.HasPrefix(a.Name, "Sheet ") && a.Bounds.H > 0 && a.Bounds.Y > 80 && a.Bounds.Y+a.Bounds.H < blurTop-4 {
 			clearRow = a.Bounds

@@ -8,11 +8,12 @@ import (
 	"time"
 
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // settingsState is the field with the app's settings behind it.
-func settingsState(t *testing.T) (*State, *fakeSettings, *ui.Tester) {
+func settingsState(t *testing.T) (*State, *fakeSettings, *shellTester) {
 	t.Helper()
 	state, _, tester := onField(t, 1260, 850)
 	settings := &fakeSettings{tall: 40}
@@ -365,8 +366,8 @@ func TestWordsTakenAwayQuicklyMoveWithoutStandingOrLeaping(t *testing.T) {
 	for _, write := range []func(){
 		func() { tester.Type("m") },
 		func() { tester.Type("o") },
-		func() { tester.Key(0, ui.KeyBackspace) },
-		func() { tester.Key(0, ui.KeyBackspace) },
+		func() { tester.Key(0, input.KeyBackspace) },
+		func() { tester.Key(0, input.KeyBackspace) },
 	} {
 		before := pillY()
 		write()
@@ -495,9 +496,9 @@ func TestPressingAShortcutFindsItsActions(t *testing.T) {
 	if !settings.pressing || state.pillPlaceholder() != "Press keys…" {
 		t.Fatalf("Key open should take the keys pressed (%v), saying %q.", settings.pressing, state.pillPlaceholder())
 	}
-	tester.Key(ui.Cmd, ui.KeyK)
+	tester.Key(primaryMod(), input.KeyK)
 	settle(tester)
-	name, _ := settings.KeyName(ui.Cmd, ui.KeyK)
+	name, _ := settings.KeyName(primaryMod(), input.KeyK)
 	if !slices.ContainsFunc(state.field.conditions, func(c string) bool { return strings.Contains(c, name) }) {
 		t.Fatalf("The chord pressed should be the key's value, but the query holds %v.", state.field.conditions)
 	}
@@ -507,7 +508,7 @@ func TestPressingAShortcutFindsItsActions(t *testing.T) {
 		t.Fatalf("Typing should still write, but the pill holds %q.", state.field.words)
 	}
 	for i := 0; i < 3 && state.field.opened != nil; i++ {
-		tester.Key(0, ui.KeyEscape)
+		tester.Key(0, input.KeyEscape)
 		settle(tester)
 	}
 	if settings.pressing {
@@ -576,15 +577,15 @@ func TestARibbonPressedAsItGlidesIsTaken(t *testing.T) {
 // what passes under the pill to show.
 type wordySettings struct{ *fakeSettings }
 
-func (w wordySettings) SectionView(c *ui.Context, _ theme.Theme, id string, _ SettingsFind) {
+func (w wordySettings) SectionView(c *ui.Ctx, _ theme.Theme, id string, _ SettingsFind) {
 	for i := range 30 {
-		ui.Text(c, fmt.Sprintf("%s row %d — words that run across the card", id, i))
+		ui.Text(c, fmt.Sprintf("%s row %d — words that run across the card", id, i), ui.TextStyle{})
 	}
 }
 
 // keyValuesOffered is the settings, full of words, with Key open and one
 // of its 40 values taken, in a window 760 by 940.
-func keyValuesOffered(t *testing.T) (*State, *ui.Tester) {
+func keyValuesOffered(t *testing.T) (*State, *shellTester) {
 	t.Helper()
 	state, library, tester := onField(t, 760, 940)
 	for i := range 40 {
@@ -600,7 +601,7 @@ func keyValuesOffered(t *testing.T) (*State, *ui.Tester) {
 		t.Fatal(err)
 	}
 	settle(tester)
-	tester.Key(ui.Cmd, ui.KeyK)
+	tester.Key(primaryMod(), input.KeyK)
 	settle(tester)
 	return state, tester
 }
@@ -609,7 +610,7 @@ func keyValuesOffered(t *testing.T) (*State, *ui.Tester) {
 // farthest row, off by off: across the card, where the words would show
 // between the ribbons, the most any pixel there is lighter or darker than
 // most of them.
-func showThrough(t *testing.T, tester *ui.Tester, off float32) float64 {
+func showThrough(t *testing.T, tester *shellTester, off float32) float64 {
 	t.Helper()
 	more, ok := tester.Find("17 more")
 	if !ok {

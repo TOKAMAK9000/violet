@@ -3,8 +3,10 @@ package shell
 import (
 	"testing"
 
+	"github.com/caelyreth/incipit/internal/ui/components"
+	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/ui"
 )
 
 // Move To follows the groups' levels: a group holding groups opens a
@@ -13,9 +15,12 @@ func TestMoveToFollowsTheGroupsLevels(t *testing.T) {
 	state, _ := nestedGroupState()
 	var moved string
 	var exclude []string
-	tester := ui.NewTester(func(c *ui.Context) {
-		ui.Box(c).Padding(20).Children(func() { ui.Text(c, "Here") }).ContextMenu(func(m *ui.Menu) {
+	semantic := theme.DefaultSettings().Semantic()
+	tester := newShellTester(t, func(c *ui.Ctx) {
+		components.AttachContextMenu(c, semantic, "Here", func(m *components.Menu) {
 			state.moveMenu(m, func(group string) { moved = group }, exclude...)
+		}, func(c *ui.Ctx, h ui.Handle) {
+			h.PadAll(20).Body(func() { ui.Text(c, "Here", ui.TextStyle{}) })
 		})
 	}, 400, 300)
 	for _, c := range []struct {

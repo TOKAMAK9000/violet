@@ -5,17 +5,20 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/geom"
+	"github.com/ekesti/etch/gfx/paint"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 func TestShellComposesPagesDocumentAndStatus(t *testing.T) {
 	state := openState()
 	state.Open = []Page{{ID: "1", Column: "1", Title: "Untitled"}}
 	inFront(state, "1")
-	state.Sheet = func(c *ui.Context, _ Page, _ SheetFrame) {
-		ui.Text(c, "Body copy")
+	state.Sheet = func(c *ui.Ctx, _ Page, _ SheetFrame) {
+		ui.Text(c, "Body copy", ui.TextStyle{})
 	}
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	tester.Frame()
 	for _, text := range []string{"Body copy"} {
 		if !tester.HasText(text) {
@@ -27,7 +30,7 @@ func TestShellComposesPagesDocumentAndStatus(t *testing.T) {
 func TestShellDeskShowsStatistics(t *testing.T) {
 	state := openState()
 	state.Statistics = "3 words"
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	tester.Frame()
 	if !tester.HasText("3 words") {
 		t.Fatalf("desk missed statistics in %#v", tester.Texts())
@@ -36,7 +39,7 @@ func TestShellDeskShowsStatistics(t *testing.T) {
 
 func TestWithNoSheetOpenTheFieldTakesTheWindow(t *testing.T) {
 	state := New()
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	tester.Frame()
 	state.ShowDesk()
 	tester.Frame()
@@ -52,8 +55,8 @@ func TestWithNoSheetOpenTheFieldTakesTheWindow(t *testing.T) {
 
 func TestShellMotionHonorsReduceMotion(t *testing.T) {
 	state := openState()
-	tester := ui.NewTester(state.View, 1260, 850)
-	tester.SetPreferences(ui.Preferences{ReduceMotion: true})
+	tester := newShellTester(t, state.View, 1260, 850)
+	tester.SetPreferences(input.Preferences{ReduceMotion: true})
 	tester.Frame()
 	state.ShowField()
 	tester.Frame()
@@ -66,13 +69,13 @@ func TestDocumentWriterReceivesDefiniteViewportHeight(t *testing.T) {
 	state := openState()
 	state.Open = []Page{{ID: "1", Column: "1", Title: "Untitled"}}
 	inFront(state, "1")
-	var painted ui.Rect
-	state.Sheet = func(c *ui.Context, _ Page, _ SheetFrame) {
-		ui.Box(c).Fill().Draw(func(_ *ui.Painter, rect ui.Rect) {
+	var painted geom.RectF
+	state.Sheet = func(c *ui.Ctx, _ Page, _ SheetFrame) {
+		ui.Box(c.Key("sheet")).Fill().Draw(func(_ *paint.Painter, rect geom.RectF) {
 			painted = rect
 		})
 	}
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	tester.Frame()
 	if painted.W <= 0 || painted.H <= 0 {
 		t.Fatalf("writer paint rectangle = %#v", painted)
@@ -81,16 +84,16 @@ func TestDocumentWriterReceivesDefiniteViewportHeight(t *testing.T) {
 
 func TestEscapeTwiceOnTheDeskGoesToTheField(t *testing.T) {
 	state := openState()
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	tester.Advance(time.Second)
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	tester.Frame()
 	if !state.OnDesk() {
 		t.Fatal("Escapes a second apart should leave the desk where it is.")
 	}
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	tester.Frame()
 	if state.OnDesk() {
 		t.Fatal("Escape twice should go from the desk to the field.")
@@ -101,7 +104,7 @@ func TestEscapeTwiceOnTheDeskGoesToTheField(t *testing.T) {
 	if state.field.open {
 		t.Fatal("Coming back from the desk should not take the pill.")
 	}
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	tester.Frame()
 	if state.OnDesk() {
 		t.Fatal("Escape on the field should go nowhere.")
@@ -122,7 +125,7 @@ func TestEscapeTwiceOnTheDeskGoesToTheField(t *testing.T) {
 // closes its sheet from the head's end.
 func TestTheColumnHeadGoesBackToTheField(t *testing.T) {
 	state := openState()
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 	tester.Move(600, 300)
 	settle(tester)
@@ -139,7 +142,7 @@ func TestTheColumnHeadGoesBackToTheField(t *testing.T) {
 func TestTheWordmarkGoesHome(t *testing.T) {
 	state, _ := libraryState()
 	state.ShowField()
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 	state.SetFieldQuery("$tag:work plan")
 	settle(tester)
@@ -154,7 +157,7 @@ func TestTheWordmarkGoesHome(t *testing.T) {
 
 func TestSearchGoesToTheFieldAndFocusesThePill(t *testing.T) {
 	state, _ := libraryState()
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	tester.Frame()
 	state.Search()
 	settle(tester)
@@ -167,7 +170,7 @@ func TestWritingModeControlsRunTheirCallbacks(t *testing.T) {
 	state := openState()
 	var typewriter bool
 	state.Typewriter = func(on bool) { typewriter = on }
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	tester.Frame()
 	if _, ok := tester.Find("Typewriter"); !ok {
 		t.Fatal("missing toolbar action Typewriter")
@@ -183,7 +186,7 @@ func TestWritingModeControlsRunTheirCallbacks(t *testing.T) {
 func TestFloatingToolbarShowsLiveCommandBindingInTooltip(t *testing.T) {
 	state := openState()
 	state.Toolbar.Bindings.Typewriter = "⌥⌘T"
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	tester.Frame()
 	bounds, ok := tester.Find("Typewriter")
 	if !ok {
@@ -198,7 +201,7 @@ func TestFloatingToolbarShowsLiveCommandBindingInTooltip(t *testing.T) {
 
 func TestShellMotionTurnsAroundSmoothlyWhenInterrupted(t *testing.T) {
 	state := openState()
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 	state.ShowField()
 	tester.Frame()
@@ -226,7 +229,7 @@ func TestShellMotionTurnsAroundSmoothlyWhenInterrupted(t *testing.T) {
 func TestClosingLastSheetSharesFieldTransitionWithNormalReturn(t *testing.T) {
 	stepReturn := func(closeLast bool) []float32 {
 		state := openState()
-		tester := ui.NewTester(state.View, 1260, 850)
+		tester := newShellTester(t, state.View, 1260, 850)
 		settle(tester)
 		if closeLast {
 			state.Open = nil
@@ -259,7 +262,7 @@ func TestClosingLastSheetSharesFieldTransitionWithNormalReturn(t *testing.T) {
 	library.desk = state
 	state.Open = nil
 	inFront(state, "")
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 	if tester.HasText("Nothing open") {
 		t.Fatalf("empty desk should show icon only without Nothing open, texts=%#v", tester.Texts())
@@ -284,7 +287,7 @@ func TestFieldSkipsHiddenSubtreeWhenOnDesk(t *testing.T) {
 	state.Open = []Page{{ID: "7", Column: "7", Title: "Chapter"}}
 	inFront(state, "7")
 	state.ShowDesk()
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 	if !state.field.hidden {
 		t.Fatal("Field should be hidden when settled on the desk.")
@@ -305,10 +308,10 @@ func TestDeskSkipsFarOffscreenSheets(t *testing.T) {
 	state, library := libraryState()
 	library.desk = state
 	built := map[string]bool{}
-	state.Sheet = func(c *ui.Context, page Page, _ SheetFrame) {
+	state.Sheet = func(c *ui.Ctx, page Page, _ SheetFrame) {
 		id := page.ID
 		built[id] = true
-		ui.Text(c, "Body of "+id)
+		ui.Text(c, "Body of "+id, ui.TextStyle{})
 	}
 	state.Open = nil
 	for i := 1; i <= 8; i++ {
@@ -316,7 +319,7 @@ func TestDeskSkipsFarOffscreenSheets(t *testing.T) {
 	}
 	inFront(state, "1")
 	state.ShowDesk()
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 	clear(built)
 	tester.Frame()
@@ -335,8 +338,8 @@ func TestFieldDeskTransitionLifecycle(t *testing.T) {
 	state, library := libraryState()
 	library.extraSheets = 30
 	library.desk = state
-	state.Sheet = func(c *ui.Context, page Page, _ SheetFrame) {
-		ui.Text(c, "Body of "+page.Title)
+	state.Sheet = func(c *ui.Ctx, page Page, _ SheetFrame) {
+		ui.Text(c, "Body of "+page.Title, ui.TextStyle{})
 	}
 	state.Open = nil
 	for i := 1; i <= 6; i++ {
@@ -344,7 +347,7 @@ func TestFieldDeskTransitionLifecycle(t *testing.T) {
 	}
 	inFront(state, "1")
 	state.ShowField()
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 
 	for round := range 3 {

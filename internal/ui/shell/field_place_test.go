@@ -3,8 +3,6 @@ package shell
 import (
 	"slices"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
 )
 
 func foundOf(query string, ids ...string) found {
@@ -57,7 +55,7 @@ func TestTheFieldFillsTheRoomUnderThePillFirst(t *testing.T) {
 		{ID: "3", Name: "Notes"}, {ID: "4", Name: "Poems"}, {ID: "6", Name: "Plays"},
 	}}
 	state.ShowField()
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 	cols := map[float32]bool{}
 	for _, fr := range state.field.rest {

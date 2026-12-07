@@ -7,20 +7,18 @@ import (
 	"time"
 
 	"github.com/caelyreth/incipit/internal/ui/components"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // keptState is the field with the bookmarks marks kept, the oldest first
 // as the library holds them, the pointer on the kept box.
-func keptState(t *testing.T, marks ...GroupItem) (*State, *fakeLibrary, *ui.Tester) {
+func keptState(t *testing.T, marks ...GroupItem) (*State, *fakeLibrary, *shellTester) {
 	t.Helper()
 	state, library := nestedGroupState()
 	library.desk = state
 	state.ShowField()
 	library.groupTree[""] = append(library.groupTree[""], marks...)
 	library.rev++
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 	box, ok := tester.Find("Kept searches")
 	if !ok {
@@ -242,13 +240,13 @@ func TestTheTrashStandsUnderHome(t *testing.T) {
 // edge; at the left the icon, then the name and count.
 func TestTheLanesAreNamedAtRest(t *testing.T) {
 	_, _, tester := keptState(t, GroupItem{ID: "s1", Name: "Mark", Query: "$tag:a", Color: TintHalo})
-	words := func(row ui.Rect, text string) ui.Rect {
+	words := func(row testRect, text string) testRect {
 		for _, a := range tester.AccessAll() {
 			if a.Name == text && a.Bounds != row && a.Bounds.X >= row.X && a.Bounds.X+a.Bounds.W <= row.X+row.W+1 && a.Bounds.Y < row.Y+row.H && a.Bounds.Y+a.Bounds.H > row.Y {
 				return a.Bounds
 			}
 		}
-		return ui.Rect{}
+		return testRect{}
 	}
 	desk, _ := tester.Find("Desk")
 	name, count := words(desk, "Desk"), words(desk, "1")
@@ -309,13 +307,15 @@ func TestAFullKeptBoxScrolls(t *testing.T) {
 	}
 	state, _, tester := keptState(t, marks...)
 	box, _ := tester.Find("Kept searches")
-	if state.field.kept.scroll.MaxY <= 0 {
-		t.Fatalf("Twenty bookmarks should be more than the box holds: %+v.", state.field.kept.scroll)
+	_, ch := state.field.kept.scroll.ContentSize()
+	_, vh := state.field.kept.scroll.ViewportSize()
+	if ch-vh <= 0 {
+		t.Fatalf("Twenty bookmarks should be more than the box holds: contentH=%v viewportH=%v.", ch, vh)
 	}
 	tester.Scroll(box.X+box.W/3, box.Y+box.H/2, 0, 200)
 	settle(tester)
-	if state.field.kept.scroll.Y <= 0 {
-		t.Fatalf("Scrolled over, the box should scroll what it holds: %+v.", state.field.kept.scroll)
+	if _, sy := state.field.kept.scroll.Offset(); sy <= 0 {
+		t.Fatalf("Scrolled over, the box should scroll what it holds: offsetY=%v.", sy)
 	}
 }
 

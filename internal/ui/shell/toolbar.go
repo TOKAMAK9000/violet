@@ -4,7 +4,7 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/ui"
 )
 
 // dockState is the dock's between frames.
@@ -17,7 +17,7 @@ type dockState struct {
 
 // dockGroups are the dock's own actions, after the page's tools: the
 // writing modes, drawn in c.
-func (s *State) dockGroups(c *ui.Context, semantic theme.Theme, animate bool) []components.ActionGroup {
+func (s *State) dockGroups(c *ui.Ctx, semantic theme.Theme, animate bool) []components.ActionGroup {
 	typewriter := func() {
 		components.IconButton{
 			Key: "typewriter", Label: locales.Typewriter(), Binding: s.Toolbar.Bindings.Typewriter,
@@ -34,7 +34,7 @@ func (s *State) dockGroups(c *ui.Context, semantic theme.Theme, animate bool) []
 	return []components.ActionGroup{{Key: "presentation", Label: locales.Presentation(), Actions: []func(){typewriter}}}
 }
 
-func (s *State) formatBar(c *ui.Context, semantic theme.Theme, room float32) {
+func (s *State) formatBar(c *ui.Ctx, semantic theme.Theme, room float32) {
 	animate := s.animate(c)
 	var tools []components.ToolGroup
 	if s.Tools != nil {
@@ -54,22 +54,28 @@ func (s *State) formatBar(c *ui.Context, semantic theme.Theme, room float32) {
 
 // dock floats over the desk's foot: the writing actions, or a sheet's find
 // in their place while it is open.
-func (s *State) dock(c *ui.Context, semantic theme.Theme) {
+func (s *State) dock(c *ui.Ctx, semantic theme.Theme) {
 	scale := s.Settings.UIFontSize
 	animate := s.animate(c)
 	pad := theme.Space16.DIPs(scale)
-	width, _ := c.Size()
+	width, _ := viewportSize(c)
 	room := width - 2*pad
-	ui.Row(c).Key("dock").Absolute().Left(0).Right(0).Bind(&s.dockHandle).
-		Bottom(theme.DefaultLayout.DockOffset * scale / theme.DefaultUIFontSize).
-		PaddingX(pad).
-		Justify(ui.Center).PassThrough().
+	h := ui.Row(c.Key("dock")).Float().
+		InsetLeft(0).InsetRight(0).
+		InsetBottom(theme.DefaultLayout.DockOffset*scale/theme.DefaultUIFontSize).
+		PadXY(pad, 0).
+		Justify(ui.AlignCenter).
+		PassThrough().
 		// It comes in over the last half of the way to the desk, and goes in
 		// the first half of the way back.
 		// Under the desk's switcher it fades with the desk behind the
 		// guard, and takes no pointer.
-		Opacity(max(0, min(1, s.view*2-1)) * (1 - guardDim*s.desk.switcher.grown)).
-		IgnoreInput(s.desk.switcher.open).Children(func() {
+		Opacity(ui.F(max(0, min(1, s.view*2-1)) * (1 - guardDim*s.desk.switcher.grown)))
+	if s.desk.switcher.open {
+		h = h.Disabled(true)
+	}
+	s.dockKey = h.Key()
+	h.Body(func() {
 		if s.finder.open {
 			s.findBarView(c, semantic, animate)
 			return

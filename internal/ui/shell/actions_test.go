@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // The trash is emptied from Empty Trash, which stands labelled beside the
@@ -68,7 +68,7 @@ func TestTheActionsAndTheKeysTakeTurns(t *testing.T) {
 	if _, ok := tester.Find("Tag"); ok {
 		t.Fatal("With the actions open, the keys should be put away.")
 	}
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	settle(tester)
 	if _, ok := tester.Find("New Sheet"); ok || state.field.acting {
 		t.Fatal("Escape should close the actions.")

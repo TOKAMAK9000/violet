@@ -5,31 +5,33 @@ import (
 
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/text"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 func TestInlineNameSelectsUnicodeAndEndsOnSubmitEscapeOrBlur(t *testing.T) {
 	for _, tt := range []struct {
 		name   string
 		text   string
-		finish func(*ui.Tester) error
+		finish func(*shellTester) error
 		want   nameEditAction
 	}{
-		{"submit", "新", func(tester *ui.Tester) error { tester.Key(0, ui.KeyEnter); return nil }, nameCommit},
-		{"escape", "新", func(tester *ui.Tester) error { tester.Key(0, ui.KeyEscape); return nil }, nameCancel},
-		{"blur", "新", func(tester *ui.Tester) error { return tester.Click("Elsewhere") }, nameCommit},
-		{"empty", "", func(tester *ui.Tester) error { tester.Key(0, ui.KeyEnter); return nil }, nameCommit},
+		{"submit", "新", func(tester *shellTester) error { tester.Key(0, input.KeyEnter); return nil }, nameCommit},
+		{"escape", "新", func(tester *shellTester) error { tester.Key(0, input.KeyEscape); return nil }, nameCancel},
+		{"blur", "新", func(tester *shellTester) error { return tester.Click("Elsewhere") }, nameCommit},
+		{"empty", "", func(tester *shellTester) error { tester.Key(0, input.KeyEnter); return nil }, nameCommit},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			name := "章节 🚀"
 			action := nameContinue
-			tester := ui.NewTester(func(c *ui.Context) {
-				ui.Column(c).Children(func() {
+			semantic := theme.DefaultSettings().Semantic()
+			tester := newShellTester(t, func(c *ui.Ctx) {
+				ui.Col(c.Key("root")).Body(func() {
 					if action == nameContinue {
-						input := ui.TextInputBase(c.Key("name"), &name).Label("Name")
-						action = inlineName(input)
+						_, action = inlineNameInput(c, "name", &name, text.Style{Size: 14}, semantic.Text.Default, "Name", true)
 					}
-					components.Button{Key: "elsewhere", Label: "Elsewhere"}.View(c, theme.DefaultSettings().Semantic())
+					components.Button{Key: "elsewhere", Label: "Elsewhere"}.View(c, semantic)
 				})
 			}, 300, 100)
 			tester.Frame()
@@ -38,7 +40,7 @@ func TestInlineNameSelectsUnicodeAndEndsOnSubmitEscapeOrBlur(t *testing.T) {
 				t.Fatalf("initial action = %v", action)
 			}
 			if tt.text == "" {
-				tester.Key(0, ui.KeyBackspace)
+				tester.Key(0, input.KeyBackspace)
 			} else {
 				tester.Type(tt.text)
 			}

@@ -3,7 +3,9 @@ package shell
 import (
 	"strings"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/geom"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // The keys go along the field two ways (field-and-desk.md §4.7.7): the
@@ -20,23 +22,27 @@ import (
 type cardPlace struct {
 	rect  stageRect
 	scale float32
-	box   ui.Rect
+	box   geom.RectF
 }
 
 // rowPlace keeps where the row id, drawn as el in the card being drawn,
 // stands in the field, as it was last laid out.
-func (s *State) rowPlace(el ui.Element, id string) {
-	b, card := el.LayoutBounds(), s.field.drawing
-	if b.W <= 0 || card.box.W <= 0 {
-		return
-	}
-	if s.field.rowRects == nil {
-		s.field.rowRects = map[string]stageRect{}
-	}
-	s.field.rowRects[id] = stageRect{
-		X: card.rect.X + (b.X-card.box.X)*card.scale, Y: card.rect.Y + (b.Y-card.box.Y)*card.scale,
-		W: b.W * card.scale, H: b.H * card.scale,
-	}
+func (s *State) rowPlace(el ui.Handle, id string) {
+	el.OnLayout(func(b, _ geom.RectF) {
+		card := s.field.drawing
+		if b.W <= 0 || card.box.W <= 0 {
+			return
+		}
+		if s.field.rowRects == nil {
+			s.field.rowRects = map[string]stageRect{}
+		}
+		s.field.rowRects[id] = stageRect{
+			X: card.rect.X + (float32(b.X)-float32(card.box.X))*card.scale,
+			Y: card.rect.Y + (float32(b.Y)-float32(card.box.Y))*card.scale,
+			W: float32(b.W) * card.scale,
+			H: float32(b.H) * card.scale,
+		}
+	})
 }
 
 // keepRowPlaces lets go of where rows stood that the field no longer
@@ -128,37 +134,49 @@ func (s *State) spaceKey() {
 
 // fieldKey is what a key does to the field from the pill, before the pill
 // takes it as writing, reporting whether it took it.
-func (s *State) fieldKey(key ui.TextKey) bool {
+func (s *State) fieldKey(ev *ui.InputEvent) bool {
+	if ev == nil {
+		return false
+	}
 	onRow := s.field.chosen != ""
+	mods := ev.Mods & shortcutModMask
 	// ⌥ and the arrows move the row along the list's order, as filed.
-	if key.Mods == ui.Alt {
-		switch key.Key {
-		case ui.KeyLeft, ui.KeyUp:
+	if mods == input.ModAlt {
+		switch ev.Key {
+		case input.KeyLeft, input.KeyUp:
 			return s.nudge(-1)
-		case ui.KeyRight, ui.KeyDown:
+		case input.KeyRight, input.KeyDown:
 			return s.nudge(1)
 		}
 	}
-	switch key.Key {
-	case ui.KeyTab:
-		switch key.Mods {
+	switch ev.Key {
+	case input.KeyTab:
+		switch mods {
 		case 0:
 			s.choose(1)
-		case ui.Shift:
+		case input.ModShift:
 			s.choose(-1)
 		default:
 			return false
 		}
-	case ui.KeyUp, ui.KeyDown:
-		if key.Mods != 0 {
+	case input.KeyUp, input.KeyDown:
+		if mods != 0 {
 			return false
 		}
-		s.chooseToward(0, map[ui.Key]float32{ui.KeyUp: -1, ui.KeyDown: 1}[key.Key])
-	case ui.KeyLeft, ui.KeyRight:
-		if key.Mods != 0 || !onRow {
+		dy := float32(1)
+		if ev.Key == input.KeyUp {
+			dy = -1
+		}
+		s.chooseToward(0, dy)
+	case input.KeyLeft, input.KeyRight:
+		if mods != 0 || !onRow {
 			return false
 		}
-		s.chooseToward(map[ui.Key]float32{ui.KeyLeft: -1, ui.KeyRight: 1}[key.Key], 0)
+		dx := float32(1)
+		if ev.Key == input.KeyLeft {
+			dx = -1
+		}
+		s.chooseToward(dx, 0)
 	default:
 		return false
 	}

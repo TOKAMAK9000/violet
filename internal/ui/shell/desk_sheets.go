@@ -6,7 +6,9 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/geom"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // The strip holds a column for each open sheet, each a page written in
@@ -23,12 +25,12 @@ const sheetPad = 16
 // measure in the width settled the column comes to and centered in the
 // column, so as the column opens out or closes up its text moves with it,
 // set once, and its head (sheetHead) over it.
-func (s *State) openColumn(c *ui.Context, semantic theme.Theme, page Page, w, settled, origin float32, enter, animate bool) {
+func (s *State) openColumn(c *ui.Ctx, semantic theme.Theme, page Page, w, settled, origin float32, animate bool) {
 	size := components.UIFontSize(c)
 	k := size / theme.DefaultUIFontSize
-	col, front, shown := s.column(c, deskColumn{sheet: page.ID, column: page.Column}, w, settled, origin, enter, animate)
-	col.Role(ui.RoleGroup).Label(page.Title).Clip().Background(semantic.Surface.Page)
-	if s.deskColumnCulled(col, page.Column, shown) {
+	col, colHovered, front, shown := s.column(c, deskColumn{sheet: page.ID, column: page.Column}, w, settled, origin, animate)
+	col.Access(ui.Access{Role: input.RoleGroup, Label: page.Title}).Clip(ui.ClipRect).Bg(semantic.Surface.Page)
+	if s.deskColumnCulled(c, col, page.Column, shown) {
 		return
 	}
 	// The keyboard comes to it as the pointer does (desk_front.go).
@@ -38,11 +40,11 @@ func (s *State) openColumn(c *ui.Context, semantic theme.Theme, page Page, w, se
 	}
 	// Its head floats over the page's reading margin (headShown).
 	lead, trail := clearOfControls(c, shown)
-	head := s.headShown(c, col)
+	head := s.headShown(c, colHovered)
 	if animate {
-		head = components.Follow(col, "head-shown", head, components.MotionNormal)
+		head = followHandle(c, col, "head-shown", head, components.MotionNormal, true)
 	} else {
-		col.Jump("head-shown", head)
+		jumpHandle(c, col, "head-shown", head)
 	}
 	side := sheetPad * k
 	prose := s.Settings.Prose()
@@ -54,13 +56,13 @@ func (s *State) openColumn(c *ui.Context, semantic theme.Theme, page Page, w, se
 		Bottom: dock + side, Dock: dock,
 		Focus: s.OnDesk() && page.Column == s.ActiveColumn, Claim: claim && s.OnDesk(),
 	}
-	colH := s.desk.viewport.H
+	colH := float32(s.desk.viewport.H)
 	if colH <= 0 {
-		_, colH = c.Size()
+		_, colH = viewportSize(c)
 	}
-	col.Children(func() {
-		ui.Column(c).Key("sheet-page").Width(settled).Shrink(0).AlignSelf(ui.Center).Grow(1).MinHeight(0).PaddingX(side).
-			Opacity(s.columnShows(col, front, animate)).Children(func() {
+	col.Body(func() {
+		ui.Col(c.Key("sheet-page")).W(ui.Px(settled)).Shrink(0).AlignSelf(ui.AlignCenter).H(ui.Flex(1)).MinH(ui.Px(0)).PadXY(side, 0).
+			Opacity(ui.F(s.columnShows(c, col, front, animate))).Body(func() {
 			if s.Sheet != nil {
 				s.Sheet(c, page, frame)
 			}
@@ -83,7 +85,7 @@ const (
 // headShown is how much of col's head shows: whole while the pointer is
 // on the column, at rest dimmed, and none while the writer writes, on any
 // sheet, until headQuiet after.
-func (s *State) headShown(c *ui.Context, col ui.Element) float32 {
+func (s *State) headShown(c *ui.Ctx, hovered bool) float32 {
 	if s.Wrote != nil {
 		// The page tells when on its own clock; the head goes by the
 		// frame's, from the frame that first saw the page written.
@@ -91,11 +93,11 @@ func (s *State) headShown(c *ui.Context, col ui.Element) float32 {
 			s.desk.wrote, s.desk.wroteAt = wrote, c.Now()
 		}
 		if since := c.Now().Sub(s.desk.wroteAt); !s.desk.wroteAt.IsZero() && since < headQuiet {
-			c.After(headQuiet - since)
+			after(c, "desk-head-quiet", headQuiet-since)
 			return 0
 		}
 	}
-	if col.Hovered() {
+	if hovered {
 		return 1
 	}
 	return headRest
@@ -103,19 +105,19 @@ func (s *State) headShown(c *ui.Context, col ui.Element) float32 {
 
 // sheetHead is a sheet's head (columnHead): its group's mark and its
 // title, and what closes it, at the type's size k.
-func (s *State) sheetHead(c *ui.Context, semantic theme.Theme, page Page, k, lead, trail, shown float32, animate bool) ui.Element {
+func (s *State) sheetHead(c *ui.Ctx, semantic theme.Theme, page Page, k, lead, trail, shown float32, animate bool) {
 	group, grouped := s.groupOf(page.ID)
 	ink, muted := groupInk(semantic, group, semantic.Icon.Muted), semantic.Text.Muted
 	info := func() {
-		ui.Row(c).Key("sheet-info").AlignItems(ui.Center).Gap(6 * k).PaddingX(12 * k).Children(func() {
+		ui.Row(c.Key("sheet-info")).Align(ui.AlignStart, ui.AlignCenter).Gap(6*k).PadXY(12*k, 0).Body(func() {
 			if grouped {
-				ui.Icon(c, groupIcon(group).SVG()).FontSize(14 * k).Shrink(0).TextColor(ink)
+				components.Icon(c, groupIcon(group).SVG(), 14*k, ink).Shrink(0)
 			}
-			components.CenteredLabel(c, page.Title, theme.TextSmall, muted).MaxWidth(240 * k)
+			components.CenteredLabel(c, page.Title, theme.TextSmall, muted).MaxW(ui.Px(240 * k))
 		})
 	}
 	// It names its sheet, which its tooltip need not.
-	return s.columnHead(c, semantic, "sheet-head", lead, trail, shown, info, chromeButton{
+	s.columnHead(c, semantic, "sheet-head", lead, trail, shown, info, chromeButton{
 		key: "sheet-close-" + page.Column, label: locales.CloseNamed(page.Title), tooltip: locales.CloseSheet(),
 		binding: s.binding("page.close"), side: components.HintBelow,
 		action: func() { s.CloseColumn(page.Column) },
@@ -129,15 +131,16 @@ func (s *State) sheetHead(c *ui.Context, semantic theme.Theme, page Page, k, lea
 // the way: the desk is one picture then (leanDesk), drawn again whole
 // whenever what it holds changes, so a change in its last frames would
 // stall it just short of its place.
-func (s *State) deskColumnCulled(col ui.Element, column string, shown ui.Rect) bool {
-	if shown.W <= 0 || s.desk.viewport.W <= 0 || column == s.ActiveColumn || col.FocusWithin() {
+func (s *State) deskColumnCulled(c *ui.Ctx, col ui.Handle, column string, shown geom.RectF) bool {
+	if shown.W <= 0 || s.desk.viewport.W <= 0 || column == s.ActiveColumn || c.FocusWithin(col.Key()) {
 		return false
 	}
-	vw := s.desk.viewport.W
+	vw := float32(s.desk.viewport.W)
+	sx, sw := float32(shown.X), float32(shown.W)
 	if !s.OnDesk() {
-		return shown.X+shown.W <= 0 || shown.X >= vw
+		return sx+sw <= 0 || sx >= vw
 	}
-	return shown.X+shown.W < -vw || shown.X > 2*vw
+	return sx+sw < -vw || sx > 2*vw
 }
 
 // groupOf is the group a sheet is filed in.

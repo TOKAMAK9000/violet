@@ -8,7 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // A sort is the list's: written, the place stands as a list, and the
@@ -67,7 +68,7 @@ func TestAListIsArrangedByHand(t *testing.T) {
 		t.Fatal("A group in a list should stand as its divider.")
 	}
 	state.field.chosen = "sheet:7"
-	if !state.fieldKey(ui.TextKey{Key: ui.KeyRight, Mods: ui.Alt}) || !slices.Equal(library.moved, []string{"7@1"}) {
+	if !state.fieldKey(&ui.InputEvent{Key: input.KeyRight, Mods: input.ModAlt}) || !slices.Equal(library.moved, []string{"7@1"}) {
 		t.Fatalf("⌥→ should move the sheet one on: %v.", library.moved)
 	}
 	dragOnto(t, tester, "Draft", "Sheet 2")
@@ -77,7 +78,7 @@ func TestAListIsArrangedByHand(t *testing.T) {
 	state.toggleList()
 	settle(tester)
 	state.field.chosen = "sheet:7"
-	if state.fieldKey(ui.TextKey{Key: ui.KeyRight, Mods: ui.Alt}) {
+	if state.fieldKey(&ui.InputEvent{Key: input.KeyRight, Mods: input.ModAlt}) {
 		t.Fatal("The field has no order to arrange.")
 	}
 }
@@ -124,7 +125,7 @@ func TestWhatArrivesIsShownAndMarked(t *testing.T) {
 	library.groupTree = map[string][]GroupItem{"": groups}
 	library.rev++
 	settle(tester)
-	inView := func(r ui.Rect, ok bool) bool { return ok && r.H > 0 && r.Y >= 0 && r.Y+r.H <= 460 }
+	inView := func(r testRect, ok bool) bool { return ok && r.H > 0 && r.Y >= 0 && r.Y+r.H <= 460 }
 	if r, ok := tester.Find("Group 23"); inView(r, ok) {
 		t.Fatalf("Group 23 should stand out of view to begin with: %v.", r)
 	}
@@ -208,7 +209,7 @@ func TestAListComesBackAsItWasLeft(t *testing.T) {
 	if state.field.hi <= 0 || abs(state.field.scroll-state.field.hi) > 0.5 {
 		t.Fatalf("A long filed list should open at its end: scroll=%v hi=%v.", state.field.scroll, state.field.hi)
 	}
-	visible := func(r ui.Rect, ok bool) bool {
+	visible := func(r testRect, ok bool) bool {
 		return ok && r.H > 0 && r.Y >= state.field.viewTop && r.Y+r.H <= state.field.viewBottom
 	}
 	for range 30 {
@@ -292,7 +293,7 @@ func TestAListScrolledUpHoldsStillWhileTheEndFollowsTheFoot(t *testing.T) {
 	state.field.quiet = true
 	settle(tester)
 	// Scroll well up from the end so Chapter is visible inside the viewport.
-	visible := func(r ui.Rect, ok bool) bool {
+	visible := func(r testRect, ok bool) bool {
 		return ok && r.H > 0 && r.Y >= state.field.viewTop && r.Y+r.H <= state.field.viewBottom
 	}
 	for range 30 {
@@ -361,7 +362,7 @@ func TestListSortsPickTheirHome(t *testing.T) {
 	lib := &sortedTestLibrary{fakeLibrary: base, hits: hits}
 	state := New()
 	state.Library = lib
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	settle(tester)
 
 	state.SetFieldQuery("$sort:updated")
@@ -488,7 +489,7 @@ func TestResortingLaysNoCardOutAgain(t *testing.T) {
 	}
 	state := New()
 	state.Library = &sortedTestLibrary{fakeLibrary: &fakeLibrary{}, hits: hits}
-	tester := ui.NewTester(state.View, 1260, 850)
+	tester := newShellTester(t, state.View, 1260, 850)
 	state.SetFieldQuery("$sort:updated")
 	settle(tester)
 	shaped := maps.Clone(state.field.shapes)

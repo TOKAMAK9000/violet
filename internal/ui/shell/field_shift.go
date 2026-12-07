@@ -4,13 +4,13 @@ import (
 	"slices"
 
 	"github.com/caelyreth/incipit/internal/ui/components"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/ui"
 )
 
 // comeHome brings the field to where it goes home, at once or on the
 // element's spring, taking the field from the wheel's notches still on
 // their way.
-func (s *State) comeHome(el ui.Element, animate bool) {
+func (s *State) comeHome(c *ui.Ctx, el ui.Handle, animate bool) {
 	if !s.field.home {
 		return
 	}
@@ -20,13 +20,13 @@ func (s *State) comeHome(el ui.Element, animate bool) {
 		return
 	}
 	if !s.field.homing {
-		el.Jump("scroll", s.field.scroll)
+		jumpHandle(c, el, "scroll", s.field.scroll)
 		s.field.homing = true
 		if s.field.hold {
 			return
 		}
 	}
-	s.field.scroll = s.along(el, "scroll", s.field.scroll, s.field.homeTo)
+	s.field.scroll = s.along(c, el, "scroll", s.field.scroll, s.field.homeTo)
 	if s.field.scroll == s.field.homeTo {
 		s.field.home, s.field.homing = false, false
 	}
@@ -35,7 +35,7 @@ func (s *State) comeHome(el ui.Element, animate bool) {
 // shift moves the field to frames, the layout at rest of what f found: at
 // once, or from what it drew on one spring, the change taking over from
 // wherever one under way has got to.
-func (s *State) shift(field ui.Element, frames []stageFrame, f found, shapes []shape, visTop, visBot float32, animate bool) []stageFrame {
+func (s *State) shift(c *ui.Ctx, field ui.Handle, frames []stageFrame, f found, shapes []shape, visTop, visBot float32, animate bool) []stageFrame {
 	if s.field.shown == nil {
 		s.field.shown, s.field.shownShape = map[string]card{}, map[string]shape{}
 	}
@@ -62,7 +62,7 @@ func (s *State) shift(field ui.Element, frames []stageFrame, f found, shapes []s
 			// with it from where it stands.
 			s.field.from, s.field.changeFrom = s.field.drawn, 0
 			s.field.starts = map[string]alongStart{}
-			field.Jump("shift", 0)
+			jumpHandle(c, field, "shift", 0)
 			s.field.hold = true
 		default:
 			s.field.from, s.field.changeFrom = s.field.drawn, max(0, s.field.changeT)
@@ -75,6 +75,7 @@ func (s *State) shift(field ui.Element, frames []stageFrame, f found, shapes []s
 		s.field.now = s.field.next
 		s.field.next = change{}
 		s.field.rest = frames
+		s.field.swapAt = c.Now()
 		if s.field.now.depth == stageSwap {
 			// What was drawn goes as it was. A card the new view shows too,
 			// as a group's card that is its divider in the list, goes under
@@ -115,11 +116,11 @@ func (s *State) shift(field ui.Element, frames []stageFrame, f found, shapes []s
 				delete(s.field.shownShape, id)
 			}
 		}
-		field.Jump("shift", 0)
+		jumpHandle(c, field, "shift", 0)
 		// What goes along with the change starts from where it stands.
 		s.field.starts = map[string]alongStart{}
 		if first || !animate {
-			field.Jump("shift", 1)
+			jumpHandle(c, field, "shift", 1)
 		} else {
 			s.field.hold = true
 		}
@@ -139,14 +140,15 @@ func (s *State) shift(field ui.Element, frames []stageFrame, f found, shapes []s
 		// the next, so the time this one takes is not a leap.
 		t = 0
 	case animate && s.field.now.depth == stageSwap:
-		// A swap runs on an even clock, the scene's length: each card
-		// shapes its own way along it (stageSwapFrames), so nothing is
-		// eased twice, slow to start and slow again to land.
-		t = field.AnimateTo("shift", 1, ui.Animation{Duration: components.MotionScene, Ease: ui.Linear})
+		elapsed := c.Now().Sub(s.field.swapAt)
+		t = max(0, min(1, float32(elapsed)/float32(components.MotionScene)))
+		if t < 1 {
+			invalidate(c)
+		}
 	case animate:
 		// A change of the query glides on a spring, which the cards follow
 		// as it goes: unhurried, and never past their places.
-		t = field.AnimateTo("shift", 1, components.Glide(components.MotionScene))
+		t = followHandle(c, field, "shift", 1, components.MotionScene, animate)
 	}
 	s.field.changeT, s.field.swapT = -1, -1
 	if t >= 1 {
@@ -173,10 +175,6 @@ func (s *State) shift(field ui.Element, frames []stageFrame, f found, shapes []s
 	return s.field.drawn
 }
 
-// escapeField closes the actions, then lets the selection go, then
-// closes the open key, then puts the suggestions away, then takes the
-// words away, then the last condition, and with none left goes back to
-// the desk.
 // alongStart is where what goes along with a change stood, from, as the
 // change had gone t of its way, going to to; own where it was turned
 // late, and goes on a spring of its own.
@@ -199,19 +197,9 @@ func rest(t, t0 float32) float32 {
 }
 
 // along is what goes along with the field's change, named key, standing
-// at now and going to target: while a change is made, on the change's own
-// clock, from where it stood as the change began, so it arrives with the
-// cards and nothing is left to catch up; its target turned while the
-// change is under way, or first asked for part way, it goes on from where
-// it stands over what is left of the clock, never leaping toward it, or,
-// with little of it left (lateTurn), on a spring of its own.
-// Between changes, it goes on a spring of its own, as what is written
-// grows the room about the pill. The pill's place, its pin to a list's
-// foot, the room its ribbons take and the field's scroll home all go so.
-func (s *State) along(el ui.Element, key string, now, target float32) float32 {
+// at now and going to target.
+func (s *State) along(c *ui.Ctx, el ui.Handle, key string, now, target float32) float32 {
 	if t := s.field.changeT; t >= 0 {
-		// On a swap's even clock it glides; a query's change is shaped
-		// already.
 		if s.field.now.depth == stageSwap {
 			t = components.GlideEase(t)
 		}
@@ -221,11 +209,13 @@ func (s *State) along(el ui.Element, key string, now, target float32) float32 {
 			s.field.starts[key] = st
 		}
 		if st.own {
-			return el.AnimateTo(key, target, components.Glide(components.MotionScene))
+			return followHandle(c, el, key, target, components.MotionScene, true)
 		}
-		return el.Jump(key, st.from+(target-st.from)*rest(t, st.t))
+		v := st.from + (target-st.from)*rest(t, st.t)
+		jumpHandle(c, el, key, v)
+		return v
 	}
-	return el.AnimateTo(key, target, components.Glide(components.MotionScene))
+	return followHandle(c, el, key, target, components.MotionScene, true)
 }
 
 // scopeGroup is the group the field is in, where a sheet may be filed:

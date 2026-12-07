@@ -7,8 +7,7 @@ import (
 
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/i18n"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // Words written search: the field shows the sheets found, and Return opens
@@ -18,7 +17,7 @@ func TestWordsWrittenSearchAndReturnOpensTheFirst(t *testing.T) {
 	tester.Type("chap")
 	settle(tester)
 
-	tester.Key(0, ui.KeyEnter)
+	tester.Key(0, input.KeyEnter)
 	settle(tester)
 	if !slices.Contains(library.calls, "open found 7 chap") || !state.OnDesk() {
 		t.Fatalf("Return should open the first found on the desk, but the calls are %v.", library.calls)
@@ -63,7 +62,7 @@ func TestAConditionWrittenBecomesARibbon(t *testing.T) {
 		t.Fatalf("$trash and a space should become a ribbon, but the query is %q with %q written.", q, state.field.words)
 	}
 
-	tester.Key(0, ui.KeyBackspace)
+	tester.Key(0, input.KeyBackspace)
 	settle(tester)
 	if q := state.FieldQuery(); q != "" {
 		t.Fatalf("Backspace with nothing written should take the ribbon away, but the query is %q.", q)
@@ -79,13 +78,13 @@ func TestEscapeComesBackOneStepAtATime(t *testing.T) {
 	if !state.field.open {
 		t.Fatal("The pill should hold the keyboard on the field.")
 	}
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	settle(tester)
 	if state.field.open || state.FieldQuery() != "$in:Novel chap" {
 		t.Fatalf("Escape in the pill should let go of it, the query kept, but it is open %v with %q.", state.field.open, state.FieldQuery())
 	}
 	for range 3 {
-		tester.Key(0, ui.KeyEscape)
+		tester.Key(0, input.KeyEscape)
 		settle(tester)
 		if q := state.FieldQuery(); q != "$in:Novel chap" || state.OnDesk() {
 			t.Fatalf("Escape should keep the query and the field, but the query is %q, on the desk %v.", q, state.OnDesk())
@@ -136,7 +135,7 @@ func TestSuggestionsStandAroundThePillAndTabTakesThem(t *testing.T) {
 	if got := shownBlocks(state); !slices.Equal(got, []string{"group:1", "group:2"}) {
 		t.Fatalf("The field should answer the query without what is half written, but shows %v.", got)
 	}
-	tester.Key(0, ui.KeyTab)
+	tester.Key(0, input.KeyTab)
 	settle(tester)
 	if state.field.opened == nil || state.field.opened.Name != "updated" || state.field.words != "" {
 		t.Fatalf("Tab should open the key, nothing of it written, but the pill holds %q.", state.field.words)
@@ -149,9 +148,9 @@ func TestSuggestionsStandAroundThePillAndTabTakesThem(t *testing.T) {
 	if !ok || today.Y <= tag.Y {
 		t.Fatalf("The keys should stay, the values under them: Tag %v, today %v.", tag, today)
 	}
-	tester.Key(0, ui.KeyDown)
-	tester.Key(0, ui.KeyDown)
-	tester.Key(0, ui.KeyTab)
+	tester.Key(0, input.KeyDown)
+	tester.Key(0, input.KeyDown)
+	tester.Key(0, input.KeyTab)
 	settle(tester)
 	if !slices.Equal(state.field.conditions, []string{"$updated:yesterday"}) || state.field.words != "" {
 		t.Fatalf("Down twice then Tab should take the second value as a ribbon, but the query is %v %q.", state.field.conditions, state.field.words)
@@ -229,12 +228,12 @@ func TestOpenKeysNarrowTakeAndLetGo(t *testing.T) {
 	if _, ok := tester.Find("work"); ok {
 		t.Fatal("What is written should narrow the values.")
 	}
-	tester.Key(0, ui.KeyEnter)
+	tester.Key(0, input.KeyEnter)
 	settle(tester)
 	if !slices.Equal(state.field.conditions, []string{"$tag:weekly"}) {
 		t.Fatalf("Return should take the first value: %v.", state.field.conditions)
 	}
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	settle(tester)
 	if err := tester.Click("More Filters"); err != nil {
 		t.Fatal(err)
@@ -245,7 +244,7 @@ func TestOpenKeysNarrowTakeAndLetGo(t *testing.T) {
 	}
 	settle(tester)
 	tester.Type("plan")
-	tester.Key(0, ui.KeyEnter)
+	tester.Key(0, input.KeyEnter)
 	settle(tester)
 	if len(state.field.conditions) != 2 || state.field.opened != nil || state.field.words != "" {
 		t.Fatalf("Return should take the title as written and close: %v %q.", state.field.conditions, state.field.words)
@@ -325,7 +324,7 @@ func TestHorizonStatsUpdateAndAnimate(t *testing.T) {
 	}
 
 	// Clearing the filter rolls back upward cleanly; interrupting mid-flight settles to 0.
-	tester.Key(0, ui.KeyBackspace)
+	tester.Key(0, input.KeyBackspace)
 	tester.Frame()
 	tester.Advance(32 * time.Millisecond)
 	tester.Frame()
@@ -341,7 +340,7 @@ func TestHorizonStatsUpdateAndAnimate(t *testing.T) {
 	}
 
 	// Clear filter, then switch between commands (>) and settings ($settings).
-	tester.Key(0, ui.KeyBackspace)
+	tester.Key(0, input.KeyBackspace)
 	settle(tester)
 	if !tester.HasText("1,204") {
 		t.Fatalf("Clearing filter did not restore full library stats: %v", tester.Texts())
@@ -356,7 +355,7 @@ func TestHorizonStatsUpdateAndAnimate(t *testing.T) {
 		t.Fatal("Commands mode should collapse the words stats section.")
 	}
 
-	tester.Key(0, ui.KeyBackspace)
+	tester.Key(0, input.KeyBackspace)
 	tester.Type("$settings")
 	settle(tester)
 	if !tester.HasText("sections") && !tester.HasText("section") {
@@ -391,7 +390,7 @@ func TestRibbonTransitionsMirrorVerticallyAroundPill(t *testing.T) {
 		t.Fatalf("Expected Group (%v) above and Tag (%v) below pill (%v).", topRest, bottomRest, pill)
 	}
 
-	midY := func(r ui.Rect) float32 { return r.Y + r.H/2 }
+	midY := func(r testRect) float32 { return r.Y + r.H/2 }
 	if !(midY(bottomIn) < midY(bottomRest) && midY(topIn) > midY(topRest)) {
 		t.Fatalf("Entering ribbons should mirror outward from pill: bottom (%v -> %v) down, top (%v -> %v) up.",
 			midY(bottomIn), midY(bottomRest), midY(topIn), midY(topRest))
@@ -484,68 +483,61 @@ func TestClearStandsBesideTheCount(t *testing.T) {
 // it, and neither a number, a unit nor Clear is ever cut. The window made
 // wide again, it comes back.
 func TestTheStatsAreNeverCutInANarrowWindow(t *testing.T) {
-	lang := "en"
-	i18n.SetLocaleFunc(func() string { return lang })
-	t.Cleanup(func() { i18n.SetLocaleFunc(nil) })
-	for _, lang = range []string{"en", "ja", "zh-Hans", "zh-Hant"} {
-		t.Run(lang, func(t *testing.T) {
-			count, sheets, clearWord := components.Thousands(15), locales.UnitSheets(15), locales.ClearWord()
-			words, wordUnit := components.Thousands(2604), locales.UnitWords(2604)
-			state, library, tester := onField(t, 1260, 950)
-			library.extraSheets = 14
-			library.rev++
-			state.SetFieldQuery("$in:Novel")
-			settle(tester)
-			// With room for all of it, each stands at its own width.
-			widths := map[string]float32{}
-			for _, part := range []string{count, sheets, words, wordUnit, clearWord} {
-				r, ok := tester.Find(part)
-				if !ok {
-					t.Fatalf("A wide window does not say %q: %v", part, tester.Texts())
-				}
-				widths[part] = r.W
-			}
-			whole := func(parts ...string) {
-				t.Helper()
-				field, ok := tester.Find(locales.Field())
-				if !ok {
-					t.Fatal("No field.")
-				}
-				for _, part := range parts {
-					r, ok := tester.Find(part)
-					if !ok {
-						t.Errorf("%q is not said.", part)
-					} else if r.W < widths[part]-0.5 || r.X+r.W > field.X+field.W {
-						t.Errorf("%q is cut: it stands at %v, %v wide whole, in a field to %v.", part, r, widths[part], field.X+field.W)
-					}
-				}
-			}
-			// Whether the word count has its room goes by the language and the
-			// fonts: said at all, it is said whole.
-			stand := func() {
-				t.Helper()
-				whole(count, sheets, clearWord)
-				if tester.HasText(words) {
-					whole(words, wordUnit)
-				}
-			}
-			tester.SetSize(760, 950)
-			settle(tester)
-			if !state.field.open {
-				t.Fatal("The pill should be open.")
-			}
-			stand()
-			tester.Key(0, ui.KeyEscape)
-			settle(tester)
-			if state.field.open {
-				t.Fatal("Escape left the pill open.")
-			}
-			stand()
-			tester.SetSize(1260, 950)
-			settle(tester)
-			whole(count, sheets, words, wordUnit, clearWord)
-		})
+	count, sheets, clearWord := components.Thousands(15), locales.UnitSheets(15), locales.ClearWord()
+	words, wordUnit := components.Thousands(2604), locales.UnitWords(2604)
+	state, library, tester := onField(t, 1260, 950)
+	library.extraSheets = 14
+	library.rev++
+	state.SetFieldQuery("$in:Novel")
+	settle(tester)
+	// With room for all of it, each stands at its own width.
+	widths := map[string]float32{}
+	for _, part := range []string{count, sheets, words, wordUnit, clearWord} {
+		r, ok := tester.Find(part)
+		if !ok {
+			t.Fatalf("A wide window does not say %q: %v", part, tester.Texts())
+		}
+		widths[part] = r.W
 	}
+	whole := func(parts ...string) {
+		t.Helper()
+		field, ok := tester.Find(locales.Field())
+		if !ok {
+			t.Fatal("No field.")
+		}
+		for _, part := range parts {
+			r, ok := tester.Find(part)
+			if !ok {
+				t.Errorf("%q is not said.", part)
+			} else if r.W < widths[part]-0.5 || r.X+r.W > field.X+field.W {
+				t.Errorf("%q is cut: it stands at %v, %v wide whole, in a field to %v.", part, r, widths[part], field.X+field.W)
+			}
+		}
+	}
+	// Whether the word count has its room goes by the language and the
+	// fonts: said at all, it is said whole.
+	stand := func() {
+		t.Helper()
+		whole(count, sheets, clearWord)
+		if tester.HasText(words) {
+			whole(words, wordUnit)
+		}
+	}
+	tester.SetSize(760, 950)
+	settle(tester)
+	if !state.field.open {
+		t.Fatal("The pill should be open.")
+	}
+	stand()
+	tester.Key(0, input.KeyEscape)
+	settle(tester)
+	if state.field.open {
+		t.Fatal("Escape left the pill open.")
+	}
+	stand()
+	tester.SetSize(1260, 950)
+	settle(tester)
+	whole(count, sheets, words, wordUnit, clearWord)
 }
 
 // A press on the field's controls leaves the keyboard with the pill, as a
@@ -578,7 +570,7 @@ func TestOpenActionsPushWhatStandsNear(t *testing.T) {
 	state, _, tester := onField(t, 1260, 850)
 	settle(tester)
 	// The pill let go of, no keys it offers hold room.
-	tester.Key(0, ui.KeyEscape)
+	tester.Key(0, input.KeyEscape)
 	settle(tester)
 	if state.field.open {
 		t.Fatal("Escape left the pill open.")

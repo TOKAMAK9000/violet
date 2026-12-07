@@ -215,6 +215,7 @@ type fieldState struct {
 	// swapFrom is where the field's origin stood as the views began to
 	// swap: what goes out stays there while the pill moves on.
 	swapFrom stagePoint
+	swapAt   time.Time
 	// changeT is how far the change the field is making has gone, on its
 	// one clock, below 0 while it makes none; swapT is the same of a swap
 	// alone; changeFrom is how far it had gone when it was last turned

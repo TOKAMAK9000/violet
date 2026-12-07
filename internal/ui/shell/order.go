@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/ui"
 )
 
 // The field's order is one the eye can read (field-and-desk.md §4.7.5): a
@@ -47,7 +47,7 @@ func (s *State) arrivalAt(id string, now time.Time) float32 {
 // reveal brings what arrives into view as the field first shows it, f's
 // cards at frames; and lets go of what has been marked its while, or was
 // never shown in it.
-func (s *State) reveal(c *ui.Context, frames []stageFrame, f found) {
+func (s *State) reveal(c *ui.Ctx, frames []stageFrame, f found) {
 	// The row the keys go to is brought into view as well.
 	if s.field.chosen != s.field.shownChosen {
 		if r, ok := s.field.rowRects[s.field.chosen]; ok {
@@ -59,7 +59,7 @@ func (s *State) reveal(c *ui.Context, frames []stageFrame, f found) {
 		return
 	}
 	now := c.Now()
-	c.AnimationFrame()
+	invalidate(c)
 	for id, a := range s.field.arrivals {
 		if a.looked.IsZero() {
 			a.looked = now

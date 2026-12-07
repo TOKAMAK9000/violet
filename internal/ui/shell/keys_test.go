@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
 )
 
 // The arrows go by place, Tab in the field's order, and Left and Right
@@ -14,27 +14,27 @@ func TestTheKeysGoByPlaceAndByOrder(t *testing.T) {
 	state, _, tester := onField(t, 1260, 850)
 	state.Search()
 	settle(tester)
-	tester.Key(0, ui.KeyRight)
+	tester.Key(0, input.KeyRight)
 	settle(tester)
 	if state.field.chosen != "" {
 		t.Fatalf("Right should be the caret's with no row chosen, not %q.", state.field.chosen)
 	}
-	tester.Key(0, ui.KeyDown)
+	tester.Key(0, input.KeyDown)
 	settle(tester)
 	if state.field.chosen != state.field.ranked[0] {
 		t.Fatalf("Down should put the keys on what ranks first, %q, not %q.", state.field.ranked[0], state.field.chosen)
 	}
-	tester.Key(0, ui.KeyDown)
+	tester.Key(0, input.KeyDown)
 	settle(tester)
 	from := state.field.rowRects[state.field.chosen]
 	if state.field.chosen != state.field.ranked[1] {
 		t.Fatalf("Down again should go to the row under it, %q, not %q.", state.field.ranked[1], state.field.chosen)
 	}
 	// Across to the other card, whichever side it stands.
-	across, sign := ui.KeyRight, float32(1)
+	across, sign := input.KeyRight, float32(1)
 	for _, r := range state.field.rowRects {
 		if r.X+r.W < from.X {
-			across, sign = ui.KeyLeft, -1
+			across, sign = input.KeyLeft, -1
 		}
 	}
 	tester.Key(0, across)
@@ -44,12 +44,12 @@ func TestTheKeysGoByPlaceAndByOrder(t *testing.T) {
 		t.Fatalf("The arrow should go to the row across from %v, not %q at %v.", from, state.field.chosen, to)
 	}
 	at := slices.Index(state.field.order, state.field.chosen)
-	tester.Key(ui.Shift, ui.KeyTab)
+	tester.Key(input.ModShift, input.KeyTab)
 	settle(tester)
 	if want := state.field.order[max(at-1, 0)]; state.field.chosen != want {
 		t.Fatalf("Shift-Tab should go back in the field's order to %q, not %q.", want, state.field.chosen)
 	}
-	tester.Key(0, ui.KeyTab)
+	tester.Key(0, input.KeyTab)
 	settle(tester)
 	if want := state.field.order[at]; state.field.chosen != want {
 		t.Fatalf("Tab should go on to %q, not %q.", want, state.field.chosen)
@@ -70,7 +70,7 @@ func TestSpaceSelectsUntilTheQueryChanges(t *testing.T) {
 	}
 	state.field.chosen = "group:2"
 	space(tester)
-	tester.Key(0, ui.KeyDown)
+	tester.Key(0, input.KeyDown)
 	space(tester)
 	if len(state.field.picked) != 2 || !strings.HasPrefix(state.field.picked[0], "group:") {
 		t.Fatalf("Space should select the head's group and the row under it: %v.", state.field.picked)
@@ -141,8 +141,8 @@ func TestTheSelectionsActionsAreOneUndo(t *testing.T) {
 }
 
 // space presses Space as typing it: the input writes it.
-func space(tester *ui.Tester) {
-	tester.TypeKey(0, ui.KeySpace, " ")
+func space(tester *shellTester) {
+	tester.TypeKey(0, input.KeySpace, " ")
 	settle(tester)
 }
 
@@ -169,12 +169,12 @@ func TestAShiftClickTakesTheRunAsTheFieldStands(t *testing.T) {
 		t.Fatalf("The case needs a row whose rank is not its reading: %v.", state.field.ranked)
 	}
 	state.pickRow(row[1], 0)
-	state.pickRow(row[0], ui.Shift)
+	state.pickRow(row[0], input.ModShift)
 	if !slices.Equal(state.field.picked, row[:2]) {
 		t.Fatalf("Shift-click to the card beside should take the two: %v, not %v.", row[:2], state.field.picked)
 	}
 	state.pickRow(row[0], 0)
-	state.pickRow(row[3], ui.Shift)
+	state.pickRow(row[3], input.ModShift)
 	if !slices.Equal(state.field.picked, row) {
 		t.Fatalf("Shift-click across the row should take it all, in order: %v, not %v.", row, state.field.picked)
 	}
