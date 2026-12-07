@@ -12,15 +12,15 @@ func TestMenuSysMenuConversion(t *testing.T) {
 	t.Parallel()
 	var m Menu
 	clicked := false
-	m.Item("Open", func() { clicked = true }).ID("open").Shortcut(sysinput.ModSuper, sysinput.KeyO)
+	m.Item("Open", func() { clicked = true }).ID("open").Shortcut(sysinput.ModSuper, sysinput.KeyO).Icon(IconPin.MenuIcon())
 	m.Separator()
 	m.Item("Flag", nil).Checked(true)
 	m.Item("Mode", nil).Radio(true)
 	m.Submenu("More", func(sub *Menu) {
-		sub.Item("Inner", nil).Disabled(true)
+		sub.Item("Inner", nil).Disabled(true).Icon(IconFolder.TintedMenuIcon(ui.Hex(0x3B82F6)))
 	})
 	m.Palette("Color", func(pal *Menu) {
-		pal.Item("Red", nil).Swatch(ui.Hex(0xEF4444)).Checked(true)
+		pal.Item("Red", nil).Swatch(ui.Hex(0xEF4444)).Radio(true)
 	})
 
 	sm := m.sysMenu(nil)
@@ -28,8 +28,11 @@ func TestMenuSysMenuConversion(t *testing.T) {
 	if len(items) != 6 {
 		t.Fatalf("sysMenu items len = %d, want 6", len(items))
 	}
-	if items[0].Label != "Open" || items[0].Accelerator != "Super+o" {
-		t.Fatalf("item 0 = %+v, want Open Super+o", items[0])
+	if items[0].Label != "Open" || items[0].Accelerator != "Super+o" || items[0].Icon == nil {
+		t.Fatalf("item 0 = %+v, want Open Super+o with Icon", items[0])
+	}
+	if items[0].Icon != nativeMenuIcon(IconPin.MenuIcon()) {
+		t.Fatal("expected nativeMenuIcon to reuse cached template icon")
 	}
 	items[0].Click(items[0], nil)
 	if !clicked {
@@ -44,11 +47,15 @@ func TestMenuSysMenuConversion(t *testing.T) {
 	if items[3].Type != sysmenu.MenuItemRadio || !items[3].Checked {
 		t.Fatalf("item 3 = %+v, want checked radio", items[3])
 	}
-	if items[4].Type != sysmenu.MenuItemSubmenu || len(items[4].Submenu) != 1 || !items[4].Submenu[0].Disabled {
-		t.Fatalf("item 4 = %+v, want submenu with 1 disabled item", items[4])
+	if items[4].Type != sysmenu.MenuItemSubmenu || len(items[4].Submenu) != 1 || !items[4].Submenu[0].Disabled || items[4].Submenu[0].Icon == nil {
+		t.Fatalf("item 4 = %+v, want submenu with 1 disabled item and Icon", items[4])
 	}
-	if !items[5].Palette || len(items[5].Submenu) != 1 || items[5].Submenu[0].Swatch != "#ef4444" {
-		t.Fatalf("item 5 = %+v, want palette with #ef4444 swatch", items[5])
+	if items[5].Type != sysmenu.MenuItemSubmenu || !items[5].Palette || len(items[5].Submenu) != 1 {
+		t.Fatalf("item 5 = %+v, want MenuItemSubmenu + Palette=true with 1 swatch", items[5])
+	}
+	sw := items[5].Submenu[0]
+	if sw.Swatch != "#ef4444" || sw.Type != sysmenu.MenuItemRadio || !sw.Checked {
+		t.Fatalf("swatch 0 = %+v, want #ef4444 checked radio", sw)
 	}
 }
 
