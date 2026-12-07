@@ -256,7 +256,7 @@ func (s *State) deskStrip(c *ui.Ctx, semantic theme.Theme, animate bool) {
 	scale := s.Settings.UIFontSize
 	k := scale / theme.DefaultUIFontSize
 	strip := ui.Box(c).H(ui.Flex(1)).MinH(ui.Px(0)).W(ui.Pct(1)).
-		ScrollState(&s.desk.strip, ui.ScrollOpts{Axes: ui.ScrollHorizontal})
+		Scroll(ui.ScrollOpts{State: &s.desk.strip, Axes: ui.ScrollHorizontal})
 	strip.OnLayout(func(b, _ geom.RectF) {
 		if s.desk.viewport.W > 0 && float32(b.W) != float32(s.desk.viewport.W) {
 			s.bringInView(s.desk.at, true)
@@ -447,10 +447,10 @@ func (s *State) column(c *ui.Ctx, of deskColumn, w, settled, origin float32, ani
 	colHovered := ui.Use(c, func() *bool { return new(bool) })
 	colRef := ui.UseRef(c)
 	col := ui.Col(c).Ref(colRef).W(ui.Px(w)).Shrink(0).H(ui.Pct(1)).
-		LayoutTransition(components.Glide(components.MotionPanel)).
+		LayoutTransition(ui.LayoutTransitionOpts{Spring: components.Glide(components.MotionPanel)}).
 		OnHover(s.hoverSetter(colHovered))
 	if !animate {
-		col = col.LayoutTransition(ui.SpringSpec{Instant: true})
+		col = col.LayoutTransition(ui.LayoutTransitionOpts{Spring: ui.SpringSpec{Instant: true}})
 	}
 	col.OnLayout(func(b, _ geom.RectF) {
 		if s.desk.colBounds == nil {
@@ -543,7 +543,7 @@ func (s *State) statistics(c *ui.Ctx, semantic theme.Theme, layout theme.Layout,
 		OnClick(func(*ui.InputEvent) { s.ShowInfo(s.ActivePage) })
 	button.Body(func() {
 		components.CenteredLabel(c, s.Statistics, theme.TextXSmall, semantic.Text.Muted).
-			FontFeatures("tnum").
+			UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" }).
 			Hover(ui.Style{}.Fg(semantic.Text.Default)).
 			LookTransition(components.LookSpec(animate))
 	})

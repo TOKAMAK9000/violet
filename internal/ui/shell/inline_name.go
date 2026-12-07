@@ -52,7 +52,7 @@ func inlineNameInput(c *ui.Ctx, key string, val *string, style text.Style, fg ui
 			Buffer:    slot.buf,
 			Label:     label,
 			Style:     style,
-			TextColor: &fg,
+			TextColor: fg,
 			OnChange: func(v string) {
 				if val != nil {
 					*val = v

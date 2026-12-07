@@ -86,8 +86,8 @@ func (f TextField) View(c *ui.Ctx, semantic theme.Theme) ui.Handle {
 				Buffer:           slot.buf,
 				Placeholder:      f.Placeholder,
 				Style:            style,
-				TextColor:        &fgCol,
-				PlaceholderColor: &phCol,
+				TextColor:        fgCol,
+				PlaceholderColor: phCol,
 				Label:            f.Label,
 				OnChange: func(v string) {
 					slot.lastSynced = v

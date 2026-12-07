@@ -196,7 +196,7 @@ func (s *State) shortcutRow(
 					part = part.Shrink(0)
 				}
 				if animate {
-					part = part.LayoutTransition(components.Settle(components.MotionNormal))
+					part = part.LayoutTransition(ui.LayoutTransitionOpts{Spring: components.Settle(components.MotionNormal)})
 				}
 				part.Body(content)
 			})
@@ -335,7 +335,7 @@ func (s *State) shortcutKeys(c *ui.Ctx, semantic theme.Theme, shortcut appsettin
 			}
 		})
 	if animate {
-		button = button.LayoutTransition(components.Settle(components.MotionNormal))
+		button = button.LayoutTransition(ui.LayoutTransitionOpts{Spring: components.Settle(components.MotionNormal)})
 	}
 	button.Body(func() {
 		if len(shortcut.Bindings) == 0 {

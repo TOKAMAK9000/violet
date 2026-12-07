@@ -34,7 +34,7 @@ func (s *State) statsClear(c *ui.Ctx, semantic theme.Theme, size, lineH float32,
 			Family:     theme.UIFontFamily,
 			Size:       size,
 			LineHeight: lineH / max(size, 1),
-		}).Fg(ink).NoWrap(true).Shrink(0).PadXY(2*spaceW, 0)
+		}).Fg(ink).NoWrap().Shrink(0).PadXY(2*spaceW, 0)
 
 		btn := ui.Row(c).H(ui.Px(lineH)).Shrink(0).Align(ui.AlignStart, ui.AlignCenter).
 			PreserveFocus().Cursor(input.CursorDefault).
@@ -55,7 +55,7 @@ func (s *State) statsClear(c *ui.Ctx, semantic theme.Theme, size, lineH float32,
 				Family:     theme.UIFontFamily,
 				Size:       size,
 				LineHeight: lineH / max(size, 1),
-			}).Fg(red.WithAlpha(0.8)).NoWrap(true)
+			}).Fg(red.WithAlpha(0.8)).NoWrap()
 			if target >= 1 && away <= 0.5 {
 				lbl.Hover(ui.Style{}.Fg(red)).LookTransition(components.LookSpec(animate))
 			}

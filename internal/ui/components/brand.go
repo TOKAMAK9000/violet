@@ -209,7 +209,7 @@ func (b *BrandMark) View(c *ui.Ctx, width, height float32, ink ui.Color, drawn f
 			ui.Shader(c, mat, ui.ShaderOpts{
 				Width:  drawW,
 				Height: drawH,
-				Tint:   ink.Paint(),
+				Tint:   ink,
 				U0:     [4]float32{min(drawn, 1), 0, 0, 0},
 				Tex0:   tex,
 				Alt:    "Incipit",

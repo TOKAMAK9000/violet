@@ -110,7 +110,7 @@ func (s *State) findBarView(c *ui.Ctx, semantic theme.Theme, animate bool) {
 			if note != "" && s.FindCount.Total == 0 {
 				color = semantic.Status.Danger.Foreground
 			}
-			components.CenteredLabel(c, note, theme.RowMeta, color).FontFeatures("tnum").
+			components.CenteredLabel(c, note, theme.RowMeta, color).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" }).
 				Access(ui.Access{Role: input.RoleStatus}).Shrink(0)
 			components.VerticalDivider(c, semantic)
 			step := func(key, label, binding string, icon components.IconName, forward bool) {

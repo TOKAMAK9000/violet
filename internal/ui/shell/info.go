@@ -107,7 +107,6 @@ func (s *State) infoView(c *ui.Ctx, semantic theme.Theme, animate bool) {
 	if animate {
 		tr = rtmotion.TransitionSpec{Duration: components.MotionQuick, Curve: components.GlideEase}
 	}
-	trueVal := true
 	overlay.Dialog(c, openSt, func(c *ui.Ctx, d overlay.DialogParts) {
 		_ = revSt.Get(c)
 		sheet := s.info.sheet
@@ -150,11 +149,9 @@ func (s *State) infoView(c *ui.Ctx, semantic theme.Theme, animate bool) {
 				})
 			})
 	}, overlay.DialogOpts{
-		Label:            locales.CommandSheetInfo(),
-		DismissOnOutside: &trueVal,
-		DismissOnEscape:  &trueVal,
-		ZOrder:           220,
-		Transition:       tr,
+		Label:      locales.CommandSheetInfo(),
+		ZOrder:     220,
+		Transition: tr,
 		OnDismiss: func(focus.DismissReason) {
 			s.info.open = false
 		},
@@ -173,9 +170,9 @@ func (s *State) infoRow(c *ui.Ctx, semantic theme.Theme, name, value, note strin
 	ui.Row(c).W(ui.Pct(1)).MinW(ui.Px(0)).Gap(theme.Space12.DIPs(scale)).Align(ui.AlignStart, ui.AlignStart).Body(func() {
 		components.Label(c, name, theme.TextSmall, semantic.Text.Muted).
 			W(ui.Px(infoLabel*scale/theme.DefaultUIFontSize)).Shrink(0)
-		components.Label(c, value, theme.TextSmall, semantic.Text.Default).W(ui.Flex(1)).MinW(ui.Px(0)).FontFeatures("tnum")
+		components.Label(c, value, theme.TextSmall, semantic.Text.Default).W(ui.Flex(1)).MinW(ui.Px(0)).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 		if note != "" {
-			components.Label(c, note, theme.TextSmall, semantic.Text.Muted).Shrink(0).MaxLines(1).FontFeatures("tnum")
+			components.Label(c, note, theme.TextSmall, semantic.Text.Muted).Shrink(0).MaxLines(1).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 		}
 	})
 }

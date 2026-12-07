@@ -290,7 +290,7 @@ func (s *State) settingsCategoryHead(c *ui.Ctx, semantic theme.Theme, sc setting
 			components.BaselineRow(c).W(ui.Flex(1)).MinW(ui.Px(0)).Gap(8*m.k).Body(func() {
 				components.Label(c, sc.title, theme.TextDefault, semantic.Text.Heading).W(ui.Flex(1)).MinW(ui.Px(0)).MaxLines(1)
 				components.Label(c, thousands(len(sc.sections)), theme.TextXSmall, semantic.Text.Muted).
-					MaxLines(1).Shrink(0).FontFeatures("tnum")
+					MaxLines(1).Shrink(0).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 			})
 		})
 	})
@@ -326,7 +326,7 @@ func (s *State) settingsMoreRow(c *ui.Ctx, semantic theme.Theme, category string
 		OnClick(func(*ui.InputEvent) { s.intoSettings(category, "", fr.Rect) })
 	s.rowFill(c, semantic, btn, "", animate)
 	btn.Body(func() {
-		components.CenteredLabel(c, label, theme.TextXSmall, semantic.Text.Muted).FontFeatures("tnum")
+		components.CenteredLabel(c, label, theme.TextXSmall, semantic.Text.Muted).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 	})
 }
 

@@ -189,7 +189,7 @@ func (s *State) shelfView(c *ui.Ctx, semantic theme.Theme, sh shelf, st *shelfSt
 					fade := 16 * k
 					sc := &st.scroll
 					ui.Box(c).W(ui.Pct(1)).MaxH(ui.Px(listMaxH)).Shrink(1).Body(func() {
-						ui.Box(c).W(ui.Pct(1)).MaxH(ui.Px(listMaxH)).Clip(ui.ClipRect).ScrollState(sc, ui.ScrollOpts{Axes: ui.ScrollVertical}).Body(func() {
+						ui.Box(c).W(ui.Pct(1)).MaxH(ui.Px(listMaxH)).Clip(ui.ClipRect).Scroll(ui.ScrollOpts{State: sc, Axes: ui.ScrollVertical}).Body(func() {
 							ui.Col(c).W(ui.Pct(1)).Gap(6 * k).Body(func() { list(out) })
 						})
 						ui.Box(c).Float().Fill().PassThrough().Draw(func(p *paint.Painter, r geom.RectF) {

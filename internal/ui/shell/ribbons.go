@@ -555,7 +555,7 @@ func (s *State) ribbon(c *ui.Ctx, semantic theme.Theme, p ribbonPlace, k float32
 			Scale(0.93 + 0.07*prog).
 			Opacity(shown * prog)
 		if moves {
-			outer.LayoutTransition(components.Settle(components.MotionScene))
+			outer.LayoutTransition(ui.LayoutTransitionOpts{Spring: components.Settle(components.MotionScene)})
 		}
 		if shown < 0.5 {
 			outer.PassThrough().Disabled(true)
@@ -627,7 +627,7 @@ func (s *State) ribbon(c *ui.Ctx, semantic theme.Theme, p ribbonPlace, k float32
 				components.BaselineRow(c).W(ui.Flex(1)).MinW(ui.Px(0)).Gap(6*k).Body(func() {
 					components.Label(c, l.label, theme.TextSmall, l.text).MaxLines(1).Shrink(0).W(ui.Flex(1))
 					if l.count != "" {
-						components.Label(c, l.count, theme.TextXSmall, semantic.Text.Muted).MaxLines(1).Shrink(0).FontFeatures("tnum")
+						components.Label(c, l.count, theme.TextXSmall, semantic.Text.Muted).MaxLines(1).Shrink(0).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 					}
 				})
 				if !l.closes {

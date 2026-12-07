@@ -170,7 +170,7 @@ func noticeToastCard(
 		Align(ui.AlignStart, ui.AlignStart).
 		Gap(theme.Space08.DIPs(scale)).
 		Pad(ui.PadTRBL(theme.Space12.DIPs(scale), theme.Space08.DIPs(scale), theme.Space12.DIPs(scale), theme.Space12.DIPs(scale))).
-		LayoutTransition(toastSpring).
+		LayoutTransition(ui.LayoutTransitionOpts{Spring: toastSpring}).
 		Access(ui.Access{Role: input.RoleAlert, Label: shown.Title})
 
 	if animate {

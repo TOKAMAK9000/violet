@@ -39,7 +39,7 @@ func (b block) view(s *State, c *ui.Ctx, semantic theme.Theme, box ui.Handle, fr
 				components.CreateArea{Key: "create", Label: locales.NewSheetArea(), Text: locales.NewSheetAreaText(), Animate: animate, Action: func() {
 					s.Library.NewSheet(g.ID, Last)
 					s.ShowDesk()
-				}}.View(c, semantic).H(ui.Px(r.h)).LayoutTransition(listSpring(animate))
+				}}.View(c, semantic).H(ui.Px(r.h)).LayoutTransition(ui.LayoutTransitionOpts{Spring: listSpring(animate)})
 			default:
 				s.moreRow(c, semantic, b, sh.more, fr, m, animate)
 			}
@@ -127,7 +127,7 @@ func (s *State) blockHead(c *ui.Ctx, semantic theme.Theme, b block, fr stageFram
 					})
 					if g != nil {
 						components.Label(c, thousands(g.Count), theme.TextXSmall, semantic.Text.Muted).
-							MaxLines(1).Shrink(0).FontFeatures("tnum")
+							MaxLines(1).Shrink(0).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 					}
 				})
 				if g != nil {
@@ -174,7 +174,7 @@ func badge(c *ui.Ctx, semantic theme.Theme, key, label string, family theme.Acce
 		row.Body(func() {
 			components.Icon(c, icon.SVG(), line*0.7, ink)
 			if text != "" {
-				components.CenteredLabel(c, text, theme.TextXSmall, ink).MaxLines(1).FontFeatures("tnum")
+				components.CenteredLabel(c, text, theme.TextXSmall, ink).MaxLines(1).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 			}
 		})
 	})
@@ -226,7 +226,7 @@ func (s *State) rowFill(c *ui.Ctx, semantic theme.Theme, el ui.Handle, id string
 	spec := components.LookSpec(animate)
 	el = el.Bg(components.Blend(base, semantic.Accent.Tint, arrival)).
 		TransformOrigin(0.5, 0.5).
-		Press(ui.Style{}.Scale(0.985)).
+		Press(ui.Style{}.Opacity(0.85)).
 		FocusBorder(ui.Border{Width: 1, Color: semantic.Border.Focused}).
 		LookTransition(spec)
 	if hasHover {
@@ -240,7 +240,7 @@ func (s *State) groupRow(c *ui.Ctx, semantic theme.Theme, g GroupItem, fr stageF
 	id := "group:" + g.ID
 	ui.Key(c, id, func() {
 		components.AttachContextMenu(c, semantic, g.Title(), s.rowMenu(id, s.groupMenu(semantic, g, false)), func(c *ui.Ctx, wrap ui.Handle) {
-			wrap.W(ui.Pct(1)).H(ui.Px(m.groupRow)).LayoutTransition(listSpring(animate)).Body(func() {
+			wrap.W(ui.Pct(1)).H(ui.Px(m.groupRow)).LayoutTransition(ui.LayoutTransitionOpts{Spring: listSpring(animate)}).Body(func() {
 				btn := ui.Row(c).Fill().PadXY(rowPad(m.scale), 0).
 					Gap(8*m.k).Align(ui.AlignStart, ui.AlignCenter).Radius(theme.DefaultControls.Scaled(m.scale).Radius).
 					PreserveFocus().Cursor(input.CursorPointer).
@@ -266,7 +266,7 @@ func (s *State) groupRow(c *ui.Ctx, semantic theme.Theme, g GroupItem, fr stageF
 					components.Icon(c, groupIcon(g).SVG(), 14*m.k, ink).Shrink(0)
 					components.BaselineRow(c).W(ui.Flex(1)).MinW(ui.Px(0)).Gap(8*m.k).Body(func() {
 						components.Label(c, g.Title(), theme.TextSmall, semantic.Text.Default).W(ui.Flex(1)).MinW(ui.Px(0)).MaxLines(1)
-						components.Label(c, thousands(g.Count), theme.TextXSmall, semantic.Text.Muted).MaxLines(1).Shrink(0).FontFeatures("tnum")
+						components.Label(c, thousands(g.Count), theme.TextXSmall, semantic.Text.Muted).MaxLines(1).Shrink(0).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 					})
 					taskRing(c, semantic, g.Tasks, m)
 					if g.Listed {
@@ -296,7 +296,7 @@ func (s *State) entryRow(c *ui.Ctx, semantic theme.Theme, e entry, trashed bool,
 	ui.Key(c, id, func() {
 		components.AttachContextMenu(c, semantic, sheetTitle(sh), s.rowMenu(id, s.sheetMenu(sh.ID, sh.Pinned, trashed)), func(c *ui.Ctx, wrap ui.Handle) {
 			wrap.W(ui.Pct(1)).H(ui.Px(h)).Shrink(0).Align(ui.AlignStart, ui.AlignStart).
-				LayoutTransition(listSpring(animate)).Body(func() {
+				LayoutTransition(ui.LayoutTransitionOpts{Spring: listSpring(animate)}).Body(func() {
 				btn := ui.Row(c).W(ui.Pct(1)).H(ui.Px(h)).Shrink(0).PadAll(pad).
 				Align(ui.AlignStart, ui.AlignStart).Radius(theme.DefaultControls.Scaled(m.scale).Radius).
 				PreserveFocus().Cursor(input.CursorPointer).
@@ -375,7 +375,7 @@ func (s *State) entryRow(c *ui.Ctx, semantic theme.Theme, e entry, trashed bool,
 							components.Label(c, sheetTitle(sh), theme.TextSmall, title).W(ui.Flex(1)).MinW(ui.Px(0)).MaxLines(1)
 							if !sh.Updated.IsZero() {
 								components.Label(c, when(sh.Updated, c.Now()), theme.TextXSmall, semantic.Text.Muted).
-									MaxLines(1).Shrink(0).FontFeatures("tnum")
+									MaxLines(1).Shrink(0).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 							}
 						})
 					}
@@ -400,7 +400,7 @@ func (s *State) entryRow(c *ui.Ctx, semantic theme.Theme, e entry, trashed bool,
 					if e.in != "" {
 						foot = e.in + " · " + foot
 					}
-					components.Label(c, foot, theme.TextXSmall, semantic.Text.Muted).MaxLines(1).FontFeatures("tnum").Opacity(0.7)
+					components.Label(c, foot, theme.TextXSmall, semantic.Text.Muted).MaxLines(1).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" }).Opacity(0.7)
 				})
 			})
 		})
@@ -419,7 +419,7 @@ func dragCount(c *ui.Ctx, semantic theme.Theme, n int, m blockMetrics) {
 	ui.Row(c).Float().InsetTop(-line/3).InsetRight(-line/3).H(ui.Px(line)).MinW(ui.Px(line)).
 		PadXY(4*m.k, 0).Radius(line/2).Align(ui.AlignCenter, ui.AlignCenter).
 		Bg(semantic.Accent.Foreground).PassThrough().Access(ui.Access{Label: locales.SheetsCount(n)}).Body(func() {
-		components.CenteredLabel(c, fmt.Sprint(n), theme.TextXSmall, semantic.Accent.OnAccent).MaxLines(1).FontFeatures("tnum")
+		components.CenteredLabel(c, fmt.Sprint(n), theme.TextXSmall, semantic.Accent.OnAccent).MaxLines(1).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 	})
 }
 
@@ -521,14 +521,14 @@ func (s *State) moreRow(c *ui.Ctx, semantic theme.Theme, b block, more int, fr s
 		Align(ui.AlignStart, ui.AlignCenter).Radius(theme.DefaultControls.Scaled(m.scale).Radius).
 		PreserveFocus().Cursor(input.CursorPointer).
 		Access(ui.Access{Role: input.RoleButton, Label: label, Actions: input.ActionPress}).
-		LayoutTransition(listSpring(animate))
+		LayoutTransition(ui.LayoutTransitionOpts{Spring: listSpring(animate)})
 	if b.group != nil {
 		g := *b.group
 		btn = btn.OnClick(func(*ui.InputEvent) { s.into(g, fr.Rect) })
 	}
 	s.rowFill(c, semantic, btn, "", animate)
 	btn.Body(func() {
-		components.CenteredLabel(c, label, theme.TextXSmall, semantic.Text.Muted).FontFeatures("tnum")
+		components.CenteredLabel(c, label, theme.TextXSmall, semantic.Text.Muted).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 	})
 }
 

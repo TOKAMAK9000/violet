@@ -119,7 +119,7 @@ func (s *State) drawRail(c *ui.Ctx, semantic theme.Theme, spec railSpec, k float
 	}
 	current := max(0, min(spec.current, spec.count-1))
 	strip.Body(func() {
-		ui.Box(c).Fill().ScrollState(&spec.state.scroll, ui.ScrollOpts{Axes: ui.ScrollVertical}).Body(func() {
+		ui.Box(c).Fill().Scroll(ui.ScrollOpts{State: &spec.state.scroll, Axes: ui.ScrollVertical}).Body(func() {
 			ui.Box(c).W(ui.Pct(1)).H(ui.Px(step * float32(spec.count))).Body(func() {
 				for i := range spec.count {
 					idx := i
@@ -196,7 +196,7 @@ func (s *State) contentsRail(c *ui.Ctx, semantic theme.Theme, mid, top, bottom, 
 				}
 				components.CenteredLabel(c, st.name, theme.TextDefault, semantic.Text.Heading).MinW(ui.Px(0))
 			})
-			components.CenteredLabel(c, locales.SheetsTotal(st.sheets, thousands(st.sheets)), theme.TextSmall, semantic.Text.Muted).FontFeatures("tnum")
+			components.CenteredLabel(c, locales.SheetsTotal(st.sheets, thousands(st.sheets)), theme.TextSmall, semantic.Text.Muted).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 		},
 	}, k, animate)
 }

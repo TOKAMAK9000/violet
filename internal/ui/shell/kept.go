@@ -405,7 +405,7 @@ func (s *State) bookmark(c *ui.Ctx, semantic theme.Theme, r keptRow, current boo
 					components.UIOpticalLift(c, s.Settings.UIFontSize))
 				ui.Box(c).Shrink(0).Align(ui.AlignCenter, ui.AlignCenter).Justify(ui.AlignCenter).Body(func() {
 					components.CenteredLabel(c, thousands(g.Count), theme.TextXSmall, semantic.Surface.Page).
-						FontFeatures("tnum").Opacity(shown * (1 - hover))
+						UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" }).Opacity(shown * (1 - hover))
 					cb := s.miniCloseButton(c, semantic, "delete", locales.DeleteNamed(g.Name), locales.Delete(), 18*k, 11*k,
 						semantic.Surface.Page, semantic.Surface.Page.WithAlpha(0.25), animate,
 						func() { s.deleteBookmark(g.ID) }).

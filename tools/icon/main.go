@@ -138,11 +138,10 @@ func run(src, dst string, full bool) error {
 			ui.Box(c).Float().Pos(at, at).Size(ui.Px(side), ui.Px(side)).Radius(r).Bg(ground)
 			ui.Box(c).Float().Pos(x, y).Size(ui.Px(aw), ui.Px(ah)).Body(func() {
 				ui.SVG(c, parsed, ui.SVGOpts{
-					W:            aw,
-					H:            ah,
+					Width:        aw,
+					Height:       ah,
 					CurrentColor: ink,
 					Tint:         ink,
-					HasTint:      true,
 				})
 			})
 		})

@@ -354,7 +354,7 @@ func (el *Element) tagPickerView(c *ui.Ctx, focused bool) {
 						Access(ui.Access{Role: input.RoleListItem, Label: label, States: states, Actions: input.ActionPress})
 				})
 				if animate {
-					btn = btn.LayoutTransition(slide)
+					btn = btn.LayoutTransition(ui.LayoutTransitionOpts{Spring: slide})
 				}
 				btn.Body(func() {
 					components.TagChip(c, "#"+tr.name, theme.TextSmall, chipPad, width, semantic.Tag.Background, semantic.Tag.Foreground)

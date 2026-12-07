@@ -123,7 +123,7 @@ func (n *RollingNumber) View(c *ui.Ctx, key string, value int, size, lineH float
 						Size:       size,
 						LineHeight: lineH / max(size, 1),
 						Features:   "tnum",
-					}).NoWrap(true).Fg(ink).Pos(0, 0).BindTranslateY(ui.Lerp(c, 0, lineH, y)).BindOpacity(a)
+					}).NoWrap().Fg(ink).Pos(0, 0).BindTranslateY(ui.Lerp(c, 0, lineH, y)).BindOpacity(a)
 				})
 
 				if e.active || (animate && a.Value() > 0.01) {
@@ -153,7 +153,7 @@ func AnimatedText(c *ui.Ctx, key, txt string, size, lineH float32, ink ui.Color,
 				Family:     theme.UIFontFamily,
 				Size:       size,
 				LineHeight: lineH / max(size, 1),
-			}).NoWrap(true).Fg(ink).Pos(0, 0)
+			}).NoWrap().Fg(ink).Pos(0, 0)
 		})
 	})
 	return w

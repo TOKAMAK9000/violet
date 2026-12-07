@@ -170,7 +170,7 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 			Family:     theme.UIFontFamily,
 			Size:       size,
 			LineHeight: line / max(size, 1),
-		}).Fg(ink).NoWrap(true).Shrink(0)
+		}).Fg(ink).NoWrap().Shrink(0)
 		if it.Shortcut != "" || it.Kind == overlay.MenuSubmenu {
 			ui.Box(c).W(ui.Flex(1)).MinW(ui.Px(16 * k))
 		}

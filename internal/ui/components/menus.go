@@ -268,10 +268,7 @@ func AttachContextMenu(c *ui.Ctx, semantic theme.Theme, label string, build func
 		}
 		slot.items = m.overlayItems(slot.rev)
 	}
-	var focusable *bool
-	if len(opts) > 0 && opts[0].Focusable != nil {
-		focusable = opts[0].Focusable
-	}
+	nonFocusable := len(opts) > 0 && opts[0].Focusable != nil && !*opts[0].Focusable
 	var onNativeOpen func(x, y float32) bool
 	if cfg.presentation == SystemMenus && surf != nil && build != nil {
 		onNativeOpen = func(x, y float32) bool {
@@ -287,7 +284,7 @@ func AttachContextMenu(c *ui.Ctx, semantic theme.Theme, label string, build func
 		},
 		overlay.ContextMenuOpts{
 			Open:         slot.open,
-			Focusable:    focusable,
+			NonFocusable: nonFocusable,
 			Label:        label,
 			ZOrder:       240,
 			OnNativeOpen: onNativeOpen,

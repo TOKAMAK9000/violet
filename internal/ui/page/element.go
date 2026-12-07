@@ -475,7 +475,7 @@ func (el *Element) View(c *ui.Ctx) {
 				el.wasFocused = focused
 				// While the tools read the keys, the page takes their text itself,
 				// with no input method composing it (toolKey, toolText).
-				box = box.TextInputOpts(ui.TextInputOpts{
+				box = box.TextInput(ui.TextInputOpts{
 					Client:        el.client,
 					Purpose:       input.TextPurposeMultiline,
 					NoInputMethod: el.tools.keyed(),

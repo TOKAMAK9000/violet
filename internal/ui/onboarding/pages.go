@@ -448,7 +448,7 @@ func (s *State) foot(c *ui.Ctx, semantic theme.Theme, m metrics, animate bool, s
 		if shown < 1 {
 			el.Scale(0.86 + 0.14*shown)
 		}
-		return el.LayoutTransition(footTransition(animate))
+		return el.LayoutTransition(ui.LayoutTransitionOpts{Spring: footTransition(animate)})
 	}
 	row := ui.Row(c).W(ui.Pct(1)).Align(ui.AlignStart, ui.AlignCenter).Gap(16*m.k).Pad(ui.Edge{Top: 20 * m.k})
 	if shown < 1 {
@@ -477,7 +477,7 @@ func (s *State) foot(c *ui.Ctx, semantic theme.Theme, m metrics, animate bool, s
 			components.InkRing(p, geom.RectF{X: float64(x - 6*m.k), Y: float64(cy - 6*m.k), W: float64(12 * m.k), H: float64(12 * m.k)},
 				semantic.Accent.Foreground, 1.6*m.k, float32(at), 1)
 		})
-		components.Label(c, count, theme.TextSmall, semantic.Text.Muted).FontFeatures("tnum")
+		components.Label(c, count, theme.TextSmall, semantic.Text.Muted).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 		ui.Box(c).W(ui.Flex(1))
 		// The way on comes up with the first page counted, and as its words
 		// change, each button grows or shrinks to them.

@@ -443,7 +443,7 @@ func (s *State) switchSection(c *ui.Ctx, semantic theme.Theme, name string) {
 			PadXY(theme.Space08.DIPs(scale), 0).Gap(theme.Space08.DIPs(scale)).Body(func() {
 			components.CenteredLabel(c, name, theme.RowNote, semantic.Text.Muted).W(ui.Flex(1)).MinW(ui.Px(0))
 			if note != "" {
-				components.CenteredLabel(c, note, theme.RowMeta, semantic.Text.Muted).Shrink(0).FontFeatures("tnum")
+				components.CenteredLabel(c, note, theme.RowMeta, semantic.Text.Muted).Shrink(0).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 			}
 		})
 	})
@@ -499,7 +499,7 @@ func (s *State) switchRowView(c *ui.Ctx, semantic theme.Theme, i int, row switch
 					face, ink = semantic.Accent.Muted, semantic.Accent.Foreground
 				}
 				mark.Bg(face).Access(ui.Access{Label: locales.ColumnNumber(fmt.Sprint(row.number))}).Body(func() {
-					components.CenteredLabel(c, fmt.Sprint(row.number), theme.TextXSmall, ink).FontFeatures("tnum")
+					components.CenteredLabel(c, fmt.Sprint(row.number), theme.TextXSmall, ink).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 				})
 			} else {
 				mark.Bg(semantic.Surface.Inset).Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).Body(func() {

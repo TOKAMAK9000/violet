@@ -377,6 +377,6 @@ func cardHead(c *ui.Ctx, semantic theme.Theme, icon components.IconName, title s
 // moreLabel says how many rows a card leaves out.
 func moreLabel(c *ui.Ctx, semantic theme.Theme, more int, h float32, m blockMetrics) {
 	ui.Row(c).H(ui.Px(h)).PadXY(rowPad(m.scale), 0).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
-		components.CenteredLabel(c, locales.More(thousands(more)), theme.TextXSmall, semantic.Text.Muted).FontFeatures("tnum")
+		components.CenteredLabel(c, locales.More(thousands(more)), theme.TextXSmall, semantic.Text.Muted).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 	})
 }

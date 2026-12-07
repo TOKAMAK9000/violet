@@ -128,7 +128,7 @@ func (s *State) horizonStats(c *ui.Ctx, semantic theme.Theme, r stageRect, room,
 					Family:     theme.UIFontFamily,
 					Size:       size,
 					LineHeight: lineH / max(size, 1),
-				}).Fg(ink).NoWrap(true).Shrink(0).PadXY(2*spaceW, 0)
+				}).Fg(ink).NoWrap().Shrink(0).PadXY(2*spaceW, 0)
 				wordsW = s.field.stats.words.View(c, "stat-words", wordCount, size, lineH, ink, animate)
 				ui.Box(c).W(ui.Px(spaceW)).Shrink(0)
 				wordUnitW = components.AnimatedText(c, "stat-word-unit", wordUnit, size, lineH, ink, animate)
@@ -205,8 +205,8 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 			Placeholder:      s.pillPlaceholder(),
 			Label:            locales.Search(),
 			Style:            pillStyle,
-			TextColor:        &textColor,
-			PlaceholderColor: &placeholderColor,
+			TextColor:        textColor,
+			PlaceholderColor: placeholderColor,
 			OnFocus: func(bool) {
 				s.markDirty()
 			},
@@ -239,7 +239,7 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 					}
 					if st.Empty {
 						ui.Key(c, "empty", func() {
-							ui.Text(c, st.Placeholder, pillStyle).Fg(placeholderColor).NoWrap(true).
+							ui.Text(c, st.Placeholder, pillStyle).Fg(placeholderColor).NoWrap().
 								OnLayout(func(bounds, _ geom.RectF) {
 									if st.OnTextLayout != nil {
 										st.OnTextLayout(bounds)
@@ -248,7 +248,7 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 						})
 					} else {
 						ui.Key(c, "text", func() {
-							ui.Text(c, st.DisplayText, pillStyle).Fg(textColor).NoWrap(true).
+							ui.Text(c, st.DisplayText, pillStyle).Fg(textColor).NoWrap().
 								TranslateX(-st.ScrollX).
 								OnLayout(func(bounds, _ geom.RectF) {
 									if st.OnTextLayout != nil {

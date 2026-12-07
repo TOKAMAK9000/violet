@@ -165,7 +165,7 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) *ui.Ref {
 										})
 									}
 									if st.Empty {
-										ui.Text(c, st.Placeholder, style).Fg(semantic.Text.Muted).NoWrap(true).
+										ui.Text(c, st.Placeholder, style).Fg(semantic.Text.Muted).NoWrap().
 											OnLayout(func(bounds, _ geom.RectF) {
 												if st.OnTextLayout != nil {
 													st.OnTextLayout(bounds)
@@ -177,7 +177,7 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) *ui.Ref {
 											Family:     theme.UIFontFamily,
 											Size:       textSize,
 											LineHeight: lineH / max(textSize, 1),
-										}).NoWrap(true).TranslateX(-st.ScrollX).OnLayout(func(bounds, _ geom.RectF) {
+										}).NoWrap().TranslateX(-st.ScrollX).OnLayout(func(bounds, _ geom.RectF) {
 											if st.OnTextLayout != nil {
 												st.OnTextLayout(bounds)
 											}
@@ -311,7 +311,7 @@ func (s *State) suggestions(c *ui.Ctx, semantic theme.Theme, in *queryInput, slo
 					Radius(metrics.PanelRadius - pad).Bg(semantic.GhostElement.Hover).ZOrder(-1).
 					PassThrough()
 				if animate {
-					hl.LayoutTransition(components.Settle(components.MotionNormal))
+					hl.LayoutTransition(ui.LayoutTransitionOpts{Spring: components.Settle(components.MotionNormal)})
 				}
 				for _, item := range items {
 					item := item

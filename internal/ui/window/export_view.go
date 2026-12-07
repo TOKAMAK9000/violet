@@ -158,7 +158,7 @@ func (a *AppState) exportHeader(c *ui.Ctx, semantic theme.Theme, m exportMetrics
 			components.Headline(c, locales.ExportTitle(job.name), theme.HeadlineSmall, semantic.Text.Heading).
 				MaxLines(1).Access(ui.Access{Role: input.RoleHeading})
 			components.Label(c, a.exportSummary(job), theme.TextSmall, semantic.Text.Muted).
-				MaxLines(1).FontFeatures("tnum")
+				MaxLines(1).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 		})
 	})
 }
@@ -319,7 +319,7 @@ func (a *AppState) exportRow(c *ui.Ctx, semantic theme.Theme, m exportMetrics, j
 				components.Hint(c, semantic, badge, locales.ExportRenamedHint(f.Wanted), "", components.HintAbove)
 			}
 			components.CenteredLabel(c, fileMeasure(*job.plan, f), theme.RowMeta, semantic.Text.Muted).
-				Shrink(0).FontFeatures("tnum")
+				Shrink(0).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 		})
 	})
 }
@@ -364,7 +364,7 @@ func (a *AppState) exportPreview(c *ui.Ctx, semantic theme.Theme, m exportMetric
 			components.CenteredLabel(c, f.Path, theme.RowTitle, semantic.Text.Default).
 				Truncate(ui.TruncateStart).MinW(ui.Px(0)).W(ui.Flex(1))
 			components.CenteredLabel(c, fileMeasure(plan, f), theme.RowMeta, semantic.Text.Muted).
-				Shrink(0).FontFeatures("tnum")
+				Shrink(0).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 		})
 		switch f.Kind {
 		case export.KindSheet:
@@ -429,7 +429,7 @@ func previewText(c *ui.Ctx, semantic theme.Theme, m exportMetrics, plan export.P
 							Size:       size * 0.9,
 							LineHeight: lineH / max(size*0.9, 1),
 						}).Fg(semantic.Text.Muted).W(ui.Px(gutter)).Shrink(0).
-							TextAlign(ui.TextAlignEnd).FontFeatures("tnum").PassThrough()
+							TextAlign(ui.TextAlignEnd).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" }).PassThrough()
 						ui.Text(c, line, ui.TextStyle{
 							Family:     theme.MonoFontFamily,
 							Size:       size,
@@ -470,7 +470,7 @@ func previewPicture(c *ui.Ctx, semantic theme.Theme, m exportMetrics, job *expor
 		})
 		note := locales.ExportPictureNote(components.Thousands(f.Picture.Width), components.Thousands(f.Picture.Height),
 			components.Bytes(plan.Size(f)))
-		components.Label(c, note, theme.TextSmall, semantic.Text.Muted).FontFeatures("tnum").Shrink(0)
+		components.Label(c, note, theme.TextSmall, semantic.Text.Muted).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" }).Shrink(0)
 	})
 }
 
@@ -480,7 +480,7 @@ func previewTypeset(c *ui.Ctx, semantic theme.Theme, m exportMetrics, plan expor
 		components.Icon(c, components.IconFileText.SVG(), 36*m.k, semantic.Icon.Muted).Shrink(0)
 		components.Label(c, f.Name(), theme.RowTitle, semantic.Text.Default).MaxW(ui.Pct(1)).MinW(ui.Px(0))
 		components.Label(c, locales.PagesCount(f.Pages)+" · "+components.Bytes(plan.Size(f)), theme.RowNote, semantic.Text.Muted).
-			MaxW(ui.Pct(1)).MinW(ui.Px(0)).FontFeatures("tnum")
+			MaxW(ui.Pct(1)).MinW(ui.Px(0)).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 	})
 }
 
@@ -499,7 +499,7 @@ func previewFolder(c *ui.Ctx, semantic theme.Theme, m exportMetrics, f export.Fi
 		components.Icon(c, components.IconFolder.SVG(), 36*m.k, semantic.Icon.Muted).Shrink(0)
 		components.Label(c, f.Name(), theme.RowTitle, semantic.Text.Default).MaxW(ui.Pct(1)).MinW(ui.Px(0))
 		components.Label(c, strings.Join(parts, " · "), theme.RowNote, semantic.Text.Muted).
-			MaxW(ui.Pct(1)).MinW(ui.Px(0)).FontFeatures("tnum")
+			MaxW(ui.Pct(1)).MinW(ui.Px(0)).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 	})
 }
 
@@ -535,12 +535,12 @@ func (a *AppState) exportFoot(c *ui.Ctx, semantic theme.Theme, m exportMetrics, 
 				total := len(job.plan.Files)
 				exportProgressBar(c, semantic, float64(job.written)/float64(max(total, 1)), 140*m.k, 6*m.k)
 				components.Label(c, locales.ExportWriting(components.Thousands(job.written), components.Thousands(total)), theme.TextSmall, semantic.Text.Muted).
-					MaxLines(1).FontFeatures("tnum")
+					MaxLines(1).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 			case job.writeErr != nil:
 				exportFailure(c, semantic, m, job.writeErr)
 			case job.plan != nil && job.planErr == nil:
 				components.Label(c, locales.ExportInto(len(job.plan.Files), shownPath(job.dir)), theme.TextSmall,
-					semantic.Text.Muted).MaxLines(1).Truncate(ui.TruncateMiddle).MinW(ui.Px(0)).FontFeatures("tnum")
+					semantic.Text.Muted).MaxLines(1).Truncate(ui.TruncateMiddle).MinW(ui.Px(0)).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" })
 			}
 		})
 		components.Button{Key: "cancel", Label: locales.Cancel(), Style: components.SubtleButton,

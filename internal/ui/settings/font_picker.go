@@ -335,7 +335,7 @@ func (s *State) fontPickerPanel(
 			}
 
 			ui.Col(c).W(ui.Pct(1)).MaxH(ui.Px(260*k)).
-				ScrollState(s.fontPicker.scroll, ui.ScrollOpts{Axes: ui.ScrollVertical}).Body(func() {
+				Scroll(ui.ScrollOpts{State: s.fontPicker.scroll, Axes: ui.ScrollVertical}).Body(func() {
 				ui.Col(c).W(ui.Pct(1)).Gap(theme.Space02.DIPs(scale)).Body(func() {
 					for i, item := range items {
 						s.fontPickerOption(c, semantic, pop, item, i == s.fontPicker.active, controls, k, animate)

@@ -68,7 +68,7 @@ func (s *State) laneIcon(c *ui.Ctx, semantic theme.Theme, key string, icon compo
 				components.CenteredLabel(c, name, theme.TextXSmall, semantic.Text.Muted).Shrink(0)
 			}
 			if count > 0 {
-				components.CenteredLabel(c, thousands(count), theme.TextXSmall, semantic.Text.Muted).FontFeatures("tnum").Shrink(0)
+				components.CenteredLabel(c, thousands(count), theme.TextXSmall, semantic.Text.Muted).UpdateTextStyle(func(s *ui.TextStyle) { s.Features = "tnum" }).Shrink(0)
 			}
 			if !left {
 				mark()
