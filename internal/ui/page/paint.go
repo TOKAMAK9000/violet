@@ -440,7 +440,7 @@ func (el *Element) paintCaret(p *paint.Painter, view, caret text.Rect, collapsed
 			fillRect(p, caret, col, 1)
 		}
 	}
-	if el.still || !breathes || caret.Y+caret.H <= view.Y || caret.Y >= view.Y+view.H {
+	if el.still || !breathes || view.W <= 0 || view.H <= 0 || caret.Y+caret.H <= view.Y || caret.Y >= view.Y+view.H || caret.X+caret.W <= view.X || caret.X >= view.X+view.W {
 		return
 	}
 	if wake, ok := motion.CaretWake(el.Editor.active, now); ok {

@@ -64,6 +64,8 @@ type Element struct {
 	// OnScroll, when set, is called when a paint frame advances the scroll
 	// offset; returning true requests a view rebuild.
 	OnScroll func() bool
+	// Inactive disables focusing and caret breathing while the page is offscreen.
+	Inactive bool
 
 	cachedTheme   theme.Theme
 	cachedPresent present.Theme
@@ -436,16 +438,24 @@ func (el *Element) View(c *ui.Ctx) {
 			el.contextMenu(m, el.canLookUp)
 		}, func(innerC *ui.Ctx, target ui.Handle) {
 			target.Fill().Body(func() {
-				box := ui.Box(innerC.KeyStr("page-editor")).Fill().Bg(el.Theme.Surface.Page).Focusable().
+				box := ui.Box(innerC.KeyStr("page-editor")).Fill().Bg(el.Theme.Surface.Page).
 					Access(ui.Access{Role: input.RoleTextField, Label: locales.Page(), Value: el.fieldValue()})
+				if !el.Inactive {
+					box = box.Focusable()
+				}
 				editorKey := box.Key()
-				focused = innerC.IsFocused(editorKey)
-				if !focused && el.focusPending {
-					innerC.Focus(editorKey, ui.FocusOpts{PreventScroll: true})
+				if el.Inactive {
 					el.focusPending = false
-					focused = true
-				} else if el.focusPending {
-					el.focusPending = false
+					focused = false
+				} else {
+					focused = innerC.IsFocused(editorKey)
+					if !focused && el.focusPending {
+						innerC.Focus(editorKey, ui.FocusOpts{PreventScroll: true})
+						el.focusPending = false
+						focused = true
+					} else if el.focusPending {
+						el.focusPending = false
+					}
 				}
 				if !focused && el.wasFocused {
 					ed.cancelPredict()
@@ -700,7 +710,7 @@ func (el *Element) View(c *ui.Ctx) {
 			}
 		})
 		selNow := el.shownSelection()
-		breathes := focused && !el.reduceMotion && selNow.Kind == doc.SelectText && selNow.IsCollapsed() &&
+		breathes := focused && el.viewport.W > 0 && el.viewport.H > 0 && !el.reduceMotion && selNow.Kind == doc.SelectText && selNow.IsCollapsed() &&
 			el.textGesture() == nil && ed.deco.Composition == nil
 		wakeAt, holding := motion.CaretWake(ed.active, c.Now())
 		holdDelay := time.Duration(0)

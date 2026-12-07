@@ -152,7 +152,7 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) (fieldKey, i
 								}
 							},
 							Render: func(c *ui.Ctx, st edit.TextInputRenderState) {
-								ui.Box(c.Key("query-render")).W(ui.Flex(1)).MinW(ui.Px(0)).H(ui.Px(lineH)).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect).Body(func() {
+								ui.Box(c.Key("query-render")).W(ui.Pct(1)).MinW(ui.Px(0)).H(ui.Px(lineH)).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect).Body(func() {
 									for i, sr := range st.SelectionRects {
 										ui.Box(c.KeyInt(i)).Float().Pos(float32(sr.X), float32(sr.Y)).Size(ui.Px(float32(sr.W)), ui.Px(float32(sr.H))).
 											Bg(semantic.Accent.Muted).PassThrough()
@@ -170,7 +170,7 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) (fieldKey, i
 											Family:     theme.UIFontFamily,
 											Size:       textSize,
 											LineHeight: lineH / max(textSize, 1),
-										}).NoWrap(true).OnLayout(func(bounds, _ geom.RectF) {
+										}).NoWrap(true).TranslateX(ui.F(-st.ScrollX)).OnLayout(func(bounds, _ geom.RectF) {
 											if st.OnTextLayout != nil {
 												st.OnTextLayout(bounds)
 											}
@@ -184,7 +184,7 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) (fieldKey, i
 									}
 								})
 							},
-						}).W(ui.Flex(1)).MinW(ui.Px(0))
+						}).W(ui.Flex(1)).MinW(ui.Px(0)).H(ui.Pct(1)).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect)
 						inputKey = ih.Key()
 						in.focusKey = inputKey
 						if f.Focus {

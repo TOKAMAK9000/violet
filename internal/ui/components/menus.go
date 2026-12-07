@@ -197,6 +197,7 @@ func renderIncipitMenuContainer(c *ui.Ctx, h ui.Handle, st ui.PresenceState, sem
 	ink := semantic.Text.Default
 	rim := ink.WithAlpha(0.1)
 	ElevatedSurface(h, semantic, scale, PopoverElevation).
+		Align(ui.AlignStart, ui.AlignStretch).
 		Radius(controls.PanelRadius).
 		PadAll(inset).
 		Border(ui.Border{Width: Rim, Color: rim}).
@@ -216,7 +217,7 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 	wash := ink.WithAlpha(0.10)
 
 	if it.Kind == overlay.MenuSeparator {
-		h.H(ui.Px(1)).W(ui.Pct(1)).PadXY(0, padY).Bg(rule)
+		h.H(ui.Px(1)).AlignSelf(ui.AlignStretch).PadXY(0, padY).Bg(rule)
 		return
 	}
 	var entry *MenuEntry
@@ -267,7 +268,7 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 	if entry != nil && entry.danger {
 		ink = semantic.Status.Danger.Foreground
 	}
-	h = h.W(ui.Pct(1)).Radius(controls.PanelRadius - inset).PadXY(padX, padY).
+	h = h.AlignSelf(ui.AlignStretch).Radius(controls.PanelRadius - inset).PadXY(padX, padY).
 		Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space06.DIPs(scale)).
 		LookTransition(LookSpec(true))
 	if st.Disabled {

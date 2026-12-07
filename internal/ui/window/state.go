@@ -327,6 +327,7 @@ func (a *AppState) sheetView(c *ui.Ctx, open shell.Page, frame shell.SheetFrame)
 		el.Typewriter = a.Product.Presentation.Typewriter
 		el.Keys = a.Product.Keymap
 		el.UIFontSize = frame.UIFontSize
+		el.Inactive = !a.Shell.OnDesk()
 		// A press on what takes no focus, as a pane's background, leaves
 		// the focus nowhere: typing belongs to the page then, its caret
 		// shown, unless a field of the shell is taking it.

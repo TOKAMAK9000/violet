@@ -247,7 +247,7 @@ func (el *Element) tagPickerView(c *ui.Ctx, focused bool) {
 		rows  []tagRow
 		valid bool
 	}
-	cache := ui.Use(c, func() *tagPickerCache { return &tagPickerCache{} })
+	cache := ui.Use(c.KeyStr("tag-picker-cache"), func() *tagPickerCache { return &tagPickerCache{} })
 	if open {
 		cache.start = start
 		cache.rows = append(cache.rows[:0], tp.rows...)

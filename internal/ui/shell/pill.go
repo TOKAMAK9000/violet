@@ -8,6 +8,7 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
+	"github.com/ekesti/etch/gfx/geom"
 	"github.com/ekesti/etch/gfx/text"
 	"github.com/ekesti/etch/kit/edit"
 	"github.com/ekesti/etch/sys/input"
@@ -91,9 +92,10 @@ func (s *State) horizonStats(c *ui.Ctx, semantic theme.Theme, r stageRect, room,
 	if s.queryWritten() {
 		needed += 4*spaceW + sepW + measure(locales.ClearWord(), "")
 	}
+	lift := components.UIOpticalLift(c, s.Settings.UIFontSize)
 	row := ui.Row(c.Key("field-stats")).Float().
-		InsetTop(-components.UIOpticalLift(c, s.Settings.UIFontSize)).
 		InsetLeft(r.X + r.W + gap).H(ui.Px(r.H)).
+		Pad(ui.Edge{Bottom: 2 * lift}).
 		Align(ui.AlignStart, ui.AlignCenter).
 		TranslateY(ui.F(r.Y))
 	if !s.queryWritten() {
@@ -167,14 +169,25 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 		slot.val.Set(s.field.words)
 	}
 
+	rightPad := r.H * 0.35
+	if s.actionsAtEnd(acts) {
+		rightPad = pillGap * k
+	}
 	pill := ui.Row(c.Key("pill")).Float().Pos(r.X, 0).Size(ui.Px(r.W), ui.Px(r.H)).
 		TranslateY(ui.F(r.Y)).
 		Radius(r.H/2).Bg(semantic.Surface.Page).
-		Pad(ui.Edge{Left: r.H * 0.4}).Gap(pillGap * k).Align(ui.AlignStart, ui.AlignCenter).
+		Pad(ui.Edge{Left: r.H * 0.4, Right: rightPad}).Gap(pillGap * k).Align(ui.AlignStart, ui.AlignCenter).
 		Cursor(input.CursorText).
 		Access(ui.Access{Role: input.RoleSearch, Label: locales.Search()})
 
 	var inputKey ui.NodeKey
+	textSize := theme.TextDefault.Size(s.Settings.UIFontSize)
+	lineH := theme.TextDefault.LineHeight(s.Settings.UIFontSize)
+	pillStyle := text.Style{
+		Family:     theme.UIFontFamily,
+		Size:       textSize,
+		LineHeight: lineH / max(textSize, 1),
+	}
 	textColor := semantic.Text.Heading
 	placeholderColor := semantic.Text.Muted
 
@@ -183,7 +196,7 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 			Buffer:           slot.buf,
 			Placeholder:      s.pillPlaceholder(),
 			Label:            locales.Search(),
-			Style:            text.Style{Family: theme.UIFontFamily, Size: theme.TextDefault.Size(s.Settings.UIFontSize)},
+			Style:            pillStyle,
 			TextColor:        &textColor,
 			PlaceholderColor: &placeholderColor,
 			OnFocus: func(bool) {
@@ -208,7 +221,37 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 					invalidate(c)
 				}
 			},
-		}).W(ui.Flex(1)).MinW(ui.Px(0)).H(ui.Pct(1))
+			Render: func(c *ui.Ctx, st edit.TextInputRenderState) {
+				ui.Box(c.Key("pill-render")).W(ui.Pct(1)).MinW(ui.Px(0)).H(ui.Px(lineH)).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect).Body(func() {
+					for i, sr := range st.SelectionRects {
+						ui.Box(c.KeyInt(i)).Float().Pos(float32(sr.X), float32(sr.Y)).Size(ui.Px(float32(sr.W)), ui.Px(float32(sr.H))).
+							Bg(semantic.Accent.Muted).PassThrough()
+					}
+					if st.Empty {
+						ui.Text(c, st.Placeholder, pillStyle).Fg(placeholderColor).NoWrap(true).
+							OnLayout(func(bounds, _ geom.RectF) {
+								if st.OnTextLayout != nil {
+									st.OnTextLayout(bounds)
+								}
+							})
+					} else {
+						ui.Text(c, st.DisplayText, pillStyle).Fg(textColor).NoWrap(true).
+							TranslateX(ui.F(-st.ScrollX)).
+							OnLayout(func(bounds, _ geom.RectF) {
+								if st.OnTextLayout != nil {
+									st.OnTextLayout(bounds)
+								}
+							})
+					}
+					if st.Focused && st.CaretRect.H > 0 {
+						ui.Box(c.Key("caret")).Float().
+							Pos(float32(st.CaretRect.X), float32(st.CaretRect.Y)).
+							Size(ui.Px(max(1.5, float32(st.CaretRect.W))), ui.Px(float32(st.CaretRect.H))).
+							Bg(semantic.Accent.Foreground).PassThrough()
+					}
+				})
+			},
+		}).W(ui.Flex(1)).MinW(ui.Px(0)).H(ui.Pct(1)).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect)
 		inputKey = ih.Key()
 		if s.field.focus && !s.OnDesk() && !s.field.hidden {
 			s.field.focus = false

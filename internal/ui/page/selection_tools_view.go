@@ -53,14 +53,14 @@ func (el *Element) selectionToolsView(c *ui.Ctx, pl *pageLayout, focused bool) {
 		// frame's time, so the track moves with the text as it glides.
 		el.stepViewport(c.Now(), el.animate)
 	}
-	cache := ui.Use(c, func() *toolsViewCache { return &toolsViewCache{} })
+	cache := ui.Use(c.KeyStr("tools-view-cache"), func() *toolsViewCache { return &toolsViewCache{} })
 	if ok {
 		cache.r, cache.valid = r, true
 	}
 	if !cache.valid {
 		return
 	}
-	snapSt := ui.Use(c, func() *ui.State[toolsRenderState] {
+	snapSt := ui.Use(c.KeyStr("tools-snap"), func() *ui.State[toolsRenderState] {
 		return ui.NewState(toolsRenderState{})
 	})
 	curSnap := toolsRenderState{
