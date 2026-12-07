@@ -62,7 +62,17 @@ func newShellTester(t testing.TB, build func(*ui.Ctx), w, h int) *shellTester {
 	}
 	st.tv = tv
 	tv.Harness.SetAccessibility(true)
-	t.Cleanup(st.Close)
+	t.Cleanup(func() {
+		if st.tv != nil {
+			for _, w := range st.tv.DevWarnings() {
+				switch w.Code {
+				case "duplicate_key", "duplicate_use_key", "duplicate_motion_key", "duplicate_presence_key", "duplicate_ref", "hook_type_mismatch", "anchor_missing":
+					t.Errorf("unexpected dev diagnostic %s: %s", w.Code, w.Message)
+				}
+			}
+		}
+		st.Close()
+	})
 	return st
 }
 
@@ -903,22 +913,26 @@ func (f *fakeSettings) SectionView(c *ui.Ctx, _ theme.Theme, id string, _ Settin
 			f.drawn[id] = c.Now()
 		}
 		if h := f.grow * (1 + float32(c.Now().Sub(f.drawn[id])/(16*time.Millisecond))); h < f.tall {
-			ui.Box(c.Key("grow")).H(ui.Px(h))
-			invalidate(c)
+			ui.Key(c, "grow", func() {
+				ui.Box(c).H(ui.Px(h))
+				invalidate(c)
+			})
 		} else {
-			ui.Box(c.Key("grow")).H(ui.Px(f.tall))
+			ui.Key(c, "grow", func() {
+				ui.Box(c).H(ui.Px(f.tall))
+			})
 		}
 		return
 	}
 	if id == "Appearance/Theme" && f.showTheme {
-		btn := ui.Row(c.Key("choose-theme")).Size(ui.Px(160), ui.Px(40)).
+		btn := ui.Row(c).Size(ui.Px(160), ui.Px(40)).
 			Access(ui.Access{Role: input.RoleButton, Label: "Choose Theme", Actions: input.ActionPress}).
 			OnClick(func(*ui.InputEvent) { f.themeClicks++ })
 		btn.Body(func() { ui.Text(c, "Choose Theme", ui.TextStyle{}) })
-		ui.Box(c.Key("tall")).H(ui.Px(f.tall))
+		ui.Box(c).H(ui.Px(f.tall))
 	}
 	if id == "Keymap/Keys" {
-		ui.Box(c.Key("tall")).H(ui.Px(f.tall))
+		ui.Box(c).H(ui.Px(f.tall))
 	}
 }
 

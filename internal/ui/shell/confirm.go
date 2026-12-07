@@ -93,7 +93,8 @@ func (s *State) confirmButton(
 	if armed {
 		text = armedLabel
 	}
-	button := ui.Row(c.Key(key)).
+	ui.Key(c, key, func() {
+		button := ui.Row(c).
 		H(ui.Px(components.CompactButton.Height(scale))).PadXY(theme.Space08.DIPs(scale), 0).
 		Align(ui.AlignCenter, ui.AlignCenter).Justify(ui.AlignCenter).
 		Radius(metrics.Radius).Shrink(0).Cursor(input.CursorPointer).
@@ -130,7 +131,7 @@ func (s *State) confirmButton(
 	// labels in place, and nothing beside it moves.
 	ink := components.Blend(semantic.Text.Default, dangerInk, amount)
 	button.Body(func() {
-		ui.Grid(c.Key("lbl-grid")).GridCols(ui.TrackAuto()).Body(func() {
+		ui.Grid(c).GridCols(ui.TrackAuto()).Body(func() {
 			for _, face := range [...]struct {
 				text    string
 				opacity float32
@@ -153,19 +154,22 @@ func (s *State) confirmButton(
 			}
 		})
 	})
+	})
 }
 
 // lingering keeps what goes standing where it stood while it fades.
 func (s *State) lingering(c *ui.Ctx, key string, shown, animate bool, fn func()) {
-	box := ui.Row(c.Key(key)).Shrink(0).Align(ui.AlignStart, ui.AlignCenter)
-	target := float32(0)
-	if shown {
-		target = 1
-	}
-	p := followHandle(c, box, "shown", target, components.MotionNormal, animate)
-	p = max(0, min(p, 1))
-	if p < 0.01 {
-		return
-	}
-	box.Opacity(ui.F(p)).Body(fn)
+	ui.Key(c, key, func() {
+		box := ui.Row(c).Shrink(0).Align(ui.AlignStart, ui.AlignCenter)
+		target := float32(0)
+		if shown {
+			target = 1
+		}
+		p := followHandle(c, box, "shown", target, components.MotionNormal, animate)
+		p = max(0, min(p, 1))
+		if p < 0.01 {
+			return
+		}
+		box.Opacity(ui.F(p)).Body(fn)
+	})
 }

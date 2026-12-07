@@ -61,7 +61,7 @@ func (s *State) openColumn(c *ui.Ctx, semantic theme.Theme, page Page, w, settle
 		_, colH = viewportSize(c)
 	}
 	col.Body(func() {
-		ui.Col(c.Key("sheet-page")).W(ui.Px(settled)).Shrink(0).AlignSelf(ui.AlignCenter).H(ui.Flex(1)).MinH(ui.Px(0)).PadXY(side, 0).
+		ui.Col(c).W(ui.Px(settled)).Shrink(0).AlignSelf(ui.AlignCenter).H(ui.Flex(1)).MinH(ui.Px(0)).PadXY(side, 0).
 			Opacity(ui.F(s.columnShows(c, col, front, animate))).Body(func() {
 			if s.Sheet != nil {
 				s.Sheet(c, page, frame)
@@ -109,7 +109,7 @@ func (s *State) sheetHead(c *ui.Ctx, semantic theme.Theme, page Page, k, lead, t
 	group, grouped := s.groupOf(page.ID)
 	ink, muted := groupInk(semantic, group, semantic.Icon.Muted), semantic.Text.Muted
 	info := func() {
-		ui.Row(c.Key("sheet-info")).Align(ui.AlignStart, ui.AlignCenter).Gap(6*k).PadXY(12*k, 0).Body(func() {
+		ui.Row(c).Align(ui.AlignStart, ui.AlignCenter).Gap(6*k).PadXY(12*k, 0).Body(func() {
 			if grouped {
 				components.Icon(c, groupIcon(group).SVG(), 14*k, ink).Shrink(0)
 			}

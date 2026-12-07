@@ -61,17 +61,20 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) (fieldKey, i
 	metrics := theme.DefaultControls.Scaled(scale)
 	txtStyle := theme.RowTitle
 	in := f.In
-	slot := ui.Use(c.Key(f.Key+"-slot"), func() *queryFieldSlot {
-		initV := ""
-		if f.Value != nil {
-			initV = *f.Value
-		}
-		return &queryFieldSlot{
-			buf:    edit.NewTextBuffer(initV),
-			val:    ui.NewState(initV),
-			openSt: ui.NewState(false),
-			revSt:  ui.NewState(0),
-		}
+	var slot *queryFieldSlot
+	ui.Key(c, f.Key+"-slot", func() {
+		slot = ui.Use(c, func() *queryFieldSlot {
+			initV := ""
+			if f.Value != nil {
+				initV = *f.Value
+			}
+			return &queryFieldSlot{
+				buf:    edit.NewTextBuffer(initV),
+				val:    ui.NewState(initV),
+				openSt: ui.NewState(false),
+				revSt:  ui.NewState(0),
+			}
+		})
 	})
 	curVal := ""
 	if f.Value != nil {
@@ -113,21 +116,23 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) (fieldKey, i
 			fieldKey = field.Key()
 
 			field.Body(func() {
-				ui.Row(c.Key("row")).Fill().
+				ui.Row(c).Fill().
 					Pad(ui.Edge{Left: theme.Space08.DIPs(scale), Right: theme.Space04.DIPs(scale)}).
 					Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space06.DIPs(scale)).
 					Body(func() {
 						components.Icon(c, components.IconSearch.SVG(), 16*scale/theme.DefaultUIFontSize, semantic.Icon.Muted)
 						if f.Fixed != "" {
-							ui.Row(c.Key("fixed")).Shrink(0).
-								Align(ui.AlignStart, ui.AlignCenter).PadXY(theme.Space04.DIPs(scale), 0).
-								Radius(metrics.InnerRadius).Bg(semantic.Accent.Muted).
-								Access(ui.Access{Role: input.RoleGroup, Label: f.FixedLabel}).
-								Body(func() {
-									components.CenteredLabel(c, f.Fixed, theme.RowMeta, semantic.Accent.Foreground)
-								})
+							ui.Key(c, "fixed", func() {
+								ui.Row(c).Shrink(0).
+									Align(ui.AlignStart, ui.AlignCenter).PadXY(theme.Space04.DIPs(scale), 0).
+									Radius(metrics.InnerRadius).Bg(semantic.Accent.Muted).
+									Access(ui.Access{Role: input.RoleGroup, Label: f.FixedLabel}).
+									Body(func() {
+										components.CenteredLabel(c, f.Fixed, theme.RowMeta, semantic.Accent.Foreground)
+									})
+							})
 						}
-						ih := edit.TextInput(c.Key(f.Key), slot.val, edit.TextInputOpts{
+						ih := edit.TextInput(c, slot.val, edit.TextInputOpts{
 							Buffer:      slot.buf,
 							Placeholder: f.Placeholder,
 							Label:       f.Label,
@@ -152,10 +157,12 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) (fieldKey, i
 								}
 							},
 							Render: func(c *ui.Ctx, st edit.TextInputRenderState) {
-								ui.Box(c.Key("query-render")).W(ui.Pct(1)).MinW(ui.Px(0)).H(ui.Px(lineH)).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect).Body(func() {
+								ui.Box(c).W(ui.Pct(1)).MinW(ui.Px(0)).H(ui.Px(lineH)).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect).Body(func() {
 									for i, sr := range st.SelectionRects {
-										ui.Box(c.KeyInt(i)).Float().Pos(float32(sr.X), float32(sr.Y)).Size(ui.Px(float32(sr.W)), ui.Px(float32(sr.H))).
-											Bg(semantic.Accent.Muted).PassThrough()
+										ui.Key(c, i, func() {
+											ui.Box(c).Float().Pos(float32(sr.X), float32(sr.Y)).Size(ui.Px(float32(sr.W)), ui.Px(float32(sr.H))).
+												Bg(semantic.Accent.Muted).PassThrough()
+										})
 									}
 									if st.Empty {
 										ui.Text(c, st.Placeholder, style).Fg(semantic.Text.Muted).NoWrap(true).
@@ -177,7 +184,7 @@ func (f queryField) View(s *State, c *ui.Ctx, semantic theme.Theme) (fieldKey, i
 										})
 									}
 									if st.Focused && st.CaretRect.H > 0 {
-										ui.Box(c.Key("caret")).Float().
+										ui.Box(c).Float().
 											Pos(float32(st.CaretRect.X), float32(st.CaretRect.Y)).
 											Size(ui.Px(max(1.5, float32(st.CaretRect.W))), ui.Px(float32(st.CaretRect.H))).
 											Bg(semantic.Accent.Foreground).PassThrough()
@@ -251,7 +258,7 @@ func (s *State) suggestions(c *ui.Ctx, semantic theme.Theme, in *queryInput, slo
 	metrics := theme.DefaultControls.Scaled(scale)
 	pad := theme.Space04.DIPs(scale)
 	row := metrics.Height
-	overlay.Popover(c.Key("suggestions"), slot.openSt,
+	overlay.Popover(c, slot.openSt,
 		func(c *ui.Ctx, h ui.Handle, open bool) {
 			renderTrigger(c, h, open)
 			caret := slot.buf.RuneSelection()[1]
@@ -300,7 +307,7 @@ func (s *State) suggestions(c *ui.Ctx, semantic theme.Theme, in *queryInput, slo
 					},
 				})
 			panel.Body(func() {
-				hl := ui.Box(c.Key("suggestion-chosen")).Float().
+				hl := ui.Box(c).Float().
 					InsetLeft(pad).InsetRight(pad).
 					Pos(pad, pad+float32(in.suggestion-in.first)*row).H(ui.Px(row)).
 					Radius(metrics.PanelRadius - pad).Bg(semantic.GhostElement.Hover).ZOrder(-1).
@@ -310,49 +317,51 @@ func (s *State) suggestions(c *ui.Ctx, semantic theme.Theme, in *queryInput, slo
 				}
 				for _, item := range items {
 					item := item
-					btn := ui.Row(c.Key("suggestion-"+item.Label)).H(ui.Px(row)).W(ui.Pct(1)).Shrink(0).
-						PadXY(theme.Space06.DIPs(scale), 0).Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space08.DIPs(scale)).
-						Cursor(input.CursorPointer).
-						Access(ui.Access{Role: input.RoleListItem, Label: item.Label, Actions: input.ActionPress}).
-						OnClick(func(*ui.InputEvent) {
-							ed := in.replacement(*curValPtr, item)
-							slot.buf.SetSelectionRunes(ed.from, ed.to)
-							slot.buf.ReplaceText(nil, ed.text)
-							if value != nil {
-								*value = slot.buf.Text()
+					ui.Key(c, item.Label, func() {
+						btn := ui.Row(c).H(ui.Px(row)).W(ui.Pct(1)).Shrink(0).
+							PadXY(theme.Space06.DIPs(scale), 0).Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space08.DIPs(scale)).
+							Cursor(input.CursorPointer).
+							Access(ui.Access{Role: input.RoleListItem, Label: item.Label, Actions: input.ActionPress}).
+							OnClick(func(*ui.InputEvent) {
+								ed := in.replacement(*curValPtr, item)
+								slot.buf.SetSelectionRunes(ed.from, ed.to)
+								slot.buf.ReplaceText(nil, ed.text)
+								if value != nil {
+									*value = slot.buf.Text()
+								}
+								slot.val.Set(slot.buf.Text())
+								if *inputKeyPtr != 0 {
+									c.Focus(*inputKeyPtr, ui.FocusOpts{PreventScroll: true})
+								}
+							})
+						btn.Body(func() {
+							if item.Of == "tag" {
+								components.TagChip(c, "#"+strings.TrimPrefix(item.Label, "#"), theme.RowNote,
+									theme.Space04.DIPs(scale), width, semantic.Tag.Background, semantic.Tag.Foreground)
+								ui.Box(c).W(ui.Flex(1))
+								if item.Hint != "" {
+									components.CenteredLabel(c, item.Hint, theme.RowMeta, semantic.Text.Muted).Shrink(0)
+								}
+								return
 							}
-							slot.val.Set(slot.buf.Text())
-							if *inputKeyPtr != 0 {
-								c.Focus(*inputKeyPtr, ui.FocusOpts{PreventScroll: true})
-							}
-						})
-					btn.Body(func() {
-						if item.Of == "tag" {
-							components.TagChip(c, "#"+strings.TrimPrefix(item.Label, "#"), theme.RowNote,
-								theme.Space04.DIPs(scale), width, semantic.Tag.Background, semantic.Tag.Foreground)
-							ui.Box(c).W(ui.Flex(1))
-							if item.Hint != "" {
-								components.CenteredLabel(c, item.Hint, theme.RowMeta, semantic.Text.Muted).Shrink(0)
-							}
-							return
-						}
-						components.BaselineRow(c).W(ui.Flex(1)).MinW(ui.Px(0)).Gap(theme.Space08.DIPs(scale)).Body(func() {
-							color := semantic.Text.Default
-							if item.Of == "" {
-								color = semantic.Accent.Foreground
-								components.Label(c, item.Label, theme.RowTitle, color).MaxLines(1).Shrink(0)
-							} else {
-								components.Label(c, item.Label, theme.RowTitle, color).MaxLines(1).MinW(ui.Px(0))
-							}
-							ui.Box(c).W(ui.Flex(1))
-							if item.Hint != "" {
-								components.Label(c, item.Hint, theme.RowMeta, semantic.Text.Muted).MaxLines(1).Shrink(0)
-							}
+							components.BaselineRow(c).W(ui.Flex(1)).MinW(ui.Px(0)).Gap(theme.Space08.DIPs(scale)).Body(func() {
+								color := semantic.Text.Default
+								if item.Of == "" {
+									color = semantic.Accent.Foreground
+									components.Label(c, item.Label, theme.RowTitle, color).MaxLines(1).Shrink(0)
+								} else {
+									components.Label(c, item.Label, theme.RowTitle, color).MaxLines(1).MinW(ui.Px(0))
+								}
+								ui.Box(c).W(ui.Flex(1))
+								if item.Hint != "" {
+									components.Label(c, item.Hint, theme.RowMeta, semantic.Text.Muted).MaxLines(1).Shrink(0)
+								}
+							})
 						})
 					})
 				}
 				if chosen.Help != "" {
-					ui.Box(c.Key("suggestion-rule")).W(ui.Pct(1)).H(ui.Px(1)).
+					ui.Box(c).W(ui.Pct(1)).H(ui.Px(1)).
 						PadXY(0, pad).Bg(semantic.Border.Variant)
 					components.Label(c, chosen.Help, theme.RowNote, semantic.Text.Muted).
 						W(ui.Pct(1)).PadXY(theme.Space06.DIPs(scale), theme.Space02.DIPs(scale)).

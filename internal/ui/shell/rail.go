@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"strconv"
 	"strings"
 
 	"github.com/caelyreth/incipit/internal/ui/components"
@@ -85,7 +84,8 @@ func drawRail(c *ui.Ctx, semantic theme.Theme, spec railSpec, k float32, animate
 		top += (bottom - top - held) / 2
 		bottom = top + held
 	}
-	strip := ui.Box(c.Key(spec.key)).Float().InsetLeft(0).InsetTop(top).H(ui.Px(bottom - top)).
+	ui.Key(c, spec.key, func() {
+	strip := ui.Box(c).Float().InsetLeft(0).InsetTop(top).H(ui.Px(bottom - top)).
 		Access(ui.Access{Role: input.RoleGroup, Label: locales.Contents()}).
 		Input(ui.Input{
 			OnPointerHover: func(entered bool, ev *ui.InputEvent) {
@@ -119,8 +119,8 @@ func drawRail(c *ui.Ctx, semantic theme.Theme, spec railSpec, k float32, animate
 	}
 	current := max(0, min(spec.current, spec.count-1))
 	strip.Body(func() {
-		ui.Box(c.Key("ruler")).Fill().ScrollState(&spec.state.scroll, ui.ScrollOpts{Axes: ui.ScrollVertical}).Body(func() {
-			ui.Box(c.Key("ticks")).W(ui.Pct(1)).H(ui.Px(step * float32(spec.count))).Body(func() {
+		ui.Box(c).Fill().ScrollState(&spec.state.scroll, ui.ScrollOpts{Axes: ui.ScrollVertical}).Body(func() {
+			ui.Box(c).W(ui.Pct(1)).H(ui.Px(step * float32(spec.count))).Body(func() {
 				for i := range spec.count {
 					idx := i
 					at := step * float32(i)
@@ -132,20 +132,22 @@ func drawRail(c *ui.Ctx, semantic theme.Theme, spec railSpec, k float32, animate
 					if spec.tickWidth != nil {
 						baseW = spec.tickWidth(i)
 					}
-					btn := ui.Row(c.Key("rail-"+strconv.Itoa(i))).Float().InsetLeft(0).InsetRight(0).InsetTop(at).H(ui.Px(step)).
-						Align(ui.AlignStart, ui.AlignCenter).Pad(ui.Edge{Left: spec.left}).
-						Access(ui.Access{Role: input.RoleButton, Label: locales.GoTo(spec.label(i)), Actions: input.ActionPress}).
-						OnClick(func(*ui.InputEvent) {
-							if spec.onClick != nil {
-								spec.onClick(idx)
-							}
+					ui.Key(c, i, func() {
+						btn := ui.Row(c).Float().InsetLeft(0).InsetRight(0).InsetTop(at).H(ui.Px(step)).
+							Align(ui.AlignStart, ui.AlignCenter).Pad(ui.Edge{Left: spec.left}).
+							Access(ui.Access{Role: input.RoleButton, Label: locales.GoTo(spec.label(i)), Actions: input.ActionPress}).
+							OnClick(func(*ui.InputEvent) {
+								if spec.onClick != nil {
+									spec.onClick(idx)
+								}
+							})
+						ink := components.Blend(semantic.Border.Default, semantic.Text.Muted, wave)
+						if i == current || i == under {
+							ink = components.Blend(ink, semantic.Text.Heading, max(wave, 0.6))
+						}
+						btn.Body(func() {
+							ui.Box(c).W(ui.Px((baseW + (railLong-baseW)*wave) * k)).H(ui.Px(2 * k)).Radius(k).Shrink(0).Bg(ink)
 						})
-					ink := components.Blend(semantic.Border.Default, semantic.Text.Muted, wave)
-					if i == current || i == under {
-						ink = components.Blend(ink, semantic.Text.Heading, max(wave, 0.6))
-					}
-					btn.Body(func() {
-						ui.Box(c.Key("tick")).W(ui.Px((baseW + (railLong-baseW)*wave) * k)).H(ui.Px(2 * k)).Radius(k).Shrink(0).Bg(ink)
 					})
 				}
 			})
@@ -162,10 +164,11 @@ func drawRail(c *ui.Ctx, semantic theme.Theme, spec railSpec, k float32, animate
 		cardW = railCard * k
 	}
 	cardTop := max(spec.top, min(y-24*k, max(spec.top, spec.bottom-72*k)))
-	card := ui.Col(c.Key("rail-card")).Float().Pos(spec.left+(railLong+12)*k, cardTop).W(ui.Px(cardW)).
+	card := ui.Col(c).Float().Pos(spec.left+(railLong+12)*k, cardTop).W(ui.Px(cardW)).
 		PadAll(12*k).Gap(4*k).Radius(12*k).PassThrough().ZOrder(1).
 		Bg(semantic.Surface.Elevated).Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).Opacity(ui.F(near))
 	card.Body(func() { spec.cardBody(shown) })
+	})
 }
 
 func (s *State) contentsRail(c *ui.Ctx, semantic theme.Theme, mid, top, bottom, k float32, animate bool) {
@@ -187,7 +190,7 @@ func (s *State) contentsRail(c *ui.Ctx, semantic theme.Theme, mid, top, bottom, 
 		onClick: func(i int) { s.field.home, s.field.homeTo = true, max(s.field.lo, min(stops[i].y, s.field.hi)) },
 		cardBody: func(shown int) {
 			st := stops[shown]
-			ui.Row(c.Key("name")).Gap(8 * k).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
+			ui.Row(c).Gap(8 * k).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
 				if g := st.group; g != nil {
 					components.Icon(c, groupIcon(*g).SVG(), 15*k, groupInk(semantic, *g, semantic.Icon.Muted))
 				}

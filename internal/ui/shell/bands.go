@@ -316,26 +316,28 @@ func (s *State) bandNames(c *ui.Ctx, semantic theme.Theme, f found, marks []stag
 			sideSuffix = "-below"
 		}
 		key := name + sideSuffix
-		label := ui.Box(c.Key("band-" + key)).Float().H(ui.Px(lineH)).PassThrough().
-			Access(ui.Access{Role: input.RoleHeading, Label: name})
-		shown := float32(1)
-		named[key] = true
-		if animate {
-			// A name new to the field fades in where it stands.
-			if !s.field.named[key] {
+		ui.Key(c, key, func() {
+			label := ui.Box(c).Float().H(ui.Px(lineH)).PassThrough().
+				Access(ui.Access{Role: input.RoleHeading, Label: name})
+			shown := float32(1)
+			named[key] = true
+			if animate {
+				// A name new to the field fades in where it stands.
+				if !s.field.named[key] {
+					jumpHandle(c, label, "x", x)
+					jumpHandle(c, label, "y", y)
+					jumpHandle(c, label, "shown", 0)
+				}
+				x = components.FollowSpec(c, handleAnimKey{label.Key(), "x"}, x, components.Settle(components.MotionScene), true)
+				y = components.FollowSpec(c, handleAnimKey{label.Key(), "y"}, y, components.Settle(components.MotionScene), true)
+				shown = followHandle(c, label, "shown", 1, components.MotionQuick, true)
+			} else {
 				jumpHandle(c, label, "x", x)
 				jumpHandle(c, label, "y", y)
-				jumpHandle(c, label, "shown", 0)
 			}
-			x = components.FollowSpec(c, handleAnimKey{label.Key(), "x"}, x, components.Settle(components.MotionScene), true)
-			y = components.FollowSpec(c, handleAnimKey{label.Key(), "y"}, y, components.Settle(components.MotionScene), true)
-			shown = followHandle(c, label, "shown", 1, components.MotionQuick, true)
-		} else {
-			jumpHandle(c, label, "x", x)
-			jumpHandle(c, label, "y", y)
-		}
-		label.Pos(at.X+x, at.Y+y).Opacity(ui.F(shown)).Body(func() {
-			components.CenteredLabel(c, name, theme.TextXSmall, semantic.Text.Muted)
+			label.Pos(at.X+x, at.Y+y).Opacity(ui.F(shown)).Body(func() {
+				components.CenteredLabel(c, name, theme.TextXSmall, semantic.Text.Muted)
+			})
 		})
 	}
 }

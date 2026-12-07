@@ -190,11 +190,10 @@ func (s *State) actionsButton(c *ui.Ctx, semantic theme.Theme, acts []fieldActio
 	if s.queryWritten() {
 		width = pillH
 	}
-	hovered := ui.Use(c.Key("actions-hover"), func() *bool { return new(bool) })
-	end := ui.Row(c.Key("actions-button")).Size(ui.Px(width), ui.Px(pillH)).Shrink(0).PadAll(inset).
+	end := ui.Row(c).Size(ui.Px(width), ui.Px(pillH)).Shrink(0).PadAll(inset).
 		Align(ui.AlignEnd, ui.AlignCenter).Justify(ui.AlignEnd).
 		PreserveFocus().Cursor(input.CursorDefault).
-		OnHover(hoverSetter(c, hovered)).
+		Group().LookTransition(components.LookSpec(animate)).
 		Access(ui.Access{Role: input.RoleButton, Label: label, Actions: input.ActionPress})
 	if len(acts) == 0 {
 		end.Disabled(true)
@@ -207,24 +206,33 @@ func (s *State) actionsButton(c *ui.Ctx, semantic theme.Theme, acts []fieldActio
 	}
 	creates := len(s.field.picked) == 0 && !s.inTrash()
 	components.Hint(c, semantic, end, hintLabel, "", components.HintAbove)
-	hover := hoverAmount(c, end, *hovered, animate)
 	open := followHandle(c, end, "open", boolFloat(s.field.acting), components.MotionQuick, animate)
 	face := pillH - 2*inset
 	end.Body(func() {
-		ui.Row(c.Key("face")).Size(ui.Px(face), ui.Px(face)).Shrink(0).Radius(face/2).
+		hover := ui.GroupHover(c)
+		restBg := components.Blend(semantic.GhostElement.Background, semantic.Surface.Chosen, open)
+		ui.Row(c).Size(ui.Px(face), ui.Px(face)).Shrink(0).Radius(face/2).
 			Align(ui.AlignCenter, ui.AlignCenter).Justify(ui.AlignCenter).PassThrough().
-			Bg(components.Blend(components.Blend(semantic.GhostElement.Background, semantic.Surface.Chosen, open),
-				semantic.GhostElement.Hover, hover)).
+			Bg(ui.Mix(c, restBg, semantic.GhostElement.Hover, hover)).
 			Body(func() {
-				ink := components.Blend(semantic.Icon.Muted, semantic.Icon.Default, max(open, hover))
 				if creates {
-					components.Icon(c, components.IconPlus.SVG(), face*0.5, ink)
+					restInk := components.Blend(semantic.Icon.Muted, semantic.Icon.Default, open)
+					ui.Box(c).Size(ui.Px(face*0.5), ui.Px(face*0.5)).Body(func() {
+						components.Icon(c, components.IconPlus.SVG(), face*0.5, restInk).
+							Float().Pos(0, 0).Opacity(ui.Lerp(c, 1, 0, hover))
+						components.Icon(c, components.IconPlus.SVG(), face*0.5, semantic.Icon.Default).
+							Float().Pos(0, 0).Opacity(hover)
+					})
 					return
 				}
+				ink := components.Blend(semantic.Icon.Muted, semantic.Icon.Default, open)
+				inkExpr := ui.Mix(c, ink, semantic.Icon.Default, hover)
 				dot := 3 * k
-				ui.Row(c.Key("dots")).Gap(dot).Body(func() {
+				ui.Row(c).Gap(dot).Body(func() {
 					for i := range 3 {
-						ui.Box(c.KeyInt(i)).Size(ui.Px(dot), ui.Px(dot)).Radius(dot / 2).Bg(ink)
+						ui.Key(c, i, func() {
+							ui.Box(c).Size(ui.Px(dot), ui.Px(dot)).Radius(dot / 2).Bg(inkExpr)
+						})
 					}
 				})
 			})
@@ -237,13 +245,13 @@ func (s *State) actionsView(c *ui.Ctx, semantic theme.Theme, acts []fieldAction,
 	}
 	standing := s.actionsStand() && len(acts) > 0
 	if s.field.acting && !standing {
-		ui.Box(c.Key("actions-away")).Float().Pos(0, 0).Size(ui.Px(w), ui.Px(s.field.viewH)).
+		ui.Box(c).Float().Pos(0, 0).Size(ui.Px(w), ui.Px(s.field.viewH)).
 			PreserveFocus().Cursor(input.CursorDefault).
 			Access(ui.Access{Role: input.RoleButton, Label: locales.CloseActions(), Actions: input.ActionPress}).
 			OnClick(func(*ui.InputEvent) { s.toggleActions() })
 	}
 	h := ribbonH * k
-	box := ui.Box(c.Key("actions")).Float().Pos(0, 0).TranslateY(ui.F(r.Y))
+	box := ui.Box(c).Float().Pos(0, 0).TranslateY(ui.F(r.Y))
 	if standing && !s.field.acting {
 		box.Opacity(ui.F(1 - s.field.told))
 		if s.field.told > 0.5 {
@@ -300,7 +308,7 @@ func (s *State) actionCapsule(c *ui.Ctx, semantic theme.Theme, a fieldAction, x,
 		amount, dangerInk := dangerTone(c, btn, semantic, armed, keyed, animate,
 			semantic.Surface.Page, semantic.Border.Variant)
 		btn.Body(func() {
-			ui.Row(c.Key("inner")).Fill().Align(ui.AlignStart, ui.AlignCenter).Gap(6 * k).Body(func() {
+			ui.Row(c).Fill().Align(ui.AlignStart, ui.AlignCenter).Gap(6 * k).Body(func() {
 				components.Icon(c, a.icon.SVG(), 14*k, components.Blend(semantic.Icon.Muted, dangerInk, amount))
 				components.CenteredLabel(c, label, theme.TextSmall, components.Blend(semantic.Text.Default, dangerInk, amount)).
 					MaxLines(1).Shrink(0)
@@ -308,14 +316,16 @@ func (s *State) actionCapsule(c *ui.Ctx, semantic theme.Theme, a fieldAction, x,
 		})
 	}
 
-	ui.Box(c.Key("action-"+a.id)).Float().Pos(x, y).Body(func() {
-		if a.menu != nil {
-			components.AttachMenu(c, semantic, label, a.menu, func(c *ui.Ctx, h ui.Handle, _ bool, toggle func()) {
-				renderCapsule(c, h, toggle)
-			})
-			return
-		}
-		renderCapsule(c, ui.Row(c.Key("btn")), func() { s.pressAction(a) })
+	ui.Key(c, a.id, func() {
+		ui.Box(c).Float().Pos(x, y).Body(func() {
+			if a.menu != nil {
+				components.AttachMenu(c, semantic, label, a.menu, func(c *ui.Ctx, h ui.Handle, _ bool, toggle func()) {
+					renderCapsule(c, h, toggle)
+				})
+				return
+			}
+			renderCapsule(c, ui.Row(c), func() { s.pressAction(a) })
+		})
 	})
 }
 

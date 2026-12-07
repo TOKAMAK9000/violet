@@ -141,7 +141,7 @@ func (s *State) deskView(c *ui.Ctx, semantic theme.Theme, layout theme.Layout, s
 	k := s.Settings.UIFontSize / theme.DefaultUIFontSize
 	gutter := layout.ContentGutter * k
 	on := s.OnDesk()
-	deskHovered := ui.Use(c.Key("desk-hover"), func() *bool { return new(bool) })
+	deskHovered := ui.Use(c, func() *bool { return new(bool) })
 	renderArea := func(c *ui.Ctx, area ui.Handle) {
 		area.Float().Pos(0, 0).Size(ui.Px(w), ui.Px(h)).Bg(semantic.Surface.Background)
 		frame := s.leanDesk(area, semantic, scene.Desk, scene.Upright)
@@ -151,7 +151,7 @@ func (s *State) deskView(c *ui.Ctx, semantic theme.Theme, layout theme.Layout, s
 			area.OnHover(hoverSetter(c, deskHovered))
 		}
 		area.Body(func() {
-			content := ui.Col(c.Key("desk-content")).H(ui.Flex(1)).MinH(ui.Px(0)).W(ui.Pct(1))
+			content := ui.Col(c).H(ui.Flex(1)).MinH(ui.Px(0)).W(ui.Pct(1))
 			if !on {
 				content = content.PassThrough().Disabled(true)
 			}
@@ -168,7 +168,7 @@ func (s *State) deskView(c *ui.Ctx, semantic theme.Theme, layout theme.Layout, s
 				}
 			}
 			content.Body(func() {
-				held := ui.Col(c.Key("desk-held")).H(ui.Flex(1)).MinH(ui.Px(0)).W(ui.Pct(1))
+				held := ui.Col(c).H(ui.Flex(1)).MinH(ui.Px(0)).W(ui.Pct(1))
 				held.Body(func() {
 					// All of it, on the desk or resting in its block, so it never
 					// changes its layout on the way between. Not upright, the desk
@@ -188,13 +188,15 @@ func (s *State) deskView(c *ui.Ctx, semantic theme.Theme, layout theme.Layout, s
 		})
 	}
 	if !on && len(s.Open) > 0 {
-		ui.ScopeWhen(c.Key("desk-ctx"), true, func(c *ui.Ctx) {
+		ui.Key(c, "desk-ctx", func() {
 			components.AttachContextMenu(c, semantic, locales.GoToDesk(), s.openSheetsMenu, func(c *ui.Ctx, h ui.Handle) {
 				renderArea(c, h)
 			}, passiveContextMenuOpts())
 		})
 	} else {
-		renderArea(c, ui.Col(c.Key("desk")))
+		ui.Key(c, "desk", func() {
+			renderArea(c, ui.Col(c))
+		})
 	}
 }
 
@@ -213,7 +215,7 @@ func (s *State) deskDrops(c *ui.Ctx, semantic theme.Theme, area ui.Handle, scale
 	if lit > 0.001 {
 		k := s.Settings.UIFontSize / theme.DefaultUIFontSize
 		width, ring := 2/max(scale, 0.01), semantic.Accent.Foreground.WithAlpha(lit)
-		ui.Box(c.Key("desk-drop-ring")).Float().Fill().PassThrough().
+		ui.Box(c).Float().Fill().PassThrough().
 			Radius(laneRadius*k/max(scale, 0.01)).
 			Border(ui.Border{Width: width, Color: ring})
 	}
@@ -222,14 +224,14 @@ func (s *State) deskDrops(c *ui.Ctx, semantic theme.Theme, area ui.Handle, scale
 // deskEmpty draws the empty desk placeholder so that resting in the lane
 // and returning with the last sheet closed share the desk's single path.
 func (s *State) deskEmpty(c *ui.Ctx, semantic theme.Theme, hovered bool, w, h, k float32, animate bool) {
-	ui.Presence(c.Key("desk-empty-pres"), len(s.Open) == 0, emptySpec(animate), func(c *ui.Ctx, st ui.PresenceState) {
+	ui.Presence(c, len(s.Open) == 0, emptySpec(animate), func(c *ui.Ctx, st ui.PresenceState) {
 		rest := s.deskRest(w, h)
 		inv := max(w, 1) / max(rest.W, 1)
 		visible := max(0, w-rest.X) * inv
 		radius := deskCorner(k, 1-s.view) * inv
-		hover := hoverAmount(c, ui.Row(c.Key("desk-empty-hover")), hovered, animate)
+		hover := hoverAmount(c, ui.Row(c), hovered, animate)
 		line := components.Blend(semantic.Border.Default, semantic.Accent.Foreground, hover)
-		box := ui.Row(c.Key("desk-empty")).Float().Pos(0, 0).Size(ui.Px(w), ui.Px(h)).
+		box := ui.Row(c).Float().Pos(0, 0).Size(ui.Px(w), ui.Px(h)).
 			Pad(ui.Edge{Right: max(0, w-visible)}).Align(ui.AlignCenter, ui.AlignCenter).
 			Opacity(st.Progress).
 			Draw(func(p *paint.Painter, r geom.RectF) { components.DashedOutline(p, r, radius, inv, line) })
@@ -253,7 +255,7 @@ func emptySpec(animate bool) rtmotion.TransitionSpec {
 func (s *State) deskStrip(c *ui.Ctx, semantic theme.Theme, animate bool) {
 	scale := s.Settings.UIFontSize
 	k := scale / theme.DefaultUIFontSize
-	strip := ui.Box(c.Key("desk-strip")).H(ui.Flex(1)).MinH(ui.Px(0)).W(ui.Pct(1)).
+	strip := ui.Box(c).H(ui.Flex(1)).MinH(ui.Px(0)).W(ui.Pct(1)).
 		ScrollState(&s.desk.strip, ui.ScrollOpts{Axes: ui.ScrollHorizontal})
 	strip.OnLayout(func(b, _ geom.RectF) {
 		if s.desk.viewport.W > 0 && float32(b.W) != float32(s.desk.viewport.W) {
@@ -295,7 +297,7 @@ func (s *State) deskStrip(c *ui.Ctx, semantic theme.Theme, animate bool) {
 		if n := len(s.desk.spans); n > 0 {
 			natural = s.desk.spans[n-1].End()
 		}
-		flow := ui.Row(c.Key("desk-flow")).H(ui.Pct(1)).Align(ui.AlignStart, ui.AlignStretch)
+		flow := ui.Row(c).H(ui.Pct(1)).Align(ui.AlignStart, ui.AlignStretch)
 		extent := followHandle(c, flow, "extent", natural, components.MotionPanel, animate)
 		flow = flow.MinW(ui.Px(max(float32(viewport.W), extent)))
 		flow = s.desk.over.Apply(c, flow, animate)
@@ -320,8 +322,10 @@ func (s *State) deskStrip(c *ui.Ctx, semantic theme.Theme, animate bool) {
 			s.desk.spans = s.desk.spans[:0]
 			s.desk.holding = ""
 			for i, col := range columns {
-				s.openColumn(c, semantic, s.desk.pages[col.column], shown, settled, origin, animate)
-				s.room(c, semantic, "room-"+col.key(), i+1, i == len(columns)-1)
+				ui.Key(c, col.key(), func() {
+					s.openColumn(c, semantic, s.desk.pages[col.column], shown, settled, origin, animate)
+					s.room(c, semantic, "room-"+col.key(), i+1, i == len(columns)-1)
+				})
 			}
 			s.keyboardMoved()
 		})
@@ -332,7 +336,7 @@ func (s *State) deskStrip(c *ui.Ctx, semantic theme.Theme, animate bool) {
 // between two columns the line between them, after the last the desk's
 // empty room on, which may grow.
 func (s *State) room(c *ui.Ctx, semantic theme.Theme, key string, at int, last bool) {
-	room := ui.Box(c.Key(key)).W(ui.Px(columnGap)).Shrink(0).H(ui.Pct(1)).Access(ui.Access{Label: locales.Desk()})
+	room := ui.Box(c).W(ui.Px(columnGap)).Shrink(0).H(ui.Pct(1)).Access(ui.Access{Label: locales.Desk()})
 	line := semantic.Border.Variant
 	switch {
 	case last:
@@ -340,9 +344,9 @@ func (s *State) room(c *ui.Ctx, semantic theme.Theme, key string, at int, last b
 		// are.
 		room.W(ui.Flex(1)).Body(func() {
 			if at > 0 {
-				ui.Box(c.Key(key + "-line")).W(ui.Px(columnGap)).H(ui.Pct(1)).Bg(line)
+				ui.Box(c).W(ui.Px(columnGap)).H(ui.Pct(1)).Bg(line)
 			}
-			ui.Box(c.Key(key + "-drag")).Float().InsetTop(0).InsetLeft(0).InsetRight(0).H(ui.Px(titleLine(c))).DragWindow()
+			ui.Box(c).Float().InsetTop(0).InsetLeft(0).InsetRight(0).H(ui.Px(titleLine(c))).DragWindow()
 		})
 	default:
 		room.Bg(line)
@@ -440,8 +444,8 @@ func (s *State) columnWidth(c *ui.Ctx, el ui.Handle, columns []deskColumn, inner
 // strip's columns start in the window.
 func (s *State) column(c *ui.Ctx, of deskColumn, w, settled, origin float32, animate bool) (ui.Handle, bool, bool, geom.RectF) {
 	key := of.key()
-	colHovered := ui.Use(c.Key("col-hover-"+key), func() *bool { return new(bool) })
-	col := ui.Col(c.Key(key)).W(ui.Px(w)).Shrink(0).H(ui.Pct(1)).
+	colHovered := ui.Use(c, func() *bool { return new(bool) })
+	col := ui.Col(c).W(ui.Px(w)).Shrink(0).H(ui.Pct(1)).
 		LayoutTransition(components.Glide(components.MotionPanel)).
 		OnHover(hoverSetter(c, colHovered))
 	if !animate {
@@ -531,7 +535,7 @@ func (s *State) statistics(c *ui.Ctx, semantic theme.Theme, layout theme.Layout,
 		return
 	}
 	scale := s.Settings.UIFontSize
-	button := ui.Row(c.Key("statistics")).Float().InsetRight(gutter).InsetBottom(0).
+	button := ui.Row(c).Float().InsetRight(gutter).InsetBottom(0).
 		H(ui.Px(layout.Status * scale / theme.DefaultUIFontSize)).
 		Align(ui.AlignCenter, ui.AlignCenter).PreserveFocus().Cursor(input.CursorPointer).
 		Access(ui.Access{Role: input.RoleButton, Label: s.Statistics, Actions: input.ActionPress}).

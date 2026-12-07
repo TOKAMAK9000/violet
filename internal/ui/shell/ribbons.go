@@ -547,7 +547,7 @@ func (s *State) ribbon(c *ui.Ctx, semantic theme.Theme, p ribbonPlace, k float32
 		}
 		prog := float32(1)
 		if animate {
-			prog = ui.AnimateFloatFrom(c.Key("enter"), 0, 1, components.Settle(components.MotionScene))
+			prog = ui.AnimateFloatFrom(c, 0, 1, components.Settle(components.MotionScene))
 		}
 		outer.Float().Pos(p.x, p.y).Size(ui.Px(p.w), ui.Px(h)).
 			TransformOrigin(0.5, originY).
@@ -562,7 +562,7 @@ func (s *State) ribbon(c *ui.Ctx, semantic theme.Theme, p ribbonPlace, k float32
 		}
 		_ = withMenu
 		outer.Body(func() {
-			btn := ui.Row(c.Key("ribbon-inner")).Fill().
+			btn := ui.Row(c).Fill().
 				Pad(ui.Edge{Left: ribbonStart * k, Right: map[bool]float32{true: ribbonEnd * k, false: ribbonStart * k}[l.closes]}).
 				Gap(6*k).Align(ui.AlignStart, ui.AlignCenter).Radius(h/2).PreserveFocus().Cursor(input.CursorPointer).
 				Access(ui.Access{Role: input.RoleButton, Label: l.label, Actions: input.ActionPress})
@@ -617,14 +617,14 @@ func (s *State) ribbon(c *ui.Ctx, semantic theme.Theme, p ribbonPlace, k float32
 			btn.Body(func() {
 				if l.edge == edgeDashed {
 					rim := semantic.Border.Default
-					ui.Box(c.Key("dash")).Float().Fill().PassThrough().Draw(func(pt *paint.Painter, r geom.RectF) {
+					ui.Box(c).Float().Fill().PassThrough().Draw(func(pt *paint.Painter, r geom.RectF) {
 						components.DashedOutline(pt, r, h/2, 1, rim)
 					})
 				}
 				if l.icon != "" {
 					components.Icon(c, l.icon.SVG(), 14*k, l.ink)
 				}
-				components.BaselineRow(c.Key("words")).W(ui.Flex(1)).MinW(ui.Px(0)).Gap(6*k).Body(func() {
+				components.BaselineRow(c).W(ui.Flex(1)).MinW(ui.Px(0)).Gap(6*k).Body(func() {
 					components.Label(c, l.label, theme.TextSmall, l.text).MaxLines(1).Shrink(0).W(ui.Flex(1))
 					if l.count != "" {
 						components.Label(c, l.count, theme.TextXSmall, semantic.Text.Muted).MaxLines(1).Shrink(0).FontFeatures("tnum")
@@ -644,15 +644,19 @@ func (s *State) ribbon(c *ui.Ctx, semantic theme.Theme, p ribbonPlace, k float32
 		})
 	}
 
-	ui.ScopeWhen(c.Key(key), true, func(c *ui.Ctx) {
+	ui.Key(c, key, func() {
 		hasCondMenu := p.kind == ribbonCondition && !(s.InSettings() && (conditionKey(p.text) == "settings" || conditionKey(p.text) == "in"))
 		if hasCondMenu {
-			components.AttachContextMenu(c, semantic, l.label, s.ribbonMenu(p.text), func(c *ui.Ctx, h ui.Handle) {
-				drawRibbon(c, h, true)
-			}, passiveContextMenuOpts())
+			ui.Key(c, "menu", func() {
+				components.AttachContextMenu(c, semantic, l.label, s.ribbonMenu(p.text), func(c *ui.Ctx, h ui.Handle) {
+					drawRibbon(c, h, true)
+				}, passiveContextMenuOpts())
+			})
 			return
 		}
-		drawRibbon(c, ui.Box(c.Key("wrap")), false)
+		ui.Key(c, "plain", func() {
+			drawRibbon(c, ui.Box(c), false)
+		})
 	})
 }
 

@@ -134,15 +134,17 @@ func (l commandList) view(s *State, c *ui.Ctx, semantic theme.Theme, box ui.Hand
 // commandRow is one of the app's commands: pressed, it runs.
 func (s *State) commandRow(c *ui.Ctx, semantic theme.Theme, cmd Command, m blockMetrics, animate bool) {
 	id := "command:" + cmd.ID
-	btn := ui.Row(c.Key("row-"+id)).W(ui.Pct(1)).H(ui.Px(m.groupRow)).PadXY(rowPad(m.scale), 0).
-		Gap(8*m.k).Align(ui.AlignStart, ui.AlignCenter).Radius(theme.DefaultControls.Scaled(m.scale).Radius).
-		Access(ui.Access{Role: input.RoleButton, Label: cmd.Label, Actions: input.ActionPress}).
-		OnClick(func(*ui.InputEvent) { s.activate(id, false) })
-	s.rowFill(c, semantic, btn, id, animate)
-	btn.Body(func() {
-		components.CenteredLabel(c, cmd.Label, theme.TextSmall, semantic.Text.Default).W(ui.Flex(1)).MinW(ui.Px(0))
-		if len(cmd.Keys) > 0 {
-			components.Keycaps(c, components.KeycapStyle(semantic, m.scale, true), cmd.Keys, cmd.Binding).Shrink(0)
-		}
+	ui.Key(c, id, func() {
+		btn := ui.Row(c).W(ui.Pct(1)).H(ui.Px(m.groupRow)).PadXY(rowPad(m.scale), 0).
+			Gap(8*m.k).Align(ui.AlignStart, ui.AlignCenter).Radius(theme.DefaultControls.Scaled(m.scale).Radius).
+			Access(ui.Access{Role: input.RoleButton, Label: cmd.Label, Actions: input.ActionPress}).
+			OnClick(func(*ui.InputEvent) { s.activate(id, false) })
+		s.rowFill(c, semantic, btn, id, animate)
+		btn.Body(func() {
+			components.CenteredLabel(c, cmd.Label, theme.TextSmall, semantic.Text.Default).W(ui.Flex(1)).MinW(ui.Px(0))
+			if len(cmd.Keys) > 0 {
+				components.Keycaps(c, components.KeycapStyle(semantic, m.scale, true), cmd.Keys, cmd.Binding).Shrink(0)
+			}
+		})
 	})
 }

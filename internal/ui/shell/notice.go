@@ -156,7 +156,7 @@ func (s *State) noticeView(c *ui.Ctx, semantic theme.Theme, r stageRect, w, gap,
 		text = locales.Selected(objectsCount(len(s.pickedOf("group:")), len(s.pickedOf("sheet:")), locales.GroupsCount, locales.SheetsCount))
 	}
 	shown := boolFloat(text != "")
-	row := ui.Row(c.Key("notice")).Float().Pos(r.X+r.W+gap, 0).H(ui.Px(r.H)).TranslateY(ui.F(r.Y)).
+	row := ui.Row(c).Float().Pos(r.X+r.W+gap, 0).H(ui.Px(r.H)).TranslateY(ui.F(r.Y)).
 		MaxW(ui.Px(max(0, w-(r.X+r.W+gap)-gap))).Align(ui.AlignStart, ui.AlignCenter).Gap(6 * k)
 	shown = followHandle(c, row, "shown", shown, components.MotionQuick, animate)
 	s.field.told = shown
@@ -172,7 +172,7 @@ func (s *State) noticeView(c *ui.Ctx, semantic theme.Theme, r stageRect, w, gap,
 			return
 		}
 		h := 24 * k
-		btn := ui.Row(c.Key("undo")).H(ui.Px(h)).PadXY(8*k, 0).Radius(h/2).Align(ui.AlignStart, ui.AlignCenter).Shrink(0).
+		btn := ui.Row(c).H(ui.Px(h)).PadXY(8*k, 0).Radius(h/2).Align(ui.AlignStart, ui.AlignCenter).Shrink(0).
 			Cursor(input.CursorPointer).
 			Access(ui.Access{
 				Role:    input.RoleButton,

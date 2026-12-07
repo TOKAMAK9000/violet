@@ -20,7 +20,7 @@ func (s *State) statsClear(c *ui.Ctx, semantic theme.Theme, size, lineH float32,
 	if s.queryWritten() {
 		target = 1
 	}
-	sec := ui.Row(c.Key("stat-clear-group")).H(ui.Px(lineH)).Shrink(0).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect)
+	sec := ui.Row(c).H(ui.Px(lineH)).Shrink(0).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect)
 	shown := followHandle(c, sec, "shown", target, components.MotionPanel, animate)
 	shown = max(0, min(1, shown))
 	sec.Opacity(ui.F(shown))
@@ -36,7 +36,7 @@ func (s *State) statsClear(c *ui.Ctx, semantic theme.Theme, size, lineH float32,
 			LineHeight: lineH / max(size, 1),
 		}).Fg(ink).NoWrap(true).Shrink(0).PadXY(2*spaceW, 0)
 
-		btn := ui.Row(c.Key("clear-search")).H(ui.Px(lineH)).Shrink(0).Align(ui.AlignStart, ui.AlignCenter).
+		btn := ui.Row(c).H(ui.Px(lineH)).Shrink(0).Align(ui.AlignStart, ui.AlignCenter).
 			PreserveFocus().Cursor(input.CursorDefault).
 			Access(ui.Access{
 				Role:    input.RoleButton,

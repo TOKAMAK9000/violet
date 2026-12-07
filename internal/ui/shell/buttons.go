@@ -42,37 +42,40 @@ func (b chromeButton) view(c *ui.Ctx, semantic theme.Theme, animate bool) ui.Han
 // laneCircleButton is a round field-lane control button sized size wide,
 // its hint, hint and its key binding, standing past it, into the field.
 func laneCircleButton(c *ui.Ctx, semantic theme.Theme, key string, icon components.IconName, label, hint, binding string, selected bool, size float32, animate bool, onClick func()) ui.Handle {
-	btn := ui.Box(c.Key(key)).Size(ui.Px(size), ui.Px(size)).Radius(size/2).
-		Align(ui.AlignCenter, ui.AlignCenter).PreserveFocus().Cursor(input.CursorPointer).
-		Access(ui.Access{
-			Role:    input.RoleButton,
-			Label:   label,
-			Actions: input.ActionPress,
-		}).
-		OnClick(func(ev *ui.InputEvent) {
-			ev.StopPropagation()
-			if onClick != nil {
-				onClick()
-			}
+	var btn ui.Handle
+	ui.Key(c, key, func() {
+		btn = ui.Box(c).Size(ui.Px(size), ui.Px(size)).Radius(size/2).
+			Align(ui.AlignCenter, ui.AlignCenter).PreserveFocus().Cursor(input.CursorPointer).
+			Access(ui.Access{
+				Role:    input.RoleButton,
+				Label:   label,
+				Actions: input.ActionPress,
+			}).
+			OnClick(func(ev *ui.InputEvent) {
+				ev.StopPropagation()
+				if onClick != nil {
+					onClick()
+				}
+			})
+		components.Hint(c, semantic, btn, hint, binding, components.HintAfter)
+		// The place the field shows stands inverse among them.
+		on := float32(0)
+		if selected {
+			on = 1
+		}
+		if animate {
+			on = followHandle(c, btn, "selected", on, components.MotionQuick, animate)
+		}
+		ground := components.Blend(semantic.Surface.Page, semantic.Surface.Inverse, on)
+		ink := components.Blend(semantic.Icon.Muted, semantic.Text.OnInverse, on)
+		rim := semantic.Border.Variant.WithAlpha(1 - on)
+		btn.Bg(ground).
+			HoverBg(components.Blend(ground, semantic.GhostElement.Hover, 1)).
+			Border(ui.Border{Width: 1, Color: rim}).
+			LookTransition(components.LookSpec(animate))
+		btn.Body(func() {
+			components.Icon(c, icon.SVG(), size/2, ink)
 		})
-	components.Hint(c, semantic, btn, hint, binding, components.HintAfter)
-	// The place the field shows stands inverse among them.
-	on := float32(0)
-	if selected {
-		on = 1
-	}
-	if animate {
-		on = followHandle(c, btn, "selected", on, components.MotionQuick, animate)
-	}
-	ground := components.Blend(semantic.Surface.Page, semantic.Surface.Inverse, on)
-	ink := components.Blend(semantic.Icon.Muted, semantic.Text.OnInverse, on)
-	rim := semantic.Border.Variant.WithAlpha(1 - on)
-	btn.Bg(ground).
-		HoverBg(components.Blend(ground, semantic.GhostElement.Hover, 1)).
-		Border(ui.Border{Width: 1, Color: rim}).
-		LookTransition(components.LookSpec(animate))
-	btn.Body(func() {
-		components.Icon(c, icon.SVG(), size/2, ink)
 	})
 	return btn
 }
@@ -95,8 +98,8 @@ func miniCloseButton(
 	animate bool,
 	onClick func(),
 ) ui.Handle {
-	slot := ui.Use(c.Key(key), func() *miniCloseSlot { return &miniCloseSlot{} })
-	btn := ui.Box(c.Key(key)).Size(ui.Px(size), ui.Px(size)).Radius(size/2).
+	slot := ui.Use(c, func() *miniCloseSlot { return &miniCloseSlot{} })
+	btn := ui.Box(c).Size(ui.Px(size), ui.Px(size)).Radius(size/2).
 		Align(ui.AlignCenter, ui.AlignCenter).PreserveFocus().Cursor(input.CursorPointer).
 		Access(ui.Access{
 			Role:    input.RoleButton,

@@ -40,7 +40,7 @@ func TestTheDeskHeadRestsDimmedAndKeepsAwayWhileWriting(t *testing.T) {
 	var shown float32
 	hovered := false
 	tester := newShellTester(t, func(c *ui.Ctx) {
-		ui.Col(c.Key("column")).Access(ui.Access{Label: "Column"}).Size(ui.Px(200), ui.Px(200)).
+		ui.Col(c).Access(ui.Access{Label: "Column"}).Size(ui.Px(200), ui.Px(200)).
 			OnHover(func(e bool) { hovered = e })
 		shown = state.headShown(c, hovered)
 	}, 300, 300)

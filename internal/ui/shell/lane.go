@@ -50,27 +50,30 @@ func (s *State) laneIcon(c *ui.Ctx, semantic theme.Theme, key string, icon compo
 	}
 	wordsW, _ := measureText(c, 0, words, text.Style{Family: theme.UIFontFamily, Size: size, Features: "tnum"})
 	named := inset+iconSize+gap+wordsW+8*k <= s.fieldMargin(w, h)
-	row := ui.Row(c.Key(key)).Float().InsetTop(rest.Y-24*k).Gap(gap).Align(ui.AlignStart, ui.AlignCenter).
-		Access(ui.Access{Role: input.RoleGroup, Label: name})
-	if left {
-		row.InsetLeft(inset)
-	} else {
-		row.InsetRight(inset)
-	}
-	row.Body(func() {
-		mark := func() { components.Icon(c, icon.SVG(), iconSize, semantic.Icon.Muted) }
+	var row ui.Handle
+	ui.Key(c, key, func() {
+		row = ui.Row(c).Float().InsetTop(rest.Y-24*k).Gap(gap).Align(ui.AlignStart, ui.AlignCenter).
+			Access(ui.Access{Role: input.RoleGroup, Label: name})
 		if left {
-			mark()
+			row.InsetLeft(inset)
+		} else {
+			row.InsetRight(inset)
 		}
-		if named {
-			components.CenteredLabel(c, name, theme.TextXSmall, semantic.Text.Muted).Shrink(0)
-		}
-		if count > 0 {
-			components.CenteredLabel(c, thousands(count), theme.TextXSmall, semantic.Text.Muted).FontFeatures("tnum").Shrink(0)
-		}
-		if !left {
-			mark()
-		}
+		row.Body(func() {
+			mark := func() { components.Icon(c, icon.SVG(), iconSize, semantic.Icon.Muted) }
+			if left {
+				mark()
+			}
+			if named {
+				components.CenteredLabel(c, name, theme.TextXSmall, semantic.Text.Muted).Shrink(0)
+			}
+			if count > 0 {
+				components.CenteredLabel(c, thousands(count), theme.TextXSmall, semantic.Text.Muted).FontFeatures("tnum").Shrink(0)
+			}
+			if !left {
+				mark()
+			}
+		})
 	})
 	return row
 }
@@ -81,9 +84,9 @@ func (s *State) laneView(c *ui.Ctx, semantic theme.Theme, w, h float32, hidden, 
 	if hidden {
 		return
 	}
-	ui.Box(c.Key("lane")).Float().InsetTop(0).InsetRight(0).Size(ui.Px(s.laneRoom()), ui.Px(h)).
+	ui.Box(c).Float().InsetTop(0).InsetRight(0).Size(ui.Px(s.laneRoom()), ui.Px(h)).
 		Body(func() {
-			ui.Box(c.Key("title-band")).Float().InsetTop(0).InsetLeft(0).InsetRight(0).H(ui.Px(titleLine(c))).DragWindow()
+			ui.Box(c).Float().InsetTop(0).InsetLeft(0).InsetRight(0).H(ui.Px(titleLine(c))).DragWindow()
 		})
 	s.laneIcon(c, semantic, "desk-label", components.IconDesk, locales.Desk(), len(s.Open), s.lane.preview, false, k)
 	s.trayView(c, semantic, h, k, hidden, animate)

@@ -75,44 +75,33 @@ type afterTimerSlot struct {
 	deadline time.Time
 }
 
-func afterKeyHash(key string, salt uint64) uint64 {
-	const (
-		offset64 = 14695981039346656037
-		prime64  = 1099511628211
-	)
-	h := uint64(offset64) ^ salt
-	for i := 0; i < len(key); i++ {
-		h ^= uint64(key[i])
-		h *= prime64
-	}
-	return h
-}
-
-// after schedules a wakeup after d in the current build scope that marks the
-// root shell scope dirty so time-driven state transitions advance.
 func after(c *ui.Ctx, key string, d time.Duration) {
 	if c == nil || d <= 0 {
 		return
 	}
 	surf := c.Surface()
-	slot := ui.Use(c.KeyU64(afterKeyHash(key, 0xaf7e)), func() *afterTimerSlot {
-		return &afterTimerSlot{}
-	})
-	if slot.fired.Swap(false) {
-		slot.flip ^= 1
-	}
-	at := c.Now().Add(d)
-	diff := at.Sub(slot.deadline)
-	if diff < 0 {
-		diff = -diff
-	}
-	if slot.deadline.IsZero() || diff > 2*time.Millisecond {
-		slot.flip ^= 1
-	}
-	slot.deadline = at
-	ui.After(c.KeyU64(afterKeyHash(key, 0xaf7f+slot.flip)), true, d, func() {
-		slot.fired.Store(true)
-		invalidateSurface(surf)
+	ui.Key(c, key, func() {
+		slot := ui.Use(c, func() *afterTimerSlot {
+			return &afterTimerSlot{}
+		})
+		if slot.fired.Swap(false) {
+			slot.flip ^= 1
+		}
+		at := c.Now().Add(d)
+		diff := at.Sub(slot.deadline)
+		if diff < 0 {
+			diff = -diff
+		}
+		if slot.deadline.IsZero() || diff > 2*time.Millisecond {
+			slot.flip ^= 1
+		}
+		slot.deadline = at
+		ui.Key(c, slot.flip, func() {
+			ui.After(c, true, d, func() {
+				slot.fired.Store(true)
+				invalidateSurface(surf)
+			})
+		})
 	})
 }
 

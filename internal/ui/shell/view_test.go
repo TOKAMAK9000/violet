@@ -71,7 +71,7 @@ func TestDocumentWriterReceivesDefiniteViewportHeight(t *testing.T) {
 	inFront(state, "1")
 	var painted geom.RectF
 	state.Sheet = func(c *ui.Ctx, _ Page, _ SheetFrame) {
-		ui.Box(c.Key("sheet")).Fill().Draw(func(_ *paint.Painter, rect geom.RectF) {
+		ui.Box(c).Fill().Draw(func(_ *paint.Painter, rect geom.RectF) {
 			painted = rect
 		})
 	}

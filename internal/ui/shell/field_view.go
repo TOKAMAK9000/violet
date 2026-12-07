@@ -36,7 +36,7 @@ func (s *State) fieldView(c *ui.Ctx, semantic theme.Theme, look stageLook, x, w,
 		}
 		s.notePlace()
 		outer.Body(func() {
-			view := ui.Box(c.Key("field-inner")).Fill().Focusable().TabIndex(-1).Input(ui.Input{
+			view := ui.Box(c).Fill().Focusable().TabIndex(-1).Input(ui.Input{
 				OnScroll: func(ev *ui.InputEvent) {
 					s.fieldScroll(c, ev)
 				},
@@ -371,7 +371,7 @@ func (s *State) fieldView(c *ui.Ctx, semantic theme.Theme, look stageLook, x, w,
 		edge := baseEdge + ribbonSpan*ribbonFade
 		s.field.backdrop = edge
 		view.Body(func() {
-			ui.Box(c.Key("title-band")).Float().InsetTop(0).InsetLeft(0).InsetRight(0).H(ui.Px(titleLine(c))).DragWindow()
+			ui.Box(c).Float().InsetTop(0).InsetLeft(0).InsetRight(0).H(ui.Px(titleLine(c))).DragWindow()
 			at := stagePoint{X: w/2 + s.field.poise.X, Y: origin}
 			swapping := s.field.from != nil && s.field.now.depth == stageSwap
 			if swapping {
@@ -402,25 +402,33 @@ func (s *State) fieldView(c *ui.Ctx, semantic theme.Theme, look stageLook, x, w,
 				s.cardView(c, semantic, fr, cd, s.field.shownShape[fr.ID], from, live[fr.ID], m, animate)
 			}
 			if s.field.drag != nil {
-				s.arrangeTargets(c, semantic, drawn, at, m, animate)
+				ui.Key(c, "arrange", func() {
+					s.arrangeTargets(c, semantic, drawn, at, m, animate)
+				})
 			} else {
 				s.field.parts = nil
 			}
 			if topFade > 0 || bottomFade > 0 {
 				ground := semantic.Surface.Background
-				ui.Box(c.Key("field-edges")).Float().Pos(0, 0).Size(ui.Px(w), ui.Px(h)).PassThrough().
-					Draw(func(p *paint.Painter, r geom.RectF) {
-						s.field.edges.Paint(p, r, ground, topFade, bottomFade)
-					})
+				ui.Key(c, "field-edges", func() {
+					ui.Box(c).Float().Pos(0, 0).Size(ui.Px(w), ui.Px(h)).PassThrough().
+						Draw(func(p *paint.Painter, r geom.RectF) {
+							s.field.edges.Paint(p, r, ground, topFade, bottomFade)
+						})
+				})
 			}
 			if shown > 0 {
-				s.pillBackdrop(c, semantic, w, edge, backdropFade*k, ribbonFade, shown, atFoot, listed)
+				ui.Key(c, "pill-backdrop", func() {
+					s.pillBackdrop(c, semantic, w, edge, backdropFade*k, ribbonFade, shown, atFoot, listed)
+				})
 			}
-			s.horizonView(c, semantic, stageRect{X: w/2 - pill.W/2, Y: py, W: pill.W, H: pill.H}, targetPillW, rl, w, k, animate)
+			ui.Key(c, "horizon", func() {
+				s.horizonView(c, semantic, stageRect{X: w/2 - pill.W/2, Y: py, W: pill.W, H: pill.H}, targetPillW, rl, w, k, animate)
+			})
 		})
 		})
 	}
-	ui.ScopeWhen(c.Key("field"), true, func(c *ui.Ctx) {
+	ui.Key(c, "field", func() {
 		components.AttachContextMenu(c, semantic, locales.Field(), s.fieldMenu, renderField, passiveContextMenuOpts())
 	})
 }
@@ -441,38 +449,44 @@ func (s *State) pillBackdrop(c *ui.Ctx, semantic theme.Theme, w, edge, fade, rib
 	}
 	tintOpacity := shown * (1 - 0.18*ribbonFade)
 	if held > 0 {
-		bh := ui.Box(c.Key("pill-backdrop-blur-held")).Float().InsetLeft(0).Size(ui.Px(w), ui.Px(held)).
-			Opacity(ui.F(shown)).PassThrough().
-			Blur(ui.Blur{
-				Radius:   8,
-				Backdrop: true,
-			})
-		place(bh, 0)
+		ui.Key(c, "blur-held", func() {
+			bh := ui.Box(c).Float().InsetLeft(0).Size(ui.Px(w), ui.Px(held)).
+				Opacity(ui.F(shown)).PassThrough().
+				Blur(ui.Blur{
+					Radius:   8,
+					Backdrop: true,
+				})
+			place(bh, 0)
+		})
 	}
 	if reach > held {
-		b := ui.Box(c.Key("pill-backdrop-0")).Float().InsetLeft(0).Size(ui.Px(w), ui.Px(reach-held)).
-			Opacity(ui.F(shown)).PassThrough().
-			Blur(ui.Blur{
-				Radius:      8,
-				Backdrop:    true,
-				Progressive: true,
-				DirY:        dirY,
-				StartFrac:   0,
-			})
-		place(b, held)
+		ui.Key(c, "blur-fade", func() {
+			b := ui.Box(c).Float().InsetLeft(0).Size(ui.Px(w), ui.Px(reach-held)).
+				Opacity(ui.F(shown)).PassThrough().
+				Blur(ui.Blur{
+					Radius:      8,
+					Backdrop:    true,
+					Progressive: true,
+					DirY:        dirY,
+					StartFrac:   0,
+				})
+			place(b, held)
+		})
 	}
 	ground := semantic.Surface.Background
 	reduceTransp := c.Env().Preferences.ReduceTransparency
 	if held > 0 {
-		g := ground.WithAlpha(softEdge)
-		if reduceTransp {
-			g = ground
-		}
-		hb := ui.Box(c.Key("pill-backdrop-held")).Float().InsetLeft(0).Size(ui.Px(w), ui.Px(held)).
-			Opacity(ui.F(tintOpacity)).PassThrough().Bg(g)
-		place(hb, 0)
+		ui.Key(c, "tint-held", func() {
+			g := ground.WithAlpha(softEdge)
+			if reduceTransp {
+				g = ground
+			}
+			hb := ui.Box(c).Float().InsetLeft(0).Size(ui.Px(w), ui.Px(held)).
+				Opacity(ui.F(tintOpacity)).PassThrough().Bg(g)
+			place(hb, 0)
+		})
 	}
-	eb := ui.Box(c.Key("pill-backdrop-1")).Float().InsetLeft(0).Size(ui.Px(w), ui.Px(max(0, reach-held))).
+	eb := ui.Box(c).Float().InsetLeft(0).Size(ui.Px(w), ui.Px(max(0, reach-held))).
 		Opacity(ui.F(tintOpacity)).PassThrough()
 	if reduceTransp {
 		eb.Bg(ground)
@@ -485,8 +499,10 @@ func (s *State) pillBackdrop(c *ui.Ctx, semantic theme.Theme, w, edge, fade, rib
 	}
 	place(eb, held)
 	if listed {
-		hb := ui.Box(c.Key("pill-backdrop-hit")).Float().InsetLeft(0).Size(ui.Px(w), ui.Px(edge)).Opaque()
-		place(hb, 0)
+		ui.Key(c, "hit", func() {
+			hb := ui.Box(c).Float().InsetLeft(0).Size(ui.Px(w), ui.Px(edge)).Opaque()
+			place(hb, 0)
+		})
 	}
 }
 

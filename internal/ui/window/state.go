@@ -2,7 +2,6 @@ package window
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"sync"

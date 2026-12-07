@@ -60,7 +60,7 @@ func (s *State) dock(c *ui.Ctx, semantic theme.Theme) {
 	pad := theme.Space16.DIPs(scale)
 	width, _ := viewportSize(c)
 	room := width - 2*pad
-	h := ui.Row(c.Key("dock")).Float().
+	h := ui.Row(c).Float().
 		InsetLeft(0).InsetRight(0).
 		InsetBottom(theme.DefaultLayout.DockOffset*scale/theme.DefaultUIFontSize).
 		PadXY(pad, 0).

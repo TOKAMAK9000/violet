@@ -26,7 +26,7 @@ const horizonSide = 140
 func (s *State) horizonView(c *ui.Ctx, semantic theme.Theme, r stageRect, restW float32, rl ribbonLayout, w, k float32, animate bool) {
 	gap := 12 * k
 	// Pressed, Incipit's name goes home, as the field lane's Home does.
-	mark := ui.Row(c.Key("wordmark")).Float().InsetTop(0).InsetRight(w - r.X + gap).H(ui.Px(r.H)).
+	mark := ui.Row(c).Float().InsetTop(0).InsetRight(w - r.X + gap).H(ui.Px(r.H)).
 		TranslateY(ui.F(r.Y)).
 		Align(ui.AlignStart, ui.AlignCenter).PreserveFocus().Cursor(input.CursorPointer).
 		Access(ui.Access{
@@ -44,13 +44,15 @@ func (s *State) horizonView(c *ui.Ctx, semantic theme.Theme, r stageRect, restW 
 	s.horizonStats(c, semantic, r, (w-restW)/2-2*gap, gap, animate)
 	// Carry the pill's vertical offset on an unclipped parent so each
 	// ribbon's Scale transition never scales the horizon translation.
-	ui.Box(c.Key("ribbons")).Float().Pos(0, 0).TranslateY(ui.F(r.Y)).Body(func() {
+	ui.Box(c).Float().Pos(0, 0).TranslateY(ui.F(r.Y)).Body(func() {
 		for _, p := range rl.places {
 			s.ribbon(c, semantic, p, k, animate)
 		}
 	})
 	s.pillView(c, semantic, r, acts, k, animate)
-	s.actionsView(c, semantic, acts, r, w, gap, k, animate)
+	ui.Key(c, "actions-view", func() {
+		s.actionsView(c, semantic, acts, r, w, gap, k, animate)
+	})
 }
 
 type fieldStatsState struct {
@@ -93,7 +95,7 @@ func (s *State) horizonStats(c *ui.Ctx, semantic theme.Theme, r stageRect, room,
 		needed += 4*spaceW + sepW + measure(locales.ClearWord(), "")
 	}
 	lift := components.UIOpticalLift(c, s.Settings.UIFontSize)
-	row := ui.Row(c.Key("field-stats")).Float().
+	row := ui.Row(c).Float().
 		InsetLeft(r.X + r.W + gap).H(ui.Px(r.H)).
 		Pad(ui.Edge{Bottom: 2 * lift}).
 		Align(ui.AlignStart, ui.AlignCenter).
@@ -108,14 +110,14 @@ func (s *State) horizonStats(c *ui.Ctx, semantic theme.Theme, r stageRect, room,
 	row.Opacity(ui.F(1 - away))
 	row.Body(func() {
 		s.field.stats.count.View(c, "stat-count", st.count, size, lineH, ink, animate)
-		ui.Box(c.Key("stat-unit-gap")).W(ui.Px(spaceW)).Shrink(0)
+		ui.Box(c).W(ui.Px(spaceW)).Shrink(0)
 		components.AnimatedText(c, "stat-unit", unit, size, lineH, ink, animate)
 
 		targetShown := float32(0)
 		if st.mode == statLibrary && needed <= room {
 			targetShown = 1
 		}
-		sec := ui.Row(c.Key("stat-words-group")).H(ui.Px(lineH)).Shrink(0).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect)
+		sec := ui.Row(c).H(ui.Px(lineH)).Shrink(0).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect)
 		shown := followHandle(c, sec, "shown", targetShown, components.MotionPanel, animate)
 		shown = max(0, min(1, shown))
 		sec.Opacity(ui.F(shown))
@@ -128,7 +130,7 @@ func (s *State) horizonStats(c *ui.Ctx, semantic theme.Theme, r stageRect, room,
 					LineHeight: lineH / max(size, 1),
 				}).Fg(ink).NoWrap(true).Shrink(0).PadXY(2*spaceW, 0)
 				wordsW = s.field.stats.words.View(c, "stat-words", wordCount, size, lineH, ink, animate)
-				ui.Box(c.Key("stat-word-gap")).W(ui.Px(spaceW)).Shrink(0)
+				ui.Box(c).W(ui.Px(spaceW)).Shrink(0)
 				wordUnitW = components.AnimatedText(c, "stat-word-unit", wordUnit, size, lineH, ink, animate)
 			})
 			if shown < 0.999 {
@@ -150,7 +152,8 @@ type pillInputSlot struct {
 }
 
 func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fieldAction, k float32, animate bool) {
-	slot := ui.Use(c.Key("pill-slot"), func() *pillInputSlot {
+	ui.Key(c, "pill-view", func() {
+	slot := ui.Use(c, func() *pillInputSlot {
 		return &pillInputSlot{
 			buf: edit.NewTextBuffer(s.field.words),
 			val: ui.NewState(s.field.words),
@@ -173,7 +176,7 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 	if s.actionsAtEnd(acts) {
 		rightPad = pillGap * k
 	}
-	pill := ui.Row(c.Key("pill")).Float().Pos(r.X, 0).Size(ui.Px(r.W), ui.Px(r.H)).
+	pill := ui.Row(c).Float().Pos(r.X, 0).Size(ui.Px(r.W), ui.Px(r.H)).
 		TranslateY(ui.F(r.Y)).
 		Radius(r.H/2).Bg(semantic.Surface.Page).
 		Pad(ui.Edge{Left: r.H * 0.4, Right: rightPad}).Gap(pillGap * k).Align(ui.AlignStart, ui.AlignCenter).
@@ -192,7 +195,8 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 	placeholderColor := semantic.Text.Muted
 
 	pill.Body(func() {
-		ih := edit.TextInput(c.Key("pill-input"), slot.val, edit.TextInputOpts{
+		ui.Key(c, "pill-input", func() {
+			ih := edit.TextInput(c, slot.val, edit.TextInputOpts{
 			Buffer:           slot.buf,
 			Placeholder:      s.pillPlaceholder(),
 			Label:            locales.Search(),
@@ -222,32 +226,40 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 				}
 			},
 			Render: func(c *ui.Ctx, st edit.TextInputRenderState) {
-				ui.Box(c.Key("pill-render")).W(ui.Pct(1)).MinW(ui.Px(0)).H(ui.Px(lineH)).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect).Body(func() {
+				ui.Box(c).W(ui.Pct(1)).MinW(ui.Px(0)).H(ui.Px(lineH)).Align(ui.AlignStart, ui.AlignCenter).Clip(ui.ClipRect).Body(func() {
 					for i, sr := range st.SelectionRects {
-						ui.Box(c.KeyInt(i)).Float().Pos(float32(sr.X), float32(sr.Y)).Size(ui.Px(float32(sr.W)), ui.Px(float32(sr.H))).
-							Bg(semantic.Accent.Muted).PassThrough()
+						ui.Key(c, i, func() {
+							ui.Box(c).Float().Pos(float32(sr.X), float32(sr.Y)).Size(ui.Px(float32(sr.W)), ui.Px(float32(sr.H))).
+								Bg(semantic.Accent.Muted).PassThrough()
+						})
 					}
 					if st.Empty {
-						ui.Text(c, st.Placeholder, pillStyle).Fg(placeholderColor).NoWrap(true).
-							OnLayout(func(bounds, _ geom.RectF) {
-								if st.OnTextLayout != nil {
-									st.OnTextLayout(bounds)
-								}
-							})
+						ui.Key(c, "empty", func() {
+							ui.Text(c, st.Placeholder, pillStyle).Fg(placeholderColor).NoWrap(true).
+								OnLayout(func(bounds, _ geom.RectF) {
+									if st.OnTextLayout != nil {
+										st.OnTextLayout(bounds)
+									}
+								})
+						})
 					} else {
-						ui.Text(c, st.DisplayText, pillStyle).Fg(textColor).NoWrap(true).
-							TranslateX(ui.F(-st.ScrollX)).
-							OnLayout(func(bounds, _ geom.RectF) {
-								if st.OnTextLayout != nil {
-									st.OnTextLayout(bounds)
-								}
-							})
+						ui.Key(c, "text", func() {
+							ui.Text(c, st.DisplayText, pillStyle).Fg(textColor).NoWrap(true).
+								TranslateX(ui.F(-st.ScrollX)).
+								OnLayout(func(bounds, _ geom.RectF) {
+									if st.OnTextLayout != nil {
+										st.OnTextLayout(bounds)
+									}
+								})
+						})
 					}
 					if st.Focused && st.CaretRect.H > 0 {
-						ui.Box(c.Key("caret")).Float().
-							Pos(float32(st.CaretRect.X), float32(st.CaretRect.Y)).
-							Size(ui.Px(max(1.5, float32(st.CaretRect.W))), ui.Px(float32(st.CaretRect.H))).
-							Bg(semantic.Accent.Foreground).PassThrough()
+						ui.Key(c, "caret", func() {
+							ui.Box(c).Float().
+								Pos(float32(st.CaretRect.X), float32(st.CaretRect.Y)).
+								Size(ui.Px(max(1.5, float32(st.CaretRect.W))), ui.Px(float32(st.CaretRect.H))).
+								Bg(semantic.Accent.Foreground).PassThrough()
+						})
 					}
 				})
 			},
@@ -257,8 +269,11 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 			s.field.focus = false
 			c.Focus(inputKey, ui.FocusOpts{PreventScroll: true})
 		}
+		})
 		if s.actionsAtEnd(acts) {
-			s.actionsButton(c, semantic, acts, r.H, k, animate)
+			ui.Key(c, "actions-end", func() {
+				s.actionsButton(c, semantic, acts, r.H, k, animate)
+			})
 		}
 	})
 
@@ -291,6 +306,7 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 	})
 	active := followHandle(c, pill, "focus", boolFloat(focused), components.MotionQuick, animate)
 	pill.Border(ui.Border{Width: 1, Color: components.Blend(semantic.Border.Variant, semantic.Border.Focused, active)})
+	})
 }
 
 func (s *State) pressesKeys() bool {

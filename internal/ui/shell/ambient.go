@@ -97,14 +97,16 @@ func (n note) view(_ *State, c *ui.Ctx, semantic theme.Theme, box ui.Handle, _ s
 			ink := semantic.Text.Muted
 			line := ui.Row(c)
 			if run := r.line.run; run != nil {
-				btn := ui.Row(c.Key("note-"+r.line.text)).
-					Cursor(input.CursorDefault).
-					Access(ui.Access{Role: input.RoleButton, Label: r.line.text, Actions: input.ActionPress}).
-					OnClick(func(*ui.InputEvent) { run() }).
-					Radius(6 * m.k).
-					HoverBg(semantic.GhostElement.Hover)
-				ink = semantic.Text.Default
-				line = btn
+				ui.Key(c, r.line.text, func() {
+					btn := ui.Row(c).
+						Cursor(input.CursorDefault).
+						Access(ui.Access{Role: input.RoleButton, Label: r.line.text, Actions: input.ActionPress}).
+						OnClick(func(*ui.InputEvent) { run() }).
+						Radius(6 * m.k).
+						HoverBg(semantic.GhostElement.Hover)
+					ink = semantic.Text.Default
+					line = btn
+				})
 			}
 			line.H(ui.Px(r.h)).W(ui.Pct(1)).PadXY(rowPad(m.scale), 0).Gap(8*m.k).
 				Align(ui.AlignStart, ui.AlignCenter).Body(func() {

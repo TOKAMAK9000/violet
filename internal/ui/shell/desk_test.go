@@ -421,7 +421,7 @@ func TestTheSheetHeadPutsBackAtItsStartAndCloseAtItsEnd(t *testing.T) {
 		semantic := state.Settings.Semantic()
 		tester := newShellTester(t, func(c *ui.Ctx) {
 			theme.Provide(c, state.Settings, semantic, func() {
-				ui.Col(c.Key("root")).Fill().Body(func() {
+				ui.Col(c).Fill().Body(func() {
 					state.sheetHead(c, semantic, sheetPage("1", "A place to begin"),
 						size/theme.DefaultUIFontSize, 0, 0, 1, false)
 				})

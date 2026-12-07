@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"fmt"
 	"slices"
 	"sort"
 	"time"
@@ -257,15 +256,16 @@ func (s *State) computeFieldStats(text string, cards []card) fieldStats {
 
 // cardView draws cd shaped sh as fr says, the field's origin at at.
 func (s *State) cardView(c *ui.Ctx, semantic theme.Theme, fr stageFrame, cd card, sh shape, at stagePoint, current bool, m blockMetrics, animate bool) {
-	ui.ScopeWhen(c.Key("card-scope-"+fr.ID), true, func(c *ui.Ctx) {
-		scale := fr.Rect.W / max(fr.Size.W, 1)
-		cardBox := ui.Use(c.Key("card-box-"+fr.ID), func() *geom.RectF { return new(geom.RectF) })
+	ui.Key(c, fr.ID, func() {
+		ui.ScopeWhen(c, true, func(c *ui.Ctx) {
+			scale := fr.Rect.W / max(fr.Size.W, 1)
+		cardBox := ui.Use(c, func() *geom.RectF { return new(geom.RectF) })
 		// Its frame stands as tall as the change has it, its contents laid out
 		// at their own height within: a card growing or shrinking shows more
 		// or less of itself, and is never stretched. It moves by its transform,
 		// never its layout: standing, a translation paints its text as text at
 		// rest, on whole pixels and with subpixel antialiasing.
-		frame := ui.Box(c.Key("card-"+fr.ID)).Float().Pos(0, 0).Size(ui.Px(fr.Size.W), ui.Px(fr.Rect.H/max(scale, 0.01))).
+		frame := ui.Box(c).Float().Pos(0, 0).Size(ui.Px(fr.Size.W), ui.Px(fr.Rect.H/max(scale, 0.01))).
 			TransformOrigin(0, 0).ScaleXY(ui.F(scale), ui.F(scale)).Translate(ui.F(at.X+fr.Rect.X), ui.F(at.Y+fr.Rect.Y)).
 			Opacity(ui.F(fr.Shown)).Radius(12*m.k).Clip(ui.ClipRounded).Access(ui.Access{Role: input.RoleGroup}).
 			RelayoutBoundary()
@@ -291,7 +291,7 @@ func (s *State) cardView(c *ui.Ctx, semantic theme.Theme, fr stageFrame, cd card
 			s.field.drawing = cardPlace{rect: fr.Rect, scale: scale, box: b}
 		})
 		frame.Body(func() {
-			box := ui.Col(c.Key("content")).Size(ui.Px(sh.size.W-2*rim), ui.Px(sh.size.H-2*rim)).Shrink(0).PadAll(m.pad - rim)
+			box := ui.Col(c).Size(ui.Px(sh.size.W-2*rim), ui.Px(sh.size.H-2*rim)).Shrink(0).PadAll(m.pad - rim)
 			if ground {
 				box = box.Bg(groundColor)
 			}
@@ -299,6 +299,7 @@ func (s *State) cardView(c *ui.Ctx, semantic theme.Theme, fr stageFrame, cd card
 				box = box.PassThrough().Disabled(true)
 			}
 			cd.kind.view(s, c, semantic, box, fr, sh, current, m, animate)
+		})
 		})
 	})
 }
@@ -351,12 +352,14 @@ func cardRows(c *ui.Ctx, sh shape, m blockMetrics, draw func(row)) {
 	if len(sh.cols) == 0 {
 		return
 	}
-	ui.Row(c.Key("cols")).Align(ui.AlignStart, ui.AlignStart).Body(func() {
+	ui.Row(c).Align(ui.AlignStart, ui.AlignStart).Body(func() {
 		for i, col := range sh.cols {
-			ui.Col(c.KeyStr(fmt.Sprint(i))).W(ui.Px(m.col)).Gap(m.rowGap).Shrink(0).Body(func() {
-				for _, r := range col {
-					draw(r)
-				}
+			ui.Key(c, i, func() {
+				ui.Col(c).W(ui.Px(m.col)).Gap(m.rowGap).Shrink(0).Body(func() {
+					for _, r := range col {
+						draw(r)
+					}
+				})
 			})
 		}
 	})
@@ -364,7 +367,7 @@ func cardRows(c *ui.Ctx, sh shape, m blockMetrics, draw func(row)) {
 
 // cardHead is a card's head that only says what the card is.
 func cardHead(c *ui.Ctx, semantic theme.Theme, icon components.IconName, title string, m blockMetrics) {
-	ui.Row(c.Key("head")).H(ui.Px(m.head)).W(ui.Pct(1)).PadXY(8*m.k, 0).Gap(8*m.k).
+	ui.Row(c).H(ui.Px(m.head)).W(ui.Pct(1)).PadXY(8*m.k, 0).Gap(8*m.k).
 		Align(ui.AlignStart, ui.AlignCenter).Shrink(0).Body(func() {
 		components.Icon(c, icon.SVG(), 15*m.k, semantic.Icon.Muted).Shrink(0)
 		components.CenteredLabel(c, title, theme.TextDefault, semantic.Text.Heading).W(ui.Flex(1)).MinW(ui.Px(0))
@@ -373,7 +376,7 @@ func cardHead(c *ui.Ctx, semantic theme.Theme, icon components.IconName, title s
 
 // moreLabel says how many rows a card leaves out.
 func moreLabel(c *ui.Ctx, semantic theme.Theme, more int, h float32, m blockMetrics) {
-	ui.Row(c.Key("more")).H(ui.Px(h)).PadXY(rowPad(m.scale), 0).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
+	ui.Row(c).H(ui.Px(h)).PadXY(rowPad(m.scale), 0).Align(ui.AlignStart, ui.AlignCenter).Body(func() {
 		components.CenteredLabel(c, locales.More(thousands(more)), theme.TextXSmall, semantic.Text.Muted).FontFeatures("tnum")
 	})
 }

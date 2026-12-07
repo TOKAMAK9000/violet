@@ -31,7 +31,7 @@ func (s *State) View(c *ui.Ctx) {
 	followWait := s.follow(c.Now())
 	w, h := viewportSize(c)
 	layout := theme.DefaultLayout
-	root := ui.Box(c.Key("shell-root")).Fill().Bg(semantic.Surface.Background).Clip(ui.ClipRect).
+	root := ui.Box(c).Fill().Bg(semantic.Surface.Background).Clip(ui.ClipRect).
 		Input(ui.Input{
 			OnCapture: func(ev *ui.InputEvent) {
 				if ev == nil {
@@ -70,13 +70,19 @@ func (s *State) View(c *ui.Ctx) {
 				if at > 0.001 {
 					// The field darkens behind the desk coming up: a veil over it,
 					// so the field is not painted anew each frame of the way.
-					ui.Box(c.Key("veil")).Float().Pos(0, 0).Size(ui.Px(w), ui.Px(h)).PassThrough().
-						Bg(semantic.Surface.Background.WithAlpha(1 - scene.Field.Shown))
+					ui.Key(c, "veil", func() {
+						ui.Box(c).Float().Pos(0, 0).Size(ui.Px(w), ui.Px(h)).PassThrough().
+							Bg(semantic.Surface.Background.WithAlpha(1 - scene.Field.Shown))
+					})
 				}
-				s.deskView(c, semantic, layout, scene, w, h, animate)
+				ui.Key(c, "desk-view", func() {
+					s.deskView(c, semantic, layout, scene, w, h, animate)
+				})
 				components.Floating(c, func() {
 					if len(s.desk.columns) > 0 && s.view > 0.5 {
-						s.dock(c, semantic)
+						ui.Key(c, "dock", func() {
+							s.dock(c, semantic)
+						})
 					}
 				})
 				s.infoView(c, semantic, animate)

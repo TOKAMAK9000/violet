@@ -56,7 +56,7 @@ func (s *State) columnHead(c *ui.Ctx, semantic theme.Theme, key string, lead, tr
 				if shown <= 0.001 {
 					return
 				}
-				ui.Row(c.Key("band-row")).Fill().
+				ui.Row(c).Fill().
 					Align(ui.AlignStart, ui.AlignCenter).
 					Pad(ui.Edge{Left: max(chromeInset, lead), Right: max(chromeInset, trail)}).
 					Body(func() {
@@ -68,13 +68,13 @@ func (s *State) columnHead(c *ui.Ctx, semantic theme.Theme, key string, lead, tr
 						if info != nil {
 							groups = append(groups, components.ActionGroup{Key: "info", Label: locales.HeadSheet(), Actions: []func(){info}})
 						}
-						ui.Row(c.Key("strip")).MinW(ui.Px(0)).Opacity(ui.F(shown)).Body(func() {
+						ui.Row(c).MinW(ui.Px(0)).Opacity(ui.F(shown)).Body(func() {
 							components.ActionDock{Key: "head-strip", Label: locales.HeadColumn(), Groups: groups, Bare: 1, Joined: true, Animate: animate}.
 								View(c, semantic)
 						})
-						ui.Box(c.Key("between")).W(ui.Flex(1))
+						ui.Box(c).W(ui.Flex(1))
 						close.icon = components.IconClose
-						ui.Row(c.Key("end")).Shrink(0).Opacity(ui.F(shown)).Body(func() {
+						ui.Row(c).Shrink(0).Opacity(ui.F(shown)).Body(func() {
 							components.ActionDock{Key: "head-close", Label: locales.Close(), Groups: []components.ActionGroup{{Key: "close", Label: locales.Close(),
 								Actions: []func(){func() { close.view(c, semantic, animate) }}}}, Bare: 1, Joined: true, Animate: animate}.
 								View(c, semantic)
@@ -82,11 +82,15 @@ func (s *State) columnHead(c *ui.Ctx, semantic theme.Theme, key string, lead, tr
 					})
 			})
 	}
-	ui.ScopeWhen(c.Key(key), true, func(c *ui.Ctx) {
+	ui.Key(c, key, func() {
 		if menu != nil {
-			components.AttachContextMenu(c, semantic, locales.HeadColumn(), menu, renderBand, passiveContextMenuOpts())
+			ui.Key(c, "menu", func() {
+				components.AttachContextMenu(c, semantic, locales.HeadColumn(), menu, renderBand, passiveContextMenuOpts())
+			})
 			return
 		}
-		renderBand(c, ui.Row(c.Key("band")))
+		ui.Key(c, "plain", func() {
+			renderBand(c, ui.Row(c))
+		})
 	})
 }

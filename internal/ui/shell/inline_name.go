@@ -24,45 +24,50 @@ type inlineNameSlot struct {
 // inlineNameInput mounts an inline rename TextInput with SelectAll on first mount,
 // Escape to cancel, and Enter/Blur to commit.
 func inlineNameInput(c *ui.Ctx, key string, val *string, style text.Style, fg ui.Color, label string, autoFocus bool) (ui.Handle, nameEditAction) {
-	slot := ui.Use(c.Key("slot-"+key), func() *inlineNameSlot {
-		initV := ""
-		if val != nil {
-			initV = *val
-		}
-		return &inlineNameSlot{
-			buf: edit.NewTextBuffer(initV),
-			val: ui.NewState(initV),
-		}
-	})
-	if val != nil && slot.val.Peek() != *val {
-		slot.buf.SelectAll()
-		slot.buf.ReplaceText(nil, *val)
-		slot.val.Set(*val)
-	}
-	act := slot.action
-	slot.action = nameContinue
-
-	h := edit.TextInput(c.Key(key), slot.val, edit.TextInputOpts{
-		Buffer:    slot.buf,
-		Label:     label,
-		Style:     style,
-		TextColor: &fg,
-		OnChange: func(v string) {
+	var slot *inlineNameSlot
+	var act nameEditAction
+	var h ui.Handle
+	ui.Key(c, key, func() {
+		slot = ui.Use(c, func() *inlineNameSlot {
+			initV := ""
 			if val != nil {
-				*val = v
+				initV = *val
 			}
-		},
-		OnSubmit: func(string) {
-			slot.action = nameCommit
-		},
-		OnCancel: func() {
-			slot.action = nameCancel
-		},
-		OnBlur: func() {
-			if slot.action == nameContinue {
+			return &inlineNameSlot{
+				buf: edit.NewTextBuffer(initV),
+				val: ui.NewState(initV),
+			}
+		})
+		if val != nil && slot.val.Peek() != *val {
+			slot.buf.SelectAll()
+			slot.buf.ReplaceText(nil, *val)
+			slot.val.Set(*val)
+		}
+		act = slot.action
+		slot.action = nameContinue
+
+		h = edit.TextInput(c, slot.val, edit.TextInputOpts{
+			Buffer:    slot.buf,
+			Label:     label,
+			Style:     style,
+			TextColor: &fg,
+			OnChange: func(v string) {
+				if val != nil {
+					*val = v
+				}
+			},
+			OnSubmit: func(string) {
 				slot.action = nameCommit
-			}
-		},
+			},
+			OnCancel: func() {
+				slot.action = nameCancel
+			},
+			OnBlur: func() {
+				if slot.action == nameContinue {
+					slot.action = nameCommit
+				}
+			},
+		})
 	})
 	if autoFocus {
 		c.Focus(h.Key(), ui.FocusOpts{PreventScroll: true})

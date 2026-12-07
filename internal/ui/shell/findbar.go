@@ -86,8 +86,8 @@ func (s *State) stepFind(forward bool) {
 func (s *State) findBarView(c *ui.Ctx, semantic theme.Theme, animate bool) {
 	scale := s.Settings.UIFontSize
 	metrics := theme.DefaultControls.Scaled(scale)
-	ui.Presence(c.Key("find-dock-pres"), true, popTransitionSpec(animate), func(c *ui.Ctx, st ui.PresenceState) {
-		bar := ui.Row(c.Key("find-dock")).
+	ui.Presence(c, true, popTransitionSpec(animate), func(c *ui.Ctx, st ui.PresenceState) {
+		bar := ui.Row(c).
 			W(ui.Px(480*scale/theme.DefaultUIFontSize)).MaxW(ui.Pct(1)).
 			Align(ui.AlignStart, ui.AlignCenter).Gap(theme.Space06.DIPs(scale)).PadAll(theme.Space04.DIPs(scale)).
 			Radius(metrics.DockRadius).Border(ui.Border{Width: 1, Color: semantic.Border.Variant}).
@@ -95,7 +95,7 @@ func (s *State) findBarView(c *ui.Ctx, semantic theme.Theme, animate bool) {
 			Access(ui.Access{Role: input.RoleToolbar, Label: locales.FindInSheet()})
 		prevQuery := s.FindQuery
 		bar.Body(func() {
-			ui.Box(c.Key("find-field-wrap")).W(ui.Flex(1)).MinW(ui.Px(0)).Body(func() {
+			ui.Box(c).W(ui.Flex(1)).MinW(ui.Px(0)).Body(func() {
 				queryField{
 					Key: "sheet-find", Label: locales.FindInSheet(), Placeholder: locales.FindPlaceholder(),
 					Value: &s.FindQuery, In: &s.finder.input, Scope: query.InSheet,

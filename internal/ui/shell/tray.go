@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"fmt"
 	"slices"
 
 	"github.com/caelyreth/incipit/internal/ui/components"
@@ -151,15 +150,17 @@ func (s *State) trayView(c *ui.Ctx, semantic theme.Theme, h, k float32, hidden, 
 	cols := max(1, min(2, int((inner+8*k)/(180*k+8*k))))
 	dropped, ok := s.shelfView(c, semantic, sh, &s.lane.tray, k, hidden, animate, func(out float32) {
 		for at := 0; at < len(held); at += cols {
-			ui.Row(c.Key(fmt.Sprint("row-", at))).W(ui.Pct(1)).Gap(8 * k).Align(ui.AlignStart, ui.AlignStretch).Body(func() {
-				for _, sheet := range held[at:min(at+cols, len(held))] {
-					s.trayCard(c, semantic, sheet, (inner-float32(cols-1)*8*k)/float32(cols), out, k, animate)
-				}
+			ui.Key(c, at, func() {
+				ui.Row(c).W(ui.Pct(1)).Gap(8 * k).Align(ui.AlignStart, ui.AlignStretch).Body(func() {
+					for _, sheet := range held[at:min(at+cols, len(held))] {
+						s.trayCard(c, semantic, sheet, (inner-float32(cols-1)*8*k)/float32(cols), out, k, animate)
+					}
+				})
 			})
 		}
 	}, func(out float32) {
 		if len(held) == 0 {
-			ui.Col(c.Key("empty")).H(ui.Flex(1)).Justify(ui.AlignCenter).Align(ui.AlignCenter, ui.AlignCenter).Body(func() {
+			ui.Col(c).H(ui.Flex(1)).Justify(ui.AlignCenter).Align(ui.AlignCenter, ui.AlignCenter).Body(func() {
 				shelfHint(c, semantic, locales.TrayHint(), true, 0, out, k, animate)
 			})
 		}
@@ -190,7 +191,7 @@ func (s *State) trayCard(c *ui.Ctx, semantic theme.Theme, sh SheetItem, width, s
 			shown = 1
 		}
 		btn.Body(func() {
-			ui.Col(c.Key("card")).W(ui.Pct(1)).Gap(4 * k).Opacity(ui.F(shown)).Body(func() {
+			ui.Col(c).W(ui.Pct(1)).Gap(4 * k).Opacity(ui.F(shown)).Body(func() {
 				components.Label(c, sheetTitle(sh), theme.TextSmall, semantic.Text.Default).MaxLines(1)
 				if sh.Excerpt != "" {
 					components.Label(c, sh.Excerpt, theme.TextXSmall, semantic.Text.Muted).MaxLines(2)
@@ -201,7 +202,7 @@ func (s *State) trayCard(c *ui.Ctx, semantic theme.Theme, sh SheetItem, width, s
 			})
 		})
 	}
-	ui.ScopeWhen(c.Key("tray-"+sh.ID), true, func(c *ui.Ctx) {
+	ui.Key(c, sh.ID, func() {
 		components.AttachContextMenu(c, semantic, sheetTitle(sh), func(m *components.Menu) {
 			s.sheetMenu(sh.ID, sh.Pinned, false)(m)
 			m.Separator()

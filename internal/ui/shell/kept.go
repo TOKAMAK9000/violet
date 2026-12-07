@@ -134,7 +134,7 @@ func (s *State) fieldLaneView(c *ui.Ctx, semantic theme.Theme, look stageLook, h
 	if hidden {
 		return
 	}
-	lane := ui.Box(c.Key("field-lane")).Float().InsetTop(0).InsetLeft(0).Size(ui.Px(s.laneRoom()), ui.Px(h)).
+	lane := ui.Box(c).Float().InsetTop(0).InsetLeft(0).Size(ui.Px(s.laneRoom()), ui.Px(h)).
 		Access(ui.Access{Role: input.RoleGroup, Label: locales.FieldLane()})
 	if look.Offset.X != 0 {
 		lane.TranslateX(ui.F(look.Offset.X))
@@ -142,7 +142,7 @@ func (s *State) fieldLaneView(c *ui.Ctx, semantic theme.Theme, look stageLook, h
 	var buttonsFoot float32
 	lane.Body(func() {
 		barH := titleLine(c)
-		ui.Box(c.Key("title-band")).Float().InsetTop(0).InsetLeft(0).InsetRight(0).H(ui.Px(barH)).DragWindow()
+		ui.Box(c).Float().InsetTop(0).InsetLeft(0).InsetRight(0).H(ui.Px(barH)).DragWindow()
 		size := settingsSize * k
 		inset := theme.DefaultLayout.ContentGutter * k
 		mid := inset + size/2
@@ -174,7 +174,7 @@ func (s *State) trashButton(c *ui.Ctx, semantic theme.Theme, x, y, size, k float
 	if shown {
 		label = locales.LeaveTrash()
 	}
-	ui.ScopeWhen(c.Key("trash-scope"), true, func(c *ui.Ctx) {
+	ui.Key(c, "trash-scope", func() {
 		components.AttachContextMenu(c, semantic, locales.Trash(), func(m *components.Menu) {
 			s.verbItem(m, VerbShowTrash, label, components.IconTrash, true, s.toggleTrash)
 			m.Separator()
@@ -197,7 +197,7 @@ func (s *State) trashButton(c *ui.Ctx, semantic theme.Theme, x, y, size, k float
 
 func (s *State) homeButton(c *ui.Ctx, semantic theme.Theme, x, y, size float32, animate bool) {
 	home := !s.inTrash() && !s.InSettings()
-	ui.ScopeWhen(c.Key("home-scope"), true, func(c *ui.Ctx) {
+	ui.Key(c, "home-scope", func() {
 		components.AttachContextMenu(c, semantic, locales.Home(), func(m *components.Menu) {
 			s.verbItem(m, VerbHome, locales.Home(), components.IconHome, true, s.goHome)
 			m.Separator()
@@ -320,10 +320,10 @@ func (s *State) bookmark(c *ui.Ctx, semantic theme.Theme, r keptRow, current boo
 	var leavingDone bool
 
 	renderBm := func(c *ui.Ctx, wrap ui.Handle) {
-		hovered := ui.Use(c.Key("hover"), func() *bool { return new(bool) })
+		hovered := ui.Use(c, func() *bool { return new(bool) })
 		wrap.W(ui.Pct(1))
 		wrap.Body(func() {
-			btn := ui.Row(c.Key("bookmark")).W(ui.Pct(1)).
+			btn := ui.Row(c).W(ui.Pct(1)).
 				Pad(ui.Edge{Top: 7 * k, Right: tail + 14*k, Bottom: 7 * k, Left: 10 * k}).Gap(8 * k).
 				Align(ui.AlignStart, ui.AlignCenter).Cursor(input.CursorPointer).
 				OnHover(hoverSetter(c, hovered)).
@@ -364,7 +364,7 @@ func (s *State) bookmark(c *ui.Ctx, semantic theme.Theme, r keptRow, current boo
 				})
 			}
 			btn.Body(func() {
-				ui.Box(c.Key("ribbon-shape")).Float().Fill().PassThrough().Draw(func(p *paint.Painter, r geom.RectF) {
+				ui.Box(c).Float().Fill().PassThrough().Draw(func(p *paint.Painter, r geom.RectF) {
 					r.W -= float64(keptPull * k * (1 - pulled))
 					var ribbon paint.PathBuilder
 					bookmarkOutline(&ribbon, r, 5*k, keptNotch*k)
@@ -379,20 +379,22 @@ func (s *State) bookmark(c *ui.Ctx, semantic theme.Theme, r keptRow, current boo
 				})
 				if d, ok := s.field.drag.(groupDrag); ok && d.id != g.ID && !r.leaving && s.isBookmark(d.id) {
 					for _, above := range []bool{true, false} {
-						zone := ui.Box(c.Key(map[bool]string{true: "over", false: "under"}[above])).
-							Float().InsetLeft(0).InsetRight(0).H(ui.Pct(0.5))
-						if above {
-							zone.InsetTop(0)
-						} else {
-							zone.InsetBottom(0)
-						}
-						over, dropped, ok := dragOn(c, zone, takes{groups: true})
-						if over {
-							place = map[bool]int{true: -1, false: 1}[above]
-						}
-						if ok {
-							s.placeBookmark(dropped.(groupDrag).id, g.ID, above)
-						}
+						ui.Key(c, above, func() {
+							zone := ui.Box(c).
+								Float().InsetLeft(0).InsetRight(0).H(ui.Pct(0.5))
+							if above {
+								zone.InsetTop(0)
+							} else {
+								zone.InsetBottom(0)
+							}
+							over, dropped, ok := dragOn(c, zone, takes{groups: true})
+							if over {
+								place = map[bool]int{true: -1, false: 1}[above]
+							}
+							if ok {
+								s.placeBookmark(dropped.(groupDrag).id, g.ID, above)
+							}
+						})
 					}
 				}
 				if s.field.renaming == g.ID {
@@ -401,7 +403,7 @@ func (s *State) bookmark(c *ui.Ctx, semantic theme.Theme, r keptRow, current boo
 				}
 				components.Lift(components.Label(c, g.Name, theme.TextXSmall, semantic.Surface.Page).MaxLines(2).W(ui.Flex(1)).MinW(ui.Px(0)).Opacity(ui.F(shown)),
 					components.UIOpticalLift(c, s.Settings.UIFontSize))
-				ui.Box(c.Key("end")).Shrink(0).Align(ui.AlignCenter, ui.AlignCenter).Justify(ui.AlignCenter).Body(func() {
+				ui.Box(c).Shrink(0).Align(ui.AlignCenter, ui.AlignCenter).Justify(ui.AlignCenter).Body(func() {
 					components.CenteredLabel(c, thousands(g.Count), theme.TextXSmall, semantic.Surface.Page).
 						FontFeatures("tnum").Opacity(ui.F(shown * (1 - hover)))
 					cb := miniCloseButton(c, semantic, "delete", locales.DeleteNamed(g.Name), locales.Delete(), 18*k, 11*k,
@@ -416,7 +418,7 @@ func (s *State) bookmark(c *ui.Ctx, semantic theme.Theme, r keptRow, current boo
 		})
 	}
 
-	ui.ScopeWhen(c.Key("bookmark-"+g.ID), true, func(c *ui.Ctx) {
+	ui.Key(c, g.ID, func() {
 		components.AttachContextMenu(c, semantic, g.Name, func(m *components.Menu) {
 			components.MenuItem(m.Item(locales.RenameEllipsis(), func() { s.startRename(g.ID) }), components.IconPen)
 			m.Separator()
@@ -449,8 +451,8 @@ func bookmarkOutline(path *paint.PathBuilder, r geom.RectF, radius, notch float3
 
 func (s *State) draftBookmark(c *ui.Ctx, semantic theme.Theme, txt string, f theme.Family, shown, k float32, animate bool) {
 	tail := shelfTail * k
-	hovered := ui.Use(c.Key("keep-hover"), func() *bool { return new(bool) })
-	btn := ui.Row(c.Key("keep")).W(ui.Pct(1)).
+	hovered := ui.Use(c, func() *bool { return new(bool) })
+	btn := ui.Row(c).W(ui.Pct(1)).
 		Pad(ui.Edge{Top: 7 * k, Right: tail + 14*k, Bottom: 7 * k, Left: 10 * k}).Gap(6 * k).
 		Align(ui.AlignStart, ui.AlignCenter).Cursor(input.CursorPointer).
 		OnHover(hoverSetter(c, hovered)).
@@ -459,7 +461,7 @@ func (s *State) draftBookmark(c *ui.Ctx, semantic theme.Theme, txt string, f the
 	components.Hint(c, semantic, btn, locales.KeepThisSearch(), "", components.HintAfter)
 	hover := hoverAmount(c, btn, *hovered, animate)
 	btn.Body(func() {
-		ui.Box(c.Key("draft-bg")).Float().Fill().PassThrough().Draw(func(p *paint.Painter, r geom.RectF) {
+		ui.Box(c).Float().Fill().PassThrough().Draw(func(p *paint.Painter, r geom.RectF) {
 			r.W -= float64(keptPull * k)
 			var ribbon paint.PathBuilder
 			bookmarkOutline(&ribbon, r, 5*k, keptNotch*k)

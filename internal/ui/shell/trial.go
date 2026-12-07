@@ -65,12 +65,12 @@ func (t *Trial) View(c *ui.Ctx, semantic theme.Theme, settings theme.Settings, w
 	}
 	b, sh, g := t.block, t.shaped, t.block.group
 	rim := components.Rim
-	frame := ui.Box(c.Key("trial")).Size(ui.Px(sh.size.W), ui.Px(sh.size.H)).Shrink(0).Radius(12*m.k).Clip(ui.ClipRounded).
+	frame := ui.Box(c).Size(ui.Px(sh.size.W), ui.Px(sh.size.H)).Shrink(0).Radius(12*m.k).Clip(ui.ClipRounded).
 		Access(ui.Access{Role: input.RoleGroup, Label: g.Title()}).
 		Bg(semantic.Surface.Page).Border(ui.Border{Width: rim, Color: semantic.Border.Variant})
 	fr := stageFrame{ID: "trial", Size: sh.size, Rect: stageRect{W: sh.size.W, H: sh.size.H}, Shown: 1}
 	frame.Body(func() {
-		box := ui.Col(c.Key("content")).Size(ui.Px(sh.size.W-2*rim), ui.Px(sh.size.H-2*rim)).Shrink(0).PadAll(m.pad - rim)
+		box := ui.Col(c).Size(ui.Px(sh.size.W-2*rim), ui.Px(sh.size.H-2*rim)).Shrink(0).PadAll(m.pad - rim)
 		b.view(s, c, semantic, box, fr, sh, true, m, animate)
 	})
 	return frame

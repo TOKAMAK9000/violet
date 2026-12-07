@@ -112,7 +112,7 @@ func (s *State) shelfView(c *ui.Ctx, semantic theme.Theme, sh shelf, st *shelfSt
 	var okOut bool
 
 	renderBox := func(c *ui.Ctx, box ui.Handle) {
-		hovered := ui.Use(c.Key("hover"), func() *bool { return new(bool) })
+		hovered := ui.Use(c, func() *bool { return new(bool) })
 		box.Float().W(ui.Px(paper+tail)).Clip(ui.ClipRect).
 			PreserveFocus().
 			OnHover(hoverSetter(c, hovered)).
@@ -166,13 +166,13 @@ func (s *State) shelfView(c *ui.Ctx, semantic theme.Theme, sh shelf, st *shelfSt
 		st.top, st.height = top-24*k, height
 
 		box.Body(func() {
-			ui.Box(c.Key("paper")).Float().Fill().PassThrough().Draw(func(p *paint.Painter, r geom.RectF) {
+			ui.Box(c).Float().Fill().PassThrough().Draw(func(p *paint.Painter, r geom.RectF) {
 				edge := geom.RectF{X: r.X + float64(at), Y: r.Y, W: float64(paper), H: r.H}
 				p.FillRoundedRect(edge, radius, fill.Paint())
 				strokeRoundedRect(p, edge, radius, 1, stroke)
 			})
 			listMaxH := max(0, most-padTop-padFoot)
-			content := ui.Col(c.Key("content")).Float().InsetLeft(padLeft).InsetRight(padRight).InsetBottom(padFoot).
+			content := ui.Col(c).Float().InsetLeft(padLeft).InsetRight(padRight).InsetBottom(padFoot).
 				MaxH(ui.Px(listMaxH)).Gap(6*k).
 				OnLayout(func(b, _ geom.RectF) {
 					if h := float32(b.H); abs32(h-st.heldH) > 0.5 {
@@ -188,11 +188,11 @@ func (s *State) shelfView(c *ui.Ctx, semantic theme.Theme, sh shelf, st *shelfSt
 				if lists {
 					fade := 16 * k
 					sc := &st.scroll
-					ui.Box(c.Key("held-wrap")).W(ui.Pct(1)).MaxH(ui.Px(listMaxH)).Shrink(1).Body(func() {
-						ui.Box(c.Key("held")).W(ui.Pct(1)).MaxH(ui.Px(listMaxH)).Clip(ui.ClipRect).ScrollState(sc, ui.ScrollOpts{Axes: ui.ScrollVertical}).Body(func() {
-							ui.Col(c.Key("list")).W(ui.Pct(1)).Gap(6 * k).Body(func() { list(out) })
+					ui.Box(c).W(ui.Pct(1)).MaxH(ui.Px(listMaxH)).Shrink(1).Body(func() {
+						ui.Box(c).W(ui.Pct(1)).MaxH(ui.Px(listMaxH)).Clip(ui.ClipRect).ScrollState(sc, ui.ScrollOpts{Axes: ui.ScrollVertical}).Body(func() {
+							ui.Col(c).W(ui.Pct(1)).Gap(6 * k).Body(func() { list(out) })
 						})
-						ui.Box(c.Key("held-fade")).Float().Fill().PassThrough().Draw(func(p *paint.Painter, r geom.RectF) {
+						ui.Box(c).Float().Fill().PassThrough().Draw(func(p *paint.Painter, r geom.RectF) {
 							left := float32(r.X)
 							if right {
 								left = float32(r.X) + at - inner
@@ -211,11 +211,15 @@ func (s *State) shelfView(c *ui.Ctx, semantic theme.Theme, sh shelf, st *shelfSt
 		})
 	}
 
-	ui.ScopeWhen(c.Key(sh.key), true, func(c *ui.Ctx) {
+	ui.Key(c, sh.key, func() {
 		if sh.menu != nil {
-			components.AttachContextMenu(c, semantic, sh.label, sh.menu, renderBox, passiveContextMenuOpts())
+			ui.Key(c, "menu", func() {
+				components.AttachContextMenu(c, semantic, sh.label, sh.menu, renderBox, passiveContextMenuOpts())
+			})
 		} else {
-			renderBox(c, ui.Box(c.Key("box")))
+			ui.Key(c, "plain", func() {
+				renderBox(c, ui.Box(c))
+			})
 		}
 	})
 	if !hidden {
@@ -263,8 +267,8 @@ type shelfHintSlot struct {
 
 func shelfHint(c *ui.Ctx, semantic theme.Theme, txt string, centered bool, tail, out, k float32, animate bool) {
 	pad := 10 * k
-	slot := ui.Use(c.Key("hint-slot"), func() *shelfHintSlot { return &shelfHintSlot{} })
-	room := ui.Box(c.Key("hint")).W(ui.Pct(1)).Shrink(0)
+	slot := ui.Use(c, func() *shelfHintSlot { return &shelfHintSlot{} })
+	room := ui.Box(c).W(ui.Pct(1)).Shrink(0)
 	room.Body(func() {
 		hint := components.Label(c, txt, theme.TextXSmall, semantic.Text.Muted).MaxLines(3).Opacity(ui.F(out)).Shrink(0).
 			OnLayout(func(b, _ geom.RectF) { slot.hintH = float32(b.H) })

@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/caelyreth/incipit/internal/ui/components"
@@ -81,7 +80,7 @@ func (s *State) deskFoot(c *ui.Ctx, semantic theme.Theme, gutter float32, animat
 		s.desk.scrub.drawn = false
 		return
 	}
-	bar := ui.Col(c.Key("desk-scrubber")).Float().InsetLeft(gutter).InsetBottom(gutter).
+	bar := ui.Col(c).Float().InsetLeft(gutter).InsetBottom(gutter).
 		Clip(ui.ClipRounded).
 		Bg(semantic.Surface.Elevated).Border(ui.Border{Width: components.Rim, Color: semantic.Border.Default}).
 		Access(ui.Access{Role: input.RoleGroup, Label: locales.DeskOverview()})
@@ -100,7 +99,7 @@ func (s *State) deskFoot(c *ui.Ctx, semantic theme.Theme, gutter float32, animat
 	sw.grown = grown
 	bar = bar.Radius(lerp(6*k, theme.DefaultControls.Scaled(scale).DockRadius, grown))
 	if grown > 0.001 {
-		guard := ui.Box(c.Key("switch-guard")).Float().Fill().ZOrder(1).
+		guard := ui.Box(c).Float().Fill().ZOrder(1).
 			Bg(semantic.Surface.Background.WithAlpha(guardDim * grown))
 		if !open {
 			guard.PassThrough().Disabled(true)
@@ -185,7 +184,7 @@ func (s *State) deskFoot(c *ui.Ctx, semantic theme.Theme, gutter float32, animat
 	bar = bar.Opacity(ui.F(max(shown, grown))).ZOrder(2)
 	if shown > 0.001 && grown < 0.001 {
 		depth := closedH + 2*gutter
-		ui.Box(c.Key("desk-foot-fade")).Float().InsetLeft(0).InsetRight(0).InsetBottom(0).H(ui.Px(depth)).
+		ui.Box(c).Float().InsetLeft(0).InsetRight(0).InsetBottom(0).H(ui.Px(depth)).
 			PassThrough().Opacity(ui.F(shown)).
 			BgBrush(ui.LinearGradient(180,
 				ui.ColorStop(0, semantic.Surface.Background.WithAlpha(0)),
@@ -205,19 +204,23 @@ func (s *State) deskFoot(c *ui.Ctx, semantic theme.Theme, gutter float32, animat
 		// The foot: the overview, a cell for each column, the window's
 		// span over them, and, open, the column the keys are on lit; the
 		// switcher's keys beside it.
-		ui.Box(c.Key("scrub-foot")).Float().InsetLeft(foot).InsetBottom(foot).W(ui.Px(components.Within(width, foot))).H(ui.Px(scrubHeight * k)).Body(func() {
+		ui.Box(c).Float().InsetLeft(foot).InsetBottom(foot).W(ui.Px(components.Within(width, foot))).H(ui.Px(scrubHeight * k)).Body(func() {
 			if len(spans) >= 2 {
-				s.scrubTrack(c, semantic, track, total, view, f, k)
+				ui.Key(c, "scrub-track", func() {
+					s.scrubTrack(c, semantic, track, total, view, f, k)
+				})
 			}
 			if grown > 0.001 {
-				hints := s.switchHints(c, semantic)
-				hints = hints.Float().InsetTop((scrubHeight*k - components.KeycapStyle(semantic, scale, true).Height) / 2).
-					Opacity(ui.F(seen)).PassThrough()
-				if track > 0 {
-					hints.InsetLeft(track + theme.Space12.DIPs(scale))
-				} else {
-					hints.InsetLeft(theme.Space04.DIPs(scale))
-				}
+				ui.Key(c, "switch-hints", func() {
+					hints := s.switchHints(c, semantic)
+					hints = hints.Float().InsetTop((scrubHeight*k - components.KeycapStyle(semantic, scale, true).Height) / 2).
+						Opacity(ui.F(seen)).PassThrough()
+					if track > 0 {
+						hints.InsetLeft(track + theme.Space12.DIPs(scale))
+					} else {
+						hints.InsetLeft(theme.Space04.DIPs(scale))
+					}
+				})
 			}
 		})
 	})
@@ -234,17 +237,19 @@ func (s *State) scrubTrack(c *ui.Ctx, semantic theme.Theme, track, total, view, 
 			lit = rows[sw.at].column
 		}
 	}
-	ui.Box(c.Key("scrub-track")).Float().Pos(0, 0).Size(ui.Px(track), ui.Px(scrubHeight*k)).Body(func() {
+	ui.Box(c).Float().Pos(0, 0).Size(ui.Px(track), ui.Px(scrubHeight*k)).Body(func() {
 		for i, sp := range spans {
 			fill := semantic.Element.Hover
 			if lit != "" && i < len(s.Open) && s.Open[i].Column == lit {
 				fill = semantic.Accent.Muted
 			}
-			ui.Box(c.KeyStr(fmt.Sprintf("scrub-%d", i))).Float().
-				Pos(sp.X*f, 0).Size(ui.Px(max(1, sp.W*f-k)), ui.Px(scrubHeight*k)).
-				Radius(2 * k).Bg(fill)
+			ui.Key(c, i, func() {
+				ui.Box(c).Float().
+					Pos(sp.X*f, 0).Size(ui.Px(max(1, sp.W*f-k)), ui.Px(scrubHeight*k)).
+					Radius(2 * k).Bg(fill)
+			})
 		}
-		ui.Box(c.Key("scrub-span")).Float().Pos(s.stripX()*f, 0).
+		ui.Box(c).Float().Pos(s.stripX()*f, 0).
 			Size(ui.Px(min(view, total)*f), ui.Px(scrubHeight*k)).Radius(2*k).
 			Border(ui.Border{Width: 1, Color: semantic.Accent.Foreground})
 	})

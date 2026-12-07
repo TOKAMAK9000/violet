@@ -91,13 +91,13 @@ const (
 )
 
 func (s *State) infoView(c *ui.Ctx, semantic theme.Theme, animate bool) {
-	openSt := ui.Use(c.Key("sheet-info-open"), func() *ui.State[bool] {
+	openSt := ui.Use(c, func() *ui.State[bool] {
 		return ui.NewState(false)
 	})
 	if openSt.Peek() != s.info.open {
 		openSt.Set(s.info.open)
 	}
-	revSt := ui.Use(c.Key("sheet-info-rev"), func() *ui.State[int] {
+	revSt := ui.Use(c, func() *ui.State[int] {
 		return ui.NewState(0)
 	})
 	if s.info.open {
@@ -108,7 +108,7 @@ func (s *State) infoView(c *ui.Ctx, semantic theme.Theme, animate bool) {
 		tr = rtmotion.TransitionSpec{Duration: components.MotionQuick, Curve: components.GlideEase}
 	}
 	trueVal := true
-	overlay.Dialog(c.Key("sheet-info-dialog"), openSt, func(c *ui.Ctx, d overlay.DialogParts) {
+	overlay.Dialog(c, openSt, func(c *ui.Ctx, d overlay.DialogParts) {
 		_ = revSt.Get(c)
 		sheet := s.info.sheet
 		scale := s.Settings.UIFontSize

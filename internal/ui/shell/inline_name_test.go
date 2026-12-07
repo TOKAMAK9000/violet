@@ -27,7 +27,7 @@ func TestInlineNameSelectsUnicodeAndEndsOnSubmitEscapeOrBlur(t *testing.T) {
 			action := nameContinue
 			semantic := theme.DefaultSettings().Semantic()
 			tester := newShellTester(t, func(c *ui.Ctx) {
-				ui.Col(c.Key("root")).Body(func() {
+				ui.Col(c).Body(func() {
 					if action == nameContinue {
 						_, action = inlineNameInput(c, "name", &name, text.Style{Size: 14}, semantic.Text.Default, "Name", true)
 					}
