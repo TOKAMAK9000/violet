@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/caelyreth/incipit/internal/app/storage"
+	"github.com/ekesti/etch"
 	"github.com/ekesti/etch/sys/paths"
 )
 
@@ -58,5 +59,38 @@ func TestAppFoldersOnLinux(t *testing.T) {
 		if got, _ := paths.Get(name); got != path {
 			t.Errorf("%s = %q, want %q", name, got, path)
 		}
+	}
+}
+
+func TestBeforeQuitSkipsPromptWhenSessionEnding(t *testing.T) {
+	flushed := 0
+	ev := &etch.QuitEvent{SessionEnding: true}
+	beforeQuit(ev, func() bool {
+		flushed++
+		return false
+	})
+	if flushed != 0 {
+		t.Fatalf("expected SessionEnding quit to skip interactive flush, called %d times", flushed)
+	}
+	if ev.DefaultPrevented() {
+		t.Fatal("expected SessionEnding quit not to be prevented")
+	}
+
+	evFail := &etch.QuitEvent{}
+	beforeQuit(evFail, func() bool {
+		flushed++
+		return false
+	})
+	if flushed != 1 || !evFail.DefaultPrevented() {
+		t.Fatalf("expected failed interactive flush to prevent quit (flushed=%d prevented=%v)", flushed, evFail.DefaultPrevented())
+	}
+
+	evOK := &etch.QuitEvent{}
+	beforeQuit(evOK, func() bool {
+		flushed++
+		return true
+	})
+	if flushed != 2 || evOK.DefaultPrevented() {
+		t.Fatalf("expected successful interactive flush to allow quit (flushed=%d prevented=%v)", flushed, evOK.DefaultPrevented())
 	}
 }
