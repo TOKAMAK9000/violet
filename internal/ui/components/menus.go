@@ -1,14 +1,19 @@
 package components
 
 import (
+	"fmt"
+	"math"
 	"runtime"
 	"strings"
 
 	"github.com/caelyreth/incipit/internal/app/keymap"
 	"github.com/caelyreth/incipit/internal/ui/theme"
+	"github.com/ekesti/etch"
+	"github.com/ekesti/etch/gfx/geom"
 	"github.com/ekesti/etch/kit/overlay"
 	"github.com/ekesti/etch/rt/engine"
 	"github.com/ekesti/etch/sys/input"
+	sysmenu "github.com/ekesti/etch/sys/menu"
 	"github.com/ekesti/etch/ui"
 )
 
@@ -61,6 +66,7 @@ type MenuEntry struct {
 	id          string
 	label       string
 	accelerator string
+	nativeAccel string
 	disabled    bool
 	checked     bool
 	radio       bool
@@ -119,12 +125,41 @@ func (e *MenuEntry) Checked(v bool) *MenuEntry        { e.checked = v; return e 
 func (e *MenuEntry) Radio(v bool) *MenuEntry          { e.radio = true; e.checked = v; return e }
 func (e *MenuEntry) Danger() *MenuEntry               { e.danger = true; return e }
 func (e *MenuEntry) Swatch(col ui.Color) *MenuEntry  { e.hasSwatch = true; e.swatch = col; return e }
-func (e *MenuEntry) Accelerator(a string) *MenuEntry { e.accelerator = a; return e }
+func (e *MenuEntry) Accelerator(a string) *MenuEntry {
+	e.accelerator = a
+	if strings.Contains(a, "+") {
+		e.nativeAccel = a
+	}
+	return e
+}
+
+func formatNativeAccel(mods input.Modifiers, key input.Key) string {
+	name, ok := key.Name()
+	if !ok || name == "" {
+		return ""
+	}
+	var parts []string
+	if mods&input.ModSuper != 0 {
+		parts = append(parts, "Super")
+	}
+	if mods&input.ModCtrl != 0 {
+		parts = append(parts, "Ctrl")
+	}
+	if mods&input.ModAlt != 0 {
+		parts = append(parts, "Alt")
+	}
+	if mods&input.ModShift != 0 {
+		parts = append(parts, "Shift")
+	}
+	parts = append(parts, name)
+	return strings.Join(parts, "+")
+}
 
 // Shortcut formats mods and key according to Incipit's platform keymap conventions.
 func (e *MenuEntry) Shortcut(mods input.Modifiers, key input.Key) *MenuEntry {
 	nm := keymap.NormalizeModifiers(mods, keymap.PlatformCurrent)
 	if key != 0 {
+		e.nativeAccel = formatNativeAccel(mods, key)
 		if name, ok := key.Name(); ok {
 			e.accelerator = keymap.Spell(keymap.NewChord(name, nm), keymap.PlatformCurrent)
 		}
@@ -323,8 +358,73 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 }
 
 type contextMenuSlot struct {
-	open  *ui.State[bool]
-	items []overlay.MenuItem
+	open          *ui.State[bool]
+	items         []overlay.MenuItem
+	triggerBounds geom.RectF
+}
+
+func colorHexCSS(c ui.Color) string {
+	r := uint8(math.Round(float64(max(0, min(1, c.R))) * 255))
+	g := uint8(math.Round(float64(max(0, min(1, c.G))) * 255))
+	b := uint8(math.Round(float64(max(0, min(1, c.B))) * 255))
+	a := uint8(math.Round(float64(max(0, min(1, c.A))) * 255))
+	if a == 255 {
+		return fmt.Sprintf("#%02x%02x%02x", r, g, b)
+	}
+	return fmt.Sprintf("#%02x%02x%02x%02x", r, g, b, a)
+}
+
+func (m *Menu) sysItems(surf *engine.Surface) []*sysmenu.MenuItem {
+	if m == nil {
+		return nil
+	}
+	out := make([]*sysmenu.MenuItem, 0, len(m.items))
+	for _, e := range m.items {
+		if e.isSep {
+			out = append(out, sysmenu.Separator())
+			continue
+		}
+		var click func(*sysmenu.MenuItem, *etch.Window)
+		if e.onSelect != nil {
+			fn := e.onSelect
+			click = func(*sysmenu.MenuItem, *etch.Window) {
+				fn()
+				if surf != nil {
+					surf.MarkScopeDirty(1)
+					surf.MarkDirty(input.DirtyTree)
+				}
+			}
+		}
+		it := &sysmenu.MenuItem{
+			ID:          e.id,
+			Label:       e.label,
+			Accelerator: e.nativeAccel,
+			Disabled:    e.disabled,
+			Checked:     e.checked,
+			Click:       click,
+		}
+		if e.hasSwatch {
+			it.Swatch = colorHexCSS(e.swatch)
+		}
+		switch {
+		case e.palette && e.submenu != nil:
+			it.Palette = true
+			it.Submenu = e.submenu.sysItems(surf)
+		case e.submenu != nil:
+			it.Type = sysmenu.MenuItemSubmenu
+			it.Submenu = e.submenu.sysItems(surf)
+		case e.radio:
+			it.Type = sysmenu.MenuItemRadio
+		case e.checked:
+			it.Type = sysmenu.MenuItemCheckbox
+		}
+		out = append(out, it)
+	}
+	return out
+}
+
+func (m *Menu) sysMenu(surf *engine.Surface) *sysmenu.Menu {
+	return sysmenu.NewMenu(m.sysItems(surf))
 }
 
 // ContextMenuOpts configures AttachContextMenu.
@@ -334,7 +434,9 @@ type ContextMenuOpts struct {
 
 // AttachMenu renders a clickable button trigger wrapped in an overlay.Menu built lazily via build.
 func AttachMenu(c *ui.Ctx, semantic theme.Theme, label string, build func(*Menu), renderTrigger func(c *ui.Ctx, h ui.Handle, open bool, toggle func())) {
+	cfg := ui.Read(c, menuStyleKey)
 	scale := UIFontSize(c)
+	surf := c.Surface()
 	slot := ui.Use(c, func() *contextMenuSlot {
 		return &contextMenuSlot{open: ui.NewState(false)}
 	})
@@ -343,12 +445,24 @@ func AttachMenu(c *ui.Ctx, semantic theme.Theme, label string, build func(*Menu)
 		if build != nil {
 			build(&m)
 		}
-		slot.items = m.overlayItems(c.Surface())
+		slot.items = m.overlayItems(surf)
 	}
 	closeMenu := func() { slot.open.Set(false) }
-	toggle := func() { slot.open.Set(!slot.open.Peek()) }
+	toggle := func() {
+		if cfg.presentation == SystemMenus && surf != nil && build != nil {
+			var m Menu
+			build(&m)
+			if surf.PopupMenu(m.sysMenu(surf), slot.triggerBounds.X, slot.triggerBounds.Y+slot.triggerBounds.H) {
+				return
+			}
+		}
+		slot.open.Set(!slot.open.Peek())
+	}
 	overlay.Menu(c, slot.open, slot.items,
 		func(c *ui.Ctx, h ui.Handle, opened bool) {
+			h.OnLayout(func(bounds, _ geom.RectF) {
+				slot.triggerBounds = bounds
+			})
 			if renderTrigger != nil {
 				renderTrigger(c, h, opened, toggle)
 			}
@@ -369,7 +483,9 @@ func AttachMenu(c *ui.Ctx, semantic theme.Theme, label string, build func(*Menu)
 
 // AttachContextMenu renders target wrapped in an overlay.ContextMenu built lazily via build.
 func AttachContextMenu(c *ui.Ctx, semantic theme.Theme, label string, build func(*Menu), renderTarget func(c *ui.Ctx, h ui.Handle), opts ...ContextMenuOpts) {
+	cfg := ui.Read(c, menuStyleKey)
 	scale := UIFontSize(c)
+	surf := c.Surface()
 	slot := ui.Use(c, func() *contextMenuSlot {
 		return &contextMenuSlot{open: ui.NewState(false)}
 	})
@@ -378,11 +494,19 @@ func AttachContextMenu(c *ui.Ctx, semantic theme.Theme, label string, build func
 		if build != nil {
 			build(&m)
 		}
-		slot.items = m.overlayItems(c.Surface())
+		slot.items = m.overlayItems(surf)
 	}
 	var focusable *bool
 	if len(opts) > 0 && opts[0].Focusable != nil {
 		focusable = opts[0].Focusable
+	}
+	var onNativeOpen func(x, y float32) bool
+	if cfg.presentation == SystemMenus && surf != nil && build != nil {
+		onNativeOpen = func(x, y float32) bool {
+			var m Menu
+			build(&m)
+			return surf.PopupMenu(m.sysMenu(surf), float64(x), float64(y))
+		}
 	}
 	closeMenu := func() { slot.open.Set(false) }
 	overlay.ContextMenu(c, slot.items, renderTarget,
@@ -390,11 +514,12 @@ func AttachContextMenu(c *ui.Ctx, semantic theme.Theme, label string, build func
 			renderIncipitMenuItem(c, h, it, st, semantic, scale, closeMenu)
 		},
 		overlay.ContextMenuOpts{
-			Open:       slot.open,
-			Focusable:  focusable,
-			Label:      label,
-			ZOrder:     240,
-			Transition: PopoverTransition(scale, true),
+			Open:         slot.open,
+			Focusable:    focusable,
+			Label:        label,
+			ZOrder:       240,
+			OnNativeOpen: onNativeOpen,
+			Transition:   PopoverTransition(scale, true),
 			RenderContainer: func(c *ui.Ctx, h ui.Handle, st ui.PresenceState) {
 				renderIncipitMenuContainer(c, h, st, semantic, scale)
 			},

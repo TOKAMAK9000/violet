@@ -503,7 +503,7 @@ func (el *Element) View(c *ui.Ctx) {
 						el.menuOffers, el.menuChosen = false, false
 						el.pointer = paint.PtF{X: ev.LocalX, Y: ev.LocalY}
 						x, y := el.toPage(ev.LocalX, ev.LocalY)
-						secondary := ev.Button == 2 || (runtime.GOOS == "darwin" && ev.Button == 0 && ev.Mods&input.ModCtrl != 0)
+						secondary := ev.Button == input.ButtonSecondary || (runtime.GOOS == "darwin" && ev.Button == input.ButtonPrimary && ev.Mods&input.ModCtrl != 0)
 						if secondary {
 							// A secondary click readies the menu for where it is;
 							// let it bubble to ContextMenu's target wrapper.
@@ -511,7 +511,7 @@ func (el *Element) View(c *ui.Ctx) {
 							reqFrame()
 							return
 						}
-						if ev.Button != 0 {
+						if ev.Button != input.ButtonPrimary {
 							return
 						}
 						if !el.press(x, y, ev.Clicks, ev.Mods&input.ModShift != 0, at) {
@@ -844,11 +844,11 @@ func (el *Element) handle(ev *ui.InputEvent) bool {
 	case input.PointerDown:
 		el.pointer = paint.PtF{X: ev.LocalX, Y: ev.LocalY}
 		x, y := el.toPage(ev.LocalX, ev.LocalY)
-		if ev.Button == 2 {
+		if ev.Button == input.ButtonSecondary {
 			el.readyMenu(x, y, at)
 			return false
 		}
-		if ev.Button != 0 {
+		if ev.Button != input.ButtonPrimary {
 			return false
 		}
 		if !el.press(x, y, ev.Clicks, ev.Mods&input.ModShift != 0, at) {
