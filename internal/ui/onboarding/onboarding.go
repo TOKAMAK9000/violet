@@ -19,7 +19,8 @@ import (
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/shell"
 	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
 )
 
 // Result is what the walkthrough set up: the notebook's folder, and the
@@ -304,9 +305,16 @@ func proseFamily(style fonts.Style) string {
 	return theme.ProseFontFamily
 }
 
+func invalidate(c *ui.Ctx) {
+	if c != nil && c.Surface() != nil {
+		c.Surface().MarkScopeDirty(1)
+		c.Surface().MarkDirty(input.DirtyTree)
+	}
+}
+
 // View draws the walkthrough: the page on the window's ground, the way on
 // at its foot. Anywhere nothing answers the pointer, it moves the window.
-func (s *State) View(c *ui.Context) {
+func (s *State) View(c *ui.Ctx) {
 	now := c.Now()
 	s.clock = now
 	if s.started.IsZero() {
@@ -323,32 +331,58 @@ func (s *State) View(c *ui.Context) {
 	}
 	semantic, changing := s.colors.At(settings, now)
 	if changing {
-		c.AnimationFrame()
+		invalidate(c)
 	}
-	c.SetTheme(settings.MyGoThemeFor(semantic))
-	components.Menus(c, semantic, settings.DrawnMenus)
-	m := newMetrics(c)
 
-	root := ui.Box(c).Key("onboarding").WidthPercent(100).HeightPercent(100).Clip().
-		Background(semantic.Surface.Background).DragWindow()
-	root.Children(func() {
-		// The page stands in a measure of its own, centered, however wide
-		// the window: room around it, never stretched thin.
-		ui.Column(c).WidthPercent(100).HeightPercent(100).Padding(m.top, m.pad, m.pad, m.pad).AlignItems(ui.Center).Children(func() {
-			page := ui.Column(c).Key("page").WidthPercent(100).MaxWidth(m.measure).Grow(1).MinHeight(0)
-			// The way on comes up as the first page counted shows, and goes
-			// back to the cover.
-			foot := float32(0)
-			if s.at != pageWelcome && s.at != pageLost {
-				foot = 1
-			}
-			if animate {
-				foot = components.Follow(page, "foot", foot, components.MotionPanel)
-			}
-			page.Children(func() {
-				body := ui.Column(c).Key(int(s.at)).WidthPercent(100).Grow(1).MinHeight(0).Justify(ui.Center)
-				body.Children(func() { s.pageView(c, semantic, m, animate, now) })
-				s.foot(c, semantic, m, animate, foot)
+	theme.Provide(c, settings, semantic, func() {
+		components.Menus(c, semantic, settings.DrawnMenus, func() {
+			m := newMetrics(c)
+			root := ui.Box(c.Key("onboarding")).Fill().Clip(ui.ClipRect).
+				Bg(semantic.Surface.Background).DragWindow().
+				CaptureShortcuts(true).
+				OnKeyDown(func(ev *ui.InputEvent) {
+					if ev == nil || c.FocusTakesText() || s.finishing {
+						return
+					}
+					if ev.Mods&(input.ModCtrl|input.ModAlt|input.ModShift|input.ModSuper) != 0 {
+						return
+					}
+					switch ev.Key {
+					case input.KeyEscape:
+						if s.at != pageWelcome && s.at != pageLost {
+							s.turn(-1, s.clock)
+							invalidate(c)
+							ev.StopPropagation()
+						}
+					case input.KeyEnter:
+						if s.at == pageLost {
+							s.lookAgain()
+						} else {
+							s.next(s.clock)
+						}
+						invalidate(c)
+						ev.StopPropagation()
+					}
+				})
+			root.Body(func() {
+				// The page stands in a measure of its own, centered, however wide
+				// the window: room around it, never stretched thin.
+				ui.Col(c).Fill().Pad(ui.Edge{Top: m.top, Right: m.pad, Bottom: m.pad, Left: m.pad}).
+					Align(ui.AlignStart, ui.AlignCenter).Body(func() {
+					page := ui.Col(c.Key("page")).W(ui.Pct(1)).MaxW(ui.Px(m.measure)).H(ui.Flex(1)).MinH(ui.Px(0))
+					// The way on comes up as the first page counted shows, and goes
+					// back to the cover.
+					foot := float32(0)
+					if s.at != pageWelcome && s.at != pageLost {
+						foot = 1
+					}
+					foot = components.Follow(c, "foot", foot, components.MotionPanel, animate)
+					page.Body(func() {
+						body := ui.Col(c.KeyInt(int(s.at))).W(ui.Pct(1)).H(ui.Flex(1)).MinH(ui.Px(0)).Justify(ui.AlignCenter)
+						body.Body(func() { s.pageView(c, semantic, m, animate, now) })
+						s.foot(c, semantic, m, animate, foot)
+					})
+				})
 			})
 		})
 	})
@@ -367,15 +401,15 @@ func (s *State) entering(now time.Time, order int, animate bool) float32 {
 
 // enter has el come in at order: rising and clearing as it arrives, from
 // the side the page turned from.
-func (s *State) enter(c *ui.Context, el ui.Element, order int, animate bool) ui.Element {
+func (s *State) enter(c *ui.Ctx, el ui.Handle, order int, animate bool) ui.Handle {
 	k := s.entering(c.Now(), order, animate)
 	if k < 1 {
-		c.AnimationFrame()
+		invalidate(c)
 		dir := float32(1)
 		if s.index(s.at) < s.index(s.from) {
 			dir = -1
 		}
-		el.Opacity(k).Translate(dir*16*(1-k), 0)
+		el.Opacity(ui.F(max(k, 0.002))).TranslateX(ui.F(dir * 16 * (1 - k)))
 	}
 	return el
 }

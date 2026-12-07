@@ -2,6 +2,8 @@ package onboarding
 
 import (
 	"errors"
+	"fmt"
+	"image"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -12,14 +14,181 @@ import (
 	"github.com/caelyreth/incipit/internal/app/fonts"
 	appsettings "github.com/caelyreth/incipit/internal/app/settings"
 	"github.com/caelyreth/incipit/locales"
-	"github.com/egoist/mygo/ui"
+	"github.com/ekesti/etch/gfx/geom"
+	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
+	"github.com/ekesti/etch/ui/uitest"
 )
+
+type onboardingRect struct {
+	X, Y, W, H float32
+}
+
+type onboardingTester struct {
+	tv *uitest.TestView
+}
+
+func newOnboardingTester(t *testing.T, build func(*ui.Ctx), still bool) *onboardingTester {
+	t.Helper()
+	tv, err := uitest.NewTestView(build, uitest.TestViewOptions{
+		Width:   1200,
+		Height:  820,
+		Scale:   1,
+		Backend: "noop",
+	})
+	if err != nil {
+		t.Fatalf("uitest.NewTestView: %v", err)
+	}
+	tv.Harness.SetAccessibility(true)
+	tv.SetEnv(input.Env{
+		Focused:     true,
+		Active:      true,
+		Preferences: input.Preferences{ReduceMotion: still},
+	}, input.EnvFocused|input.EnvActive|input.EnvPreferences)
+	t.Cleanup(tv.Close)
+	return &onboardingTester{tv: tv}
+}
+
+func (ot *onboardingTester) Frame() {
+	ot.tv.View.RequestFrame()
+	ot.tv.StepFrame(16 * time.Millisecond)
+}
+
+func (ot *onboardingTester) Advance(d time.Duration) {
+	if d <= 0 {
+		ot.tv.StepFrame(0)
+		return
+	}
+	const step = 16 * time.Millisecond
+	for rem := d; rem > 0; {
+		chunk := min(step, rem)
+		ot.tv.StepFrame(chunk)
+		rem -= chunk
+	}
+	ot.tv.StepFrame(0)
+}
+
+func (ot *onboardingTester) settle() {
+	for range 200 {
+		if !ot.tv.FramePending() {
+			break
+		}
+		ot.Frame()
+	}
+}
+
+func (ot *onboardingTester) findExact(label string) (uitest.Node, bool) {
+	all := ot.tv.FindAllByText(label)
+	if len(all) == 0 {
+		return uitest.Node{}, false
+	}
+	for _, n := range all {
+		if n.Label == label && n.Role != input.RoleText && n.Role != input.RoleGroup {
+			return n, true
+		}
+	}
+	for _, n := range all {
+		if n.Label == label && n.Role != input.RoleText {
+			return n, true
+		}
+	}
+	for _, n := range all {
+		if n.Label == label || n.Text == label {
+			return n, true
+		}
+	}
+	return all[0], true
+}
+
+func (ot *onboardingTester) Find(label string) (onboardingRect, bool) {
+	ot.tv.View.RequestFrame()
+	ot.tv.StepFrame(0)
+	n, ok := ot.findExact(label)
+	if !ok {
+		return onboardingRect{}, false
+	}
+	b := n.Bounds
+	return onboardingRect{X: float32(b.X), Y: float32(b.Y), W: float32(b.W), H: float32(b.H)}, true
+}
+
+func (ot *onboardingTester) HasText(s string) bool {
+	ot.tv.View.RequestFrame()
+	ot.tv.StepFrame(0)
+	return len(ot.tv.FindAllByText(s)) > 0
+}
+
+func (ot *onboardingTester) Click(label string) error {
+	ot.tv.View.RequestFrame()
+	ot.tv.StepFrame(0)
+	n, ok := ot.findExact(label)
+	if !ok {
+		return fmt.Errorf("onboardingTester: %q not found", label)
+	}
+	ot.tv.Click(n)
+	return nil
+}
+
+func (ot *onboardingTester) RightClick(label string) error {
+	ot.tv.View.RequestFrame()
+	ot.tv.StepFrame(0)
+	n, ok := ot.findExact(label)
+	if !ok {
+		return fmt.Errorf("onboardingTester: %q not found", label)
+	}
+	ot.tv.RightClick(n)
+	return nil
+}
+
+func (ot *onboardingTester) menuNodes() []uitest.Node {
+	var items []uitest.Node
+	for _, role := range []input.AccessRole{input.RoleMenuItem, input.RoleMenuItemCheckBox, input.RoleMenuItemRadio} {
+		items = append(items, ot.tv.FindAllByRole(role)...)
+	}
+	return items
+}
+
+func (ot *onboardingTester) Menu() []string {
+	items := ot.menuNodes()
+	out := make([]string, 0, len(items))
+	seen := make(map[string]bool, len(items))
+	for _, it := range items {
+		label := it.Label
+		if label == "" {
+			label = it.Text
+		}
+		if label != "" && !seen[label] {
+			seen[label] = true
+			out = append(out, label)
+		}
+	}
+	return out
+}
+
+func (ot *onboardingTester) ChooseMenuItem(label string) error {
+	ot.settle()
+	for _, it := range ot.menuNodes() {
+		if it.Label == label || it.Text == label {
+			ot.tv.Click(it)
+			return nil
+		}
+	}
+	return fmt.Errorf("onboardingTester: menu item %q not found in %v", label, ot.Menu())
+}
+
+func (ot *onboardingTester) Key(mods input.Modifiers, key input.Key) {
+	ot.tv.PressKey(key, mods)
+}
+
+func (ot *onboardingTester) Image() image.Image {
+	_ = geom.RectF{}
+	return ot.tv.Snapshot()
+}
 
 // walkthrough is a walkthrough over a fake host, which records what it is
 // asked, in a tester as large as the window opens.
 type walkthrough struct {
 	*State
-	tester   *ui.Tester
+	tester   *onboardingTester
 	finished []Result
 	themes   []appsettings.ThemeChoice
 	fail     error
@@ -45,7 +214,7 @@ func newWalkthrough(t *testing.T, mac bool, still bool) *walkthrough {
 			return nil
 		},
 	})
-	w.tester = ui.NewTesterWith(w.View, 1200, 820, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: still}})
+	w.tester = newOnboardingTester(t, w.View, still)
 	return w
 }
 
@@ -188,7 +357,7 @@ func TestFailureStays(t *testing.T) {
 		t.Fatalf("a failure to open left %s, its reason shown: %v", w.at.name(), w.tester.HasText("the folder is read-only"))
 	}
 	w.shoot(t, "6-failure")
-	w.tester.Key(0, ui.KeyEscape)
+	w.tester.Key(0, input.KeyEscape)
 	w.tester.Frame()
 	if w.at != pageLook {
 		t.Fatalf("Escape from the last page went to %s", w.at.name())
