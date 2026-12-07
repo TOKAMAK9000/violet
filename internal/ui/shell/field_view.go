@@ -23,10 +23,6 @@ import (
 func (s *State) fieldView(c *ui.Ctx, semantic theme.Theme, look stageLook, x, w, h float32, hidden, animate bool) {
 	m := s.blockMetrics(w, h)
 	k := m.k
-	if room := (fieldRoom{w, h, m.scale}); room != s.field.room {
-		animate = false
-		s.field.room = room
-	}
 	s.field.hidden = hidden
 	renderField := func(c *ui.Ctx, outer ui.Handle) {
 		outer.Float().Pos(x, 0).Size(ui.Px(w), ui.Px(h)).Clip(ui.ClipRect).

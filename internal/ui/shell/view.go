@@ -58,10 +58,13 @@ func (s *State) View(c *ui.Ctx) {
 		ui.Provide(c, ui.EnvFg, semantic.Text.Default, func() {
 			components.Menus(c, semantic, s.Settings.DrawnMenus, func() {
 				hidden := at >= 0.999
-				fieldAnimate := animate && !s.field.hidden
+				room := fieldRoom{w - 2*s.laneRoom(), h, s.Settings.UIFontSize}
+				resized := room != s.field.room
+				s.field.room = room
+				fieldAnimate := animate && !s.field.hidden && !resized
 				look := buildStage(w, h, at, stageRect{W: w, H: h}, aside).Field
 				s.fieldView(c, semantic, look, s.laneRoom(), w-2*s.laneRoom(), h, hidden, fieldAnimate)
-				s.fieldLaneView(c, semantic, look, w, h, hidden, fieldAnimate)
+				s.fieldLaneView(c, semantic, look, h, hidden, fieldAnimate)
 				s.laneView(c, semantic, w, h, hidden, fieldAnimate)
 				scene := buildStage(w, h, at, s.deskRest(w, h), aside)
 				if at > 0.001 {

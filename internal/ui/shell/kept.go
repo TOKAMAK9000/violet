@@ -127,9 +127,9 @@ const (
 	keptNotch, keptPull = 6, 6
 )
 
-// fieldLaneView draws the field lane at the left of the window w by h, as
+// fieldLaneView draws the field lane at the left of the window h tall, as
 // look stands the field, and the kept box over it.
-func (s *State) fieldLaneView(c *ui.Ctx, semantic theme.Theme, look stageLook, w, h float32, hidden, animate bool) {
+func (s *State) fieldLaneView(c *ui.Ctx, semantic theme.Theme, look stageLook, h float32, hidden, animate bool) {
 	k := s.Settings.UIFontSize / theme.DefaultUIFontSize
 	if hidden {
 		return
@@ -143,7 +143,7 @@ func (s *State) fieldLaneView(c *ui.Ctx, semantic theme.Theme, look stageLook, w
 	lane.Body(func() {
 		barH := titleLine(c)
 		ui.Box(c.Key("title-band")).Float().InsetTop(0).InsetLeft(0).InsetRight(0).H(ui.Px(barH)).DragWindow()
-		size, mid := settingsSize*k, s.fieldMargin(w, h)/2
+		size, mid := settingsSize*k, s.laneRoom()/2
 		inset := mid - size/2
 		homeTop := inset
 		if c.Env().TitleBar.Left > 0 {

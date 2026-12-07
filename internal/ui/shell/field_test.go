@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/caelyreth/incipit/locales"
 	"github.com/ekesti/etch/sys/input"
 )
 
@@ -513,5 +514,64 @@ func TestAStuckPillStandsOverTheField(t *testing.T) {
 	pill, _ := tester.Find("Search")
 	if state.field.stuck != 1 || pill.Y > 48 {
 		t.Fatalf("Scrolled far, the pill should stay at the top (%v) over its backdrop, not %v.", pill, state.field.stuck)
+	}
+}
+
+func TestFieldLaneControlsStayAnchoredDuringResize(t *testing.T) {
+	state, _, tester := onField(t, 1260, 850)
+	settle(tester)
+
+	controls := []struct {
+		label string
+		foot  bool
+	}{
+		{label: locales.Home()},
+		{label: locales.ShowTrash()},
+		{label: locales.ViewAsField()},
+		{label: locales.ShowSettings(), foot: true},
+	}
+
+	type anchor struct {
+		x, y, bottom float32
+	}
+	base := make([]anchor, len(controls))
+	for i, c := range controls {
+		r, ok := tester.Find(c.label)
+		if !ok {
+			t.Fatalf("missing control %q", c.label)
+		}
+		if r.X < 0 || r.X+r.W > state.laneRoom() {
+			t.Fatalf("control %q (%v) outside field lane [0, %v]", c.label, r, state.laneRoom())
+		}
+		base[i] = anchor{x: r.X, y: r.Y, bottom: 850 - (r.Y + r.H)}
+	}
+
+	widths := []int{760, 820, 958, 960, 1080, 1232, 1234, 1264, 1266, 1432, 1600}
+	heights := []int{600, 750, 850, 1000}
+	for _, w := range widths {
+		for _, h := range heights {
+			tester.SetSize(w, h)
+			tester.Frame()
+			for i, c := range controls {
+				r, ok := tester.Find(c.label)
+				if !ok {
+					t.Fatalf("%dx%d: missing control %q", w, h, c.label)
+				}
+				if abs(r.X-base[i].x) > 0.01 {
+					t.Fatalf("%dx%d: control %q X drifted from %.2f to %.2f", w, h, c.label, base[i].x, r.X)
+				}
+				if r.X < 0 || r.X+r.W > state.laneRoom() {
+					t.Fatalf("%dx%d: control %q (%v) outside field lane [0, %v]", w, h, c.label, r, state.laneRoom())
+				}
+				if c.foot {
+					gotBottom := float32(h) - (r.Y + r.H)
+					if abs(gotBottom-base[i].bottom) > 0.01 {
+						t.Fatalf("%dx%d: control %q bottom inset drifted from %.2f to %.2f", w, h, c.label, base[i].bottom, gotBottom)
+					}
+				} else if abs(r.Y-base[i].y) > 0.01 {
+					t.Fatalf("%dx%d: control %q Y drifted from %.2f to %.2f", w, h, c.label, base[i].y, r.Y)
+				}
+			}
+		}
 	}
 }
