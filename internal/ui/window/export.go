@@ -400,9 +400,7 @@ func (a *AppState) warnExportBusy(parent *etch.Window) {
 
 // invalidateExport redraws the export window.
 func (a *AppState) invalidateExport() {
-	if a.exportUI != nil {
-		invalidateSurface(a.exportUI.Surface())
-	}
+	a.bumpExport()
 	if w := a.exportWindow; w != nil && !w.IsDestroyed() {
 		w.Invalidate()
 	}

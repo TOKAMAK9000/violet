@@ -83,7 +83,7 @@ func (s *State) welcome(c *ui.Ctx, semantic theme.Theme, m metrics, animate bool
 	ui.Col(c).W(ui.Pct(1)).H(ui.Flex(1)).Align(ui.AlignCenter, ui.AlignCenter).Gap(0).Body(func() {
 		drawn := s.inkAfter(now, 120*time.Millisecond, 1100*time.Millisecond, animate)
 		if drawn < 1 {
-			invalidate(c)
+			c.RequestFrame()
 		}
 		height := markHeight * m.k
 		mark := ui.Box(c).Size(ui.Px(height*components.BrandAspect()), ui.Px(height)).

@@ -915,7 +915,7 @@ func (f *fakeSettings) SectionView(c *ui.Ctx, _ theme.Theme, id string, _ Settin
 		if h := f.grow * (1 + float32(c.Now().Sub(f.drawn[id])/(16*time.Millisecond))); h < f.tall {
 			ui.Key(c, "grow", func() {
 				ui.Box(c).H(ui.Px(h))
-				invalidate(c)
+				c.RequestFrame()
 			})
 		} else {
 			ui.Key(c, "grow", func() {

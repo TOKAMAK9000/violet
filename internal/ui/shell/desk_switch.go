@@ -478,7 +478,7 @@ func (s *State) switchRowView(c *ui.Ctx, semantic theme.Theme, i int, row switch
 			OnHover(func(e bool) {
 				if e && s.desk.pointed && sw.at != i {
 					sw.at = i
-					invalidate(c)
+					s.markDirty()
 				}
 			}).
 			OnClick(func(ev *ui.InputEvent) {

@@ -21,7 +21,7 @@ const springFor = 700 * time.Millisecond
 func (s *State) dragFrom(c *ui.Ctx, h ui.Handle, v shellDrag) bool {
 	h.DragSource(ui.DragSource{
 		OnDragStart: func(*ui.InputEvent) (ui.DragPayload, bool) {
-			invalidate(c)
+			s.markDirty()
 			return ui.DragPayload{
 				Data:       transfer.New(transfer.NewItem(transfer.Bytes(shellDragFormat, []byte("shell")))),
 				Local:      v,
@@ -29,7 +29,7 @@ func (s *State) dragFrom(c *ui.Ctx, h ui.Handle, v shellDrag) bool {
 			}, true
 		},
 		OnDragEnd: func(transfer.Result) {
-			invalidate(c)
+			s.markDirty()
 		},
 	})
 	ds, active := c.ActiveDrag()
@@ -103,7 +103,7 @@ type dropSlot struct {
 // the target while one it takes goes on, more while it is over it, and
 // reports whether one is, and the one dropped on it.
 func (s *State) dropOn(c *ui.Ctx, semantic theme.Theme, target ui.Handle, t takes, animate bool) (over bool, dropped shellDrag, ok bool) {
-	over, dropped, ok = dragOn(c, target, t)
+	over, dropped, ok = s.dragOn(c, target, t)
 	s.dropHighlight(c, semantic, target, s.field.drag != nil && t.of(s.field.drag), over, animate)
 	return over, dropped, ok
 }
@@ -128,7 +128,7 @@ func (s *State) reachFor(c *ui.Ctx, key string, t takes) (zone ui.Handle, over b
 	}
 	ui.Key(c, key, func() {
 		zone = ui.Box(c).Float()
-		over, dropped, ok = dragOn(c, zone, t)
+		over, dropped, ok = s.dragOn(c, zone, t)
 	})
 	return zone, over, dropped, ok
 }
@@ -136,7 +136,7 @@ func (s *State) reachFor(c *ui.Ctx, key string, t takes) (zone ui.Handle, over b
 // dragOn makes target take what t allows of the shell's drags, for a
 // target that shows it takes them its own way: it reports whether one is
 // over it, and returns the one dropped on it.
-func dragOn(c *ui.Ctx, target ui.Handle, t takes) (over bool, dropped shellDrag, ok bool) {
+func (s *State) dragOn(c *ui.Ctx, target ui.Handle, t takes) (over bool, dropped shellDrag, ok bool) {
 	if c == nil || target.Key() == 0 {
 		return false, nil, false
 	}
@@ -150,7 +150,7 @@ func dragOn(c *ui.Ctx, target ui.Handle, t takes) (over bool, dropped shellDrag,
 			if v, ok := ev.Local.(shellDrag); ok && t.of(v) {
 				if !slot.over {
 					slot.over = true
-					invalidate(c)
+					s.markDirty()
 				}
 				return transfer.Move
 			}
@@ -159,7 +159,7 @@ func dragOn(c *ui.Ctx, target ui.Handle, t takes) (over bool, dropped shellDrag,
 		OnDragLeave: func() {
 			if slot.over {
 				slot.over = false
-				invalidate(c)
+				s.markDirty()
 			}
 		},
 		OnDrop: func(ev *ui.DragEvent) bool {
@@ -167,7 +167,7 @@ func dragOn(c *ui.Ctx, target ui.Handle, t takes) (over bool, dropped shellDrag,
 			if v, ok := ev.Local.(shellDrag); ok && t.of(v) {
 				slot.dropped = v
 				slot.hasDrop = true
-				invalidate(c)
+				s.markDirty()
 				return true
 			}
 			return false

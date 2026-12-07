@@ -146,6 +146,8 @@ type AppState struct {
 	// shortcutMap caches globalShortcut resolution while Product.Keymap is unchanged.
 	shortcutMap *keymap.Keymap
 	shortcuts   []globalShortcut
+	rev         atomic.Pointer[ui.State[uint64]]
+	exportRev   atomic.Pointer[ui.State[uint64]]
 }
 
 // NewAppState is a notebook held in memory alone, as tests use.
@@ -312,7 +314,7 @@ func (a *AppState) sheetView(c *ui.Ctx, open shell.Page, frame shell.SheetFrame)
 	}
 	semantic, moving := a.sheetTheme(session, open.ID, c.Now())
 	if moving {
-		invalidateSurface(c.Surface())
+		c.RequestFrame()
 	}
 	var boxRef *ui.Ref
 	ui.Key(c, open.Column, func() {
@@ -680,11 +682,52 @@ func (a *AppState) appearanceSettings() theme.Settings {
 	return settings
 }
 
+func (a *AppState) stateRev() *ui.State[uint64] {
+	if st := a.rev.Load(); st != nil {
+		return st
+	}
+	st := ui.NewState(uint64(0))
+	if a.rev.CompareAndSwap(nil, st) {
+		return st
+	}
+	return a.rev.Load()
+}
+
+func (a *AppState) bump() {
+	if a == nil {
+		return
+	}
+	if st := a.rev.Load(); st != nil {
+		st.Set(st.Peek() + 1)
+	}
+}
+
+func (a *AppState) exportStateRev() *ui.State[uint64] {
+	if st := a.exportRev.Load(); st != nil {
+		return st
+	}
+	st := ui.NewState(uint64(0))
+	if a.exportRev.CompareAndSwap(nil, st) {
+		return st
+	}
+	return a.exportRev.Load()
+}
+
+func (a *AppState) bumpExport() {
+	if a == nil {
+		return
+	}
+	if st := a.exportRev.Load(); st != nil {
+		st.Set(st.Peek() + 1)
+	}
+}
+
 // View composes the shell and the notices.
 func (a *AppState) View(c *ui.Ctx) {
 	if a == nil || a.Shell == nil {
 		return
 	}
+	a.stateRev().Get(c)
 	a.refreshEditorChrome()
 	semantic, _ := a.colors.At(a.Shell.Settings, c.Now())
 	animate := components.MotionEnabled(c, a.Shell.Appearance.Motion)
@@ -729,11 +772,4 @@ func (a *AppState) View(c *ui.Ctx) {
 	a.noteViewed(time.Now(), c.Env().Active)
 	a.reindex()
 	a.openingDrawn()
-}
-
-func invalidateSurface(surf *rtengine.Surface) {
-	if surf != nil {
-		surf.MarkScopeDirty(1)
-		surf.MarkDirty(input.DirtyTree)
-	}
 }

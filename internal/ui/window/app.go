@@ -297,12 +297,8 @@ func (a *AppState) flushForQuit() bool {
 // redraw asks the app's open windows for a frame built anew. Main thread
 // only: wake asks it from anywhere.
 func (a *AppState) redraw() {
-	if a.mainView != nil {
-		invalidateSurface(a.mainView.Surface())
-	}
-	if a.exportUI != nil {
-		invalidateSurface(a.exportUI.Surface())
-	}
+	a.bump()
+	a.bumpExport()
 	for _, w := range []*etch.Window{a.mainWindow, a.exportWindow} {
 		if w != nil && !w.IsDestroyed() {
 			w.Invalidate()

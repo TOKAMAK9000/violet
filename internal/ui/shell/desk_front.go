@@ -38,7 +38,7 @@ func (s *State) followPointer(c *ui.Ctx, desk ui.Handle) {
 					s.desk.nextPointer = at
 					s.desk.pointerOver = true
 					if len(s.Open) > 1 {
-						invalidate(c)
+						s.markDirty()
 					}
 				}
 			}

@@ -195,7 +195,7 @@ func (a *AppState) pressedCommands(c *ui.Ctx, ev *ui.InputEvent) bool {
 			if err := a.routeCommand(sc.command); err != nil {
 				a.fail(locales.CouldntRunCommand(), err)
 			}
-			invalidateSurface(c.Surface())
+			a.bump()
 			return true
 		}
 	}

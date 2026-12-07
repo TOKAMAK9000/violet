@@ -182,7 +182,7 @@ func (s *State) trashButton(c *ui.Ctx, semantic theme.Theme, x, y, size, k float
 		}, func(c *ui.Ctx, wrap ui.Handle) {
 			wrap.Float().InsetLeft(x).InsetTop(y).Body(func() {
 				btn := laneCircleButton(c, semantic, "trash", components.IconTrash, label, locales.Trash(), s.binding(VerbShowTrash), shown, size, animate, s.toggleTrash)
-				over, dropped, ok := dragOn(c, btn, t)
+				over, dropped, ok := s.dragOn(c, btn, t)
 				s.dropHighlight(c, semantic, btn, s.field.drag != nil && t.of(s.field.drag), over || near, animate)
 				switch {
 				case ok:
@@ -326,7 +326,7 @@ func (s *State) bookmark(c *ui.Ctx, semantic theme.Theme, r keptRow, current boo
 			btn := ui.Row(c).W(ui.Pct(1)).
 				Pad(ui.Edge{Top: 7 * k, Right: tail + 14*k, Bottom: 7 * k, Left: 10 * k}).Gap(8 * k).
 				Align(ui.AlignStart, ui.AlignCenter).Cursor(input.CursorPointer).
-				OnHover(hoverSetter(c, hovered)).
+				OnHover(s.hoverSetter(hovered)).
 				Access(ui.Access{Role: input.RoleButton, Label: g.Name, Actions: input.ActionPress})
 			place := 0
 			staying := followHandle(c, btn, "staying", boolFloat(!r.leaving), components.MotionPanel, animate)
@@ -387,7 +387,7 @@ func (s *State) bookmark(c *ui.Ctx, semantic theme.Theme, r keptRow, current boo
 							} else {
 								zone.InsetBottom(0)
 							}
-							over, dropped, ok := dragOn(c, zone, takes{groups: true})
+							over, dropped, ok := s.dragOn(c, zone, takes{groups: true})
 							if over {
 								place = map[bool]int{true: -1, false: 1}[above]
 							}
@@ -406,7 +406,7 @@ func (s *State) bookmark(c *ui.Ctx, semantic theme.Theme, r keptRow, current boo
 				ui.Box(c).Shrink(0).Align(ui.AlignCenter, ui.AlignCenter).Justify(ui.AlignCenter).Body(func() {
 					components.CenteredLabel(c, thousands(g.Count), theme.TextXSmall, semantic.Surface.Page).
 						FontFeatures("tnum").Opacity(shown * (1 - hover))
-					cb := miniCloseButton(c, semantic, "delete", locales.DeleteNamed(g.Name), locales.Delete(), 18*k, 11*k,
+					cb := s.miniCloseButton(c, semantic, "delete", locales.DeleteNamed(g.Name), locales.Delete(), 18*k, 11*k,
 						semantic.Surface.Page, semantic.Surface.Page.WithAlpha(0.25), animate,
 						func() { s.deleteBookmark(g.ID) }).
 						Float().Opacity(shown * hover)
@@ -455,7 +455,7 @@ func (s *State) draftBookmark(c *ui.Ctx, semantic theme.Theme, txt string, f the
 	btn := ui.Row(c).W(ui.Pct(1)).
 		Pad(ui.Edge{Top: 7 * k, Right: tail + 14*k, Bottom: 7 * k, Left: 10 * k}).Gap(6 * k).
 		Align(ui.AlignStart, ui.AlignCenter).Cursor(input.CursorPointer).
-		OnHover(hoverSetter(c, hovered)).
+		OnHover(s.hoverSetter(hovered)).
 		Access(ui.Access{Role: input.RoleButton, Label: locales.KeepThisSearch(), Actions: input.ActionPress}).
 		OnClick(func(*ui.InputEvent) { s.saveQuery(txt) })
 	components.Hint(c, semantic, btn, locales.KeepThisSearch(), "", components.HintAfter)

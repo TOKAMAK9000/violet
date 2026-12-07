@@ -143,7 +143,7 @@ func (s *State) shift(c *ui.Ctx, field ui.Handle, frames []stageFrame, f found, 
 		elapsed := c.Now().Sub(s.field.swapAt)
 		t = max(0, min(1, float32(elapsed)/float32(components.MotionScene)))
 		if t < 1 {
-			invalidate(c)
+			c.RequestFrame()
 		}
 	case animate:
 		// A change of the query glides on a spring, which the cards follow

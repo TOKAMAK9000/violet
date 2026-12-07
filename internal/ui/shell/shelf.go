@@ -115,7 +115,7 @@ func (s *State) shelfView(c *ui.Ctx, semantic theme.Theme, sh shelf, st *shelfSt
 		hovered := ui.Use(c, func() *bool { return new(bool) })
 		box.Float().W(ui.Px(paper+tail)).Clip(ui.ClipRect).
 			PreserveFocus().
-			OnHover(hoverSetter(c, hovered)).
+			OnHover(s.hoverSetter(hovered)).
 			Access(ui.Access{Role: input.RoleGroup, Label: sh.label})
 		if hidden {
 			box.PassThrough().Disabled(true).Opacity(0)
@@ -134,7 +134,7 @@ func (s *State) shelfView(c *ui.Ctx, semantic theme.Theme, sh shelf, st *shelfSt
 		if sh.drag != nil {
 			s.dragFrom(c, box, sh.drag)
 		}
-		over, dropped, ok := dragOn(c, box, sh.takes)
+		over, dropped, ok := s.dragOn(c, box, sh.takes)
 		if !ok && droppedNear {
 			dropped, ok = fromNear, true
 		}
@@ -177,7 +177,7 @@ func (s *State) shelfView(c *ui.Ctx, semantic theme.Theme, sh shelf, st *shelfSt
 				OnLayout(func(b, _ geom.RectF) {
 					if h := float32(b.H); abs32(h-st.heldH) > 0.5 {
 						st.heldH = h
-						invalidate(c)
+						s.markDirty()
 					}
 				})
 			if sh.fixed {

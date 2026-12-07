@@ -633,7 +633,7 @@ func (s *State) ribbon(c *ui.Ctx, semantic theme.Theme, p ribbonPlace, k float32
 				if !l.closes {
 					return
 				}
-				miniCloseButton(c, semantic, "remove", locales.RemoveNamed(l.label), locales.Remove(), ribbonClose*k, 10*k,
+				s.miniCloseButton(c, semantic, "remove", locales.RemoveNamed(l.label), locales.Remove(), ribbonClose*k, 10*k,
 					semantic.Icon.Muted, l.ink.WithAlpha(theme.TintFill), animate,
 					func() {
 						if i := slices.Index(s.field.conditions, p.text); i >= 0 {

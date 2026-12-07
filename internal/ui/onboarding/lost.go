@@ -27,6 +27,7 @@ func (s *State) Lost(lost Lost) {
 	s.lost = &lost
 	s.at, s.from = pageLost, pageLost
 	s.refreshLostBackups()
+	s.bump()
 }
 
 func (s *State) refreshLostBackups() {
@@ -47,6 +48,7 @@ func (s *State) lookAgain() {
 	if s.Host.Holds == nil || !s.Host.Holds(s.lost.Root) {
 		s.lostNote = locales.OnboardingLostStill()
 		s.refreshLostBackups()
+		s.bump()
 		return
 	}
 	s.reopen(s.lost.Root)
@@ -58,17 +60,21 @@ func (s *State) restoreLatestBackup() {
 	}
 	s.finishing = true
 	s.lostNote = ""
+	s.bump()
 	root := s.lost.Root
 	backup := s.lostBackups[0]
 	s.Host.RestoreBackup(root, backup, func(restored bool, err error) {
 		s.finishing = false
 		if err != nil {
 			s.lost.Reason = err.Error()
+			s.bump()
 			return
 		}
 		if restored {
 			s.reopen(root)
+			return
 		}
+		s.bump()
 	})
 }
 
@@ -82,6 +88,7 @@ func (s *State) findElsewhere() {
 		s.lostNote = ""
 		if s.Host.Holds == nil || !s.Host.Holds(root) {
 			s.lostNote = locales.OnboardingLostNotThere(filepath.Base(root))
+			s.bump()
 			return
 		}
 		s.reopen(filepath.Clean(root))

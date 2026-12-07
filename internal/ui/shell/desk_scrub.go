@@ -144,13 +144,13 @@ func (s *State) deskFoot(c *ui.Ctx, semantic theme.Theme, gutter float32, animat
 	if open {
 		s.desk.scrub.dragging = false
 		bar = bar.Access(ui.Access{Role: input.RoleGroup, Label: locales.GoToSheet()}).
-			OnHover(hoverSetter(c, &s.desk.scrub.hovered))
+			OnHover(s.hoverSetter(&s.desk.scrub.hovered))
 	} else {
 		bar = bar.OnPan(ui.PanOpts{
 			Slop:       4,
 			Cursor:     input.CursorPointer,
 			DragCursor: input.CursorGrabbing,
-			OnHover:    hoverSetter(c, &s.desk.scrub.hovered),
+			OnHover:    s.hoverSetter(&s.desk.scrub.hovered),
 			OnClick: func(ev *ui.InputEvent) {
 				if f > 0 {
 					s.scrubTo((ev.LocalX - components.Rim - pad) / f)

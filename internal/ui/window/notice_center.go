@@ -6,7 +6,10 @@ package window
 
 import (
 	"sync"
+	"sync/atomic"
 	"time"
+
+	"github.com/ekesti/etch/ui"
 )
 
 // NoticeKind is what a notice tells: news, a success, a warning or a failure.
@@ -74,11 +77,32 @@ type NoticeCenter struct {
 	mu      sync.Mutex
 	pending []noticeChange
 	wake    func()
+	rev     atomic.Pointer[ui.State[uint64]]
 
 	entries []noticeEntry
 	lastNow time.Time
 	hovered bool
 	seq     uint64
+}
+
+func (n *NoticeCenter) stateRev() *ui.State[uint64] {
+	if st := n.rev.Load(); st != nil {
+		return st
+	}
+	st := ui.NewState(uint64(0))
+	if n.rev.CompareAndSwap(nil, st) {
+		return st
+	}
+	return n.rev.Load()
+}
+
+func (n *NoticeCenter) bump() {
+	if n == nil {
+		return
+	}
+	if st := n.rev.Load(); st != nil {
+		st.Set(st.Peek() + 1)
+	}
 }
 
 type noticeEntry struct {
@@ -134,6 +158,7 @@ func (n *NoticeCenter) push(next noticeChange) {
 	n.pending = append(n.pending, next)
 	wake := n.wake
 	n.mu.Unlock()
+	n.bump()
 	if wake != nil {
 		wake()
 	}

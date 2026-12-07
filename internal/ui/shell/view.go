@@ -24,9 +24,10 @@ func (s *State) Typing() bool {
 // View draws the field and the desk where the window looks (scene.go),
 // and the writing actions floating over them.
 func (s *State) View(c *ui.Ctx) {
+	_ = s.revState().Get(c)
 	semantic, changing := s.Colors.At(s.Settings, c.Now())
 	if changing {
-		invalidate(c)
+		c.RequestFrame()
 	}
 	followWait := s.follow(c.Now())
 	w, h := viewportSize(c)
@@ -40,7 +41,7 @@ func (s *State) View(c *ui.Ctx) {
 				}
 				switch ev.Kind {
 				case input.PointerDown, input.PointerUp, input.PointerScroll, input.KeyPressed, input.TextInput:
-					invalidate(c)
+					s.markDirty()
 				}
 			},
 		}).

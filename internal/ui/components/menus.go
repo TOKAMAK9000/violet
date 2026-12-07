@@ -11,7 +11,6 @@ import (
 	"github.com/ekesti/etch"
 	"github.com/ekesti/etch/gfx/geom"
 	"github.com/ekesti/etch/kit/overlay"
-	"github.com/ekesti/etch/rt/engine"
 	"github.com/ekesti/etch/sys/input"
 	sysmenu "github.com/ekesti/etch/sys/menu"
 	"github.com/ekesti/etch/ui"
@@ -193,7 +192,7 @@ func MenuItem(e *MenuEntry, n IconName) *MenuEntry {
 	return AssignMenuIcon(e, n)
 }
 
-func (m *Menu) overlayItems(surf *engine.Surface) []overlay.MenuItem {
+func (m *Menu) overlayItems(rev *ui.State[uint64]) []overlay.MenuItem {
 	if m == nil {
 		return nil
 	}
@@ -204,12 +203,11 @@ func (m *Menu) overlayItems(surf *engine.Surface) []overlay.MenuItem {
 			continue
 		}
 		sel := e.onSelect
-		if sel != nil && surf != nil {
+		if sel != nil && rev != nil {
 			fn := sel
 			sel = func() {
 				fn()
-				surf.MarkScopeDirty(1)
-				surf.MarkDirty(input.DirtyTree)
+				rev.Set(rev.Peek() + 1)
 			}
 		}
 		item := overlay.MenuItem{
@@ -226,7 +224,7 @@ func (m *Menu) overlayItems(surf *engine.Surface) []overlay.MenuItem {
 			item.GroupLabel = e.label
 		} else if e.submenu != nil {
 			item.Kind = overlay.MenuSubmenu
-			item.Children = e.submenu.overlayItems(surf)
+			item.Children = e.submenu.overlayItems(rev)
 		} else if e.radio {
 			item.Kind = overlay.MenuRadio
 		} else if e.checked {
@@ -361,6 +359,7 @@ func renderIncipitMenuItem(c *ui.Ctx, h ui.Handle, it overlay.MenuItem, st overl
 
 type contextMenuSlot struct {
 	open          *ui.State[bool]
+	rev           *ui.State[uint64]
 	items         []overlay.MenuItem
 	triggerBounds geom.RectF
 }
@@ -376,7 +375,7 @@ func colorHexCSS(c ui.Color) string {
 	return fmt.Sprintf("#%02x%02x%02x%02x", r, g, b, a)
 }
 
-func (m *Menu) sysItems(surf *engine.Surface) []*sysmenu.MenuItem {
+func (m *Menu) sysItems(rev *ui.State[uint64]) []*sysmenu.MenuItem {
 	if m == nil {
 		return nil
 	}
@@ -391,9 +390,8 @@ func (m *Menu) sysItems(surf *engine.Surface) []*sysmenu.MenuItem {
 			fn := e.onSelect
 			click = func(*sysmenu.MenuItem, *etch.Window) {
 				fn()
-				if surf != nil {
-					surf.MarkScopeDirty(1)
-					surf.MarkDirty(input.DirtyTree)
+				if rev != nil {
+					rev.Set(rev.Peek() + 1)
 				}
 			}
 		}
@@ -411,10 +409,10 @@ func (m *Menu) sysItems(surf *engine.Surface) []*sysmenu.MenuItem {
 		switch {
 		case e.palette && e.submenu != nil:
 			it.Palette = true
-			it.Submenu = e.submenu.sysItems(surf)
+			it.Submenu = e.submenu.sysItems(rev)
 		case e.submenu != nil:
 			it.Type = sysmenu.MenuItemSubmenu
-			it.Submenu = e.submenu.sysItems(surf)
+			it.Submenu = e.submenu.sysItems(rev)
 		case e.radio:
 			it.Type = sysmenu.MenuItemRadio
 		case e.checked:
@@ -425,8 +423,8 @@ func (m *Menu) sysItems(surf *engine.Surface) []*sysmenu.MenuItem {
 	return out
 }
 
-func (m *Menu) sysMenu(surf *engine.Surface) *sysmenu.Menu {
-	return sysmenu.NewMenu(m.sysItems(surf))
+func (m *Menu) sysMenu(rev *ui.State[uint64]) *sysmenu.Menu {
+	return sysmenu.NewMenu(m.sysItems(rev))
 }
 
 // ContextMenuOpts configures AttachContextMenu.
@@ -440,21 +438,25 @@ func AttachMenu(c *ui.Ctx, semantic theme.Theme, label string, build func(*Menu)
 	scale := UIFontSize(c)
 	surf := c.Surface()
 	slot := ui.Use(c, func() *contextMenuSlot {
-		return &contextMenuSlot{open: ui.NewState(false)}
+		return &contextMenuSlot{
+			open: ui.NewState(false),
+			rev:  ui.NewState(uint64(0)),
+		}
 	})
+	slot.rev.Get(c)
 	if slot.open.Get(c) {
 		var m Menu
 		if build != nil {
 			build(&m)
 		}
-		slot.items = m.overlayItems(surf)
+		slot.items = m.overlayItems(slot.rev)
 	}
 	closeMenu := func() { slot.open.Set(false) }
 	toggle := func() {
 		if cfg.presentation == SystemMenus && surf != nil && build != nil {
 			var m Menu
 			build(&m)
-			if surf.PopupMenu(m.sysMenu(surf), slot.triggerBounds.X, slot.triggerBounds.Y+slot.triggerBounds.H) {
+			if surf.PopupMenu(m.sysMenu(slot.rev), slot.triggerBounds.X, slot.triggerBounds.Y+slot.triggerBounds.H) {
 				return
 			}
 		}
@@ -489,14 +491,18 @@ func AttachContextMenu(c *ui.Ctx, semantic theme.Theme, label string, build func
 	scale := UIFontSize(c)
 	surf := c.Surface()
 	slot := ui.Use(c, func() *contextMenuSlot {
-		return &contextMenuSlot{open: ui.NewState(false)}
+		return &contextMenuSlot{
+			open: ui.NewState(false),
+			rev:  ui.NewState(uint64(0)),
+		}
 	})
+	slot.rev.Get(c)
 	if slot.open.Get(c) {
 		var m Menu
 		if build != nil {
 			build(&m)
 		}
-		slot.items = m.overlayItems(surf)
+		slot.items = m.overlayItems(slot.rev)
 	}
 	var focusable *bool
 	if len(opts) > 0 && opts[0].Focusable != nil {
@@ -507,7 +513,7 @@ func AttachContextMenu(c *ui.Ctx, semantic theme.Theme, label string, build func
 		onNativeOpen = func(x, y float32) bool {
 			var m Menu
 			build(&m)
-			return surf.PopupMenu(m.sysMenu(surf), float64(x), float64(y))
+			return surf.PopupMenu(m.sysMenu(slot.rev), float64(x), float64(y))
 		}
 	}
 	closeMenu := func() { slot.open.Set(false) }

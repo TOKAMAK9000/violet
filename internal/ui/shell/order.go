@@ -59,7 +59,7 @@ func (s *State) reveal(c *ui.Ctx, frames []stageFrame, f found) {
 		return
 	}
 	now := c.Now()
-	invalidate(c)
+	c.RequestFrame()
 	for id, a := range s.field.arrivals {
 		if a.looked.IsZero() {
 			a.looked = now

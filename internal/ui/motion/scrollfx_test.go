@@ -1,10 +1,13 @@
 package motion
 
 import (
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/ekesti/etch/sys/input"
+	"github.com/ekesti/etch/ui"
+	"github.com/ekesti/etch/ui/uitest"
 )
 
 const frame = 16 * time.Millisecond
@@ -361,5 +364,65 @@ func TestTurningTheWheelBackStopsTheSwing(t *testing.T) {
 	owned(&e, position, 2, []float32{40}, Notch, 1)
 	if e.Offset() > out+0.01 {
 		t.Fatalf("the edge went on out to %v from %v", e.Offset(), out)
+	}
+}
+
+func TestOverscrollApplyRebuildsSubscribedScopeOnly(t *testing.T) {
+	var over Overscroll
+	var rootBuilds, scopeBuilds int
+	tv, err := uitest.NewTestView(func(c *ui.Ctx) {
+		rootBuilds++
+		ui.Scope(c, func(c *ui.Ctx) {
+			scopeBuilds++
+			over.Apply(c, ui.Box(c).Size(ui.Px(100), ui.Px(100)), true)
+		})
+	}, uitest.TestViewOptions{Width: 200, Height: 200, Scale: 1, Backend: "noop"})
+	if err != nil {
+		t.Fatalf("NewTestView: %v", err)
+	}
+	defer tv.Close()
+
+	tv.StepFrame(0)
+	if rootBuilds != 1 || scopeBuilds != 1 {
+		t.Fatalf("initial builds: root=%d scope=%d", rootBuilds, scopeBuilds)
+	}
+
+	var state ScrollState
+	if !over.Handle(input.SurfaceEvent{Kind: input.PointerScroll, DY: -40, Precise: true, Momentum: true, Timestamp: 16 * time.Millisecond}, &state, Vertical, 64, DefaultProfile) {
+		t.Fatal("expected Handle to accept overscroll input")
+	}
+	if !tv.FramePending() {
+		t.Fatal("expected Handle to schedule frame for subscribed scope")
+	}
+	for range 120 {
+		if !tv.FramePending() {
+			break
+		}
+		tv.StepFrame(frame)
+	}
+	if tv.FramePending() {
+		t.Fatal("overscroll did not settle within 120 frames")
+	}
+	if rootBuilds != 1 {
+		t.Fatalf("root scope rebuilt %d times, want 1 (only overscroll scope should rebuild)", rootBuilds)
+	}
+	if scopeBuilds <= 2 {
+		t.Fatalf("overscroll scope rebuilt %d times, want > 2 during animation", scopeBuilds)
+	}
+
+	// Verify Reset from another goroutine safely wakes only the subscribed scope.
+	over.Handle(input.SurfaceEvent{Kind: input.PointerScroll, DY: -30, Precise: true, Timestamp: 2 * time.Second}, &state, Vertical, 64, DefaultProfile)
+	tv.StepFrame(frame)
+	beforeRoot, beforeScope := rootBuilds, scopeBuilds
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		over.Reset()
+	}()
+	wg.Wait()
+	tv.StepFrame(frame)
+	if rootBuilds != beforeRoot || scopeBuilds <= beforeScope {
+		t.Fatalf("after async Reset: root=%d (want %d), scope=%d (want > %d)", rootBuilds, beforeRoot, scopeBuilds, beforeScope)
 	}
 }

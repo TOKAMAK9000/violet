@@ -205,10 +205,10 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 			TextColor:        &textColor,
 			PlaceholderColor: &placeholderColor,
 			OnFocus: func(bool) {
-				invalidate(c)
+				s.markDirty()
 			},
 			OnBlur: func() {
-				invalidate(c)
+				s.markDirty()
 			},
 			OnChange: func(v string) {
 				s.field.words = v
@@ -218,12 +218,12 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 						s.setWords(s.field.words)
 					}
 				}
-				invalidate(c)
+				s.markDirty()
 			},
 			OnKeyDown: func(ev *ui.InputEvent) {
 				if s.pillKey(ev, slot.buf.Text()) {
 					ev.StopPropagation()
-					invalidate(c)
+					s.markDirty()
 				}
 			},
 			Render: func(c *ui.Ctx, st edit.TextInputRenderState) {
@@ -279,7 +279,7 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 
 	caret := slot.buf.RuneSelection()[1]
 	if s.offer(byteOffset(s.field.words, caret)) {
-		invalidate(c)
+		c.RequestFrame()
 	}
 	focused := c.Env().Focused && inputRef.IsFocused()
 	if pressing := focused && s.pressesKeys(); pressing != s.field.pressing && s.AppSettings != nil {
@@ -292,7 +292,7 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 		if !open {
 			s.settleQuery()
 		}
-		invalidate(c)
+		c.RequestFrame()
 	}
 	pill.Input(ui.Input{
 		OnPointerDown: func(*ui.InputEvent) {

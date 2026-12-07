@@ -58,15 +58,19 @@ func newExportMetrics(c *ui.Ctx) exportMetrics {
 
 // exportView is the export window.
 func (a *AppState) exportView(c *ui.Ctx) {
+	if a == nil || a.Shell == nil {
+		return
+	}
+	a.exportStateRev().Get(c)
 	job := a.exporting
-	if job == nil || a.Shell == nil {
+	if job == nil {
 		return
 	}
 	// A window of its own, it takes the app's theme as the main window's
 	// view does: its UI size, its face and its colors, through a change.
 	semantic, changing := a.colors.At(a.Shell.Settings, c.Now())
 	if changing {
-		invalidateSurface(c.Surface())
+		c.RequestFrame()
 	}
 	theme.Provide(c, a.Shell.Settings, semantic, func() {
 		components.Menus(c, semantic, a.Shell.Settings.DrawnMenus, func() {
@@ -79,7 +83,7 @@ func (a *AppState) exportView(c *ui.Ctx) {
 				CaptureShortcuts(true).
 				OnKeyDown(func(ev *ui.InputEvent) {
 					if a.exportKey(c, job, ev) {
-						invalidateSurface(c.Surface())
+						a.bumpExport()
 						ev.StopPropagation()
 					}
 				}).
@@ -289,7 +293,7 @@ func (a *AppState) exportRow(c *ui.Ctx, semantic theme.Theme, m exportMetrics, j
 	ui.Key(c, f.Path, func() {
 		row := control.Button(c, func() {
 			job.shown = f.Path
-			invalidateSurface(c.Surface())
+			a.bumpExport()
 		}, control.ButtonOpts{
 			Label:         f.Name(),
 			PreserveFocus: true,
@@ -568,7 +572,7 @@ func exportProgressBar(c *ui.Ctx, semantic theme.Theme, frac float64, width, hei
 }
 
 func exportSpinner(c *ui.Ctx, semantic theme.Theme, size float32) {
-	invalidateSurface(c.Surface())
+	c.RequestFrame()
 	phase := float32(c.Now().Sub(time.Time{}).Seconds() * 2 * math.Pi)
 	ui.Box(c).Size(ui.Px(size), ui.Px(size)).Shrink(0).Draw(func(p *paint.Painter, r geom.RectF) {
 		cx := float32(r.X + r.W/2)

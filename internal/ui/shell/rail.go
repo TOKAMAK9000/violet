@@ -74,7 +74,7 @@ type railSpec struct {
 	cardBody       func(int)
 }
 
-func drawRail(c *ui.Ctx, semantic theme.Theme, spec railSpec, k float32, animate bool) {
+func (s *State) drawRail(c *ui.Ctx, semantic theme.Theme, spec railSpec, k float32, animate bool) {
 	if spec.count < 2 || spec.bottom-spec.top < railStep*k {
 		return
 	}
@@ -93,13 +93,13 @@ func drawRail(c *ui.Ctx, semantic theme.Theme, spec railSpec, k float32, animate
 				if entered && ev != nil {
 					spec.state.localY = ev.LocalY
 				}
-				invalidate(c)
+				s.markDirty()
 			},
 			OnPointerMove: func(ev *ui.InputEvent) {
 				if ev != nil {
 					spec.state.over = true
 					spec.state.localY = ev.LocalY
-					invalidate(c)
+					s.markDirty()
 				}
 			},
 		})
@@ -182,7 +182,7 @@ func (s *State) contentsRail(c *ui.Ctx, semantic theme.Theme, mid, top, bottom, 
 			current = i
 		}
 	}
-	drawRail(c, semantic, railSpec{
+	s.drawRail(c, semantic, railSpec{
 		key: "contents-rail", state: &s.field.railState,
 		left: mid - railTick*k/2, top: top, bottom: bottom,
 		count: len(stops), current: current,
@@ -215,7 +215,7 @@ func (s *State) pageRail(c *ui.Ctx, semantic theme.Theme, column string, colW, t
 	}
 	stripW := min(laneWidth*k, textLeft)
 	left := min(16*k, max(8*k, (stripW-12*k)/2))
-	drawRail(c, semantic, railSpec{
+	s.drawRail(c, semantic, railSpec{
 		key: "page-outline-rail", state: &s.desk.rail,
 		left: left, width: stripW, top: topBound, bottom: bottomBound,
 		count: len(items), current: s.OutlineCurrent,

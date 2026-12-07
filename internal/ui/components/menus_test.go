@@ -51,3 +51,30 @@ func TestMenuSysMenuConversion(t *testing.T) {
 		t.Fatalf("item 5 = %+v, want palette with #ef4444 swatch", items[5])
 	}
 }
+
+func TestMenuCallbacksBumpReactiveRevision(t *testing.T) {
+	t.Parallel()
+	rev := ui.NewState(uint64(0))
+	var m Menu
+	clicks := 0
+	m.Item("Select", func() { clicks++ })
+
+	items := m.overlayItems(rev)
+	if len(items) != 1 || items[0].OnSelect == nil {
+		t.Fatalf("overlayItems = %+v", items)
+	}
+	items[0].OnSelect()
+	if clicks != 1 || rev.Peek() != 1 {
+		t.Fatalf("after overlay OnSelect: clicks=%d rev=%d", clicks, rev.Peek())
+	}
+
+	sm := m.sysMenu(rev)
+	sItems := sm.Items()
+	if len(sItems) != 1 || sItems[0].Click == nil {
+		t.Fatalf("sysItems = %+v", sItems)
+	}
+	sItems[0].Click(sItems[0], nil)
+	if clicks != 2 || rev.Peek() != 2 {
+		t.Fatalf("after sysMenu Click: clicks=%d rev=%d", clicks, rev.Peek())
+	}
+}

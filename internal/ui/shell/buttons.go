@@ -89,7 +89,7 @@ type miniCloseSlot struct {
 
 // miniCloseButton renders a compact round × icon button with a faded hover
 // fill, used on kept bookmarks and query ribbons.
-func miniCloseButton(
+func (s *State) miniCloseButton(
 	c *ui.Ctx,
 	semantic theme.Theme,
 	key, label, tooltip string,
@@ -133,7 +133,7 @@ func miniCloseButton(
 					if onClick != nil {
 						onClick()
 					}
-					invalidate(c)
+					s.markDirty()
 				}
 			},
 			OnPointerCancel: func(*ui.InputEvent) {

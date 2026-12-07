@@ -26,21 +26,6 @@ func (n *NoticeCenter) View(c *ui.Ctx, semantic theme.Theme, animate bool, botto
 	if n == nil || c == nil {
 		return
 	}
-	now := c.Now()
-	nextDelay, nextTimerKey, snapshot := n.stepEntries(now, animate)
-
-	if nextTimerKey != "" {
-		surf := c.Surface()
-		ui.Key(c, nextTimerKey, func() {
-			ui.After(c, true, nextDelay, func() {
-				invalidateSurface(surf)
-			})
-		})
-	}
-	if len(snapshot) == 0 {
-		return
-	}
-
 	scale := components.UIFontSize(c)
 	margin := theme.Space16.DIPs(scale)
 	ui.Box(c).
@@ -50,27 +35,44 @@ func (n *NoticeCenter) View(c *ui.Ctx, semantic theme.Theme, animate bool, botto
 		Align(ui.AlignEnd, ui.AlignEnd).
 		Pad(ui.PadTRBL(margin, margin, bottom+margin, margin)).
 		Body(func() {
-			ui.Col(c).
-				Align(ui.AlignEnd, ui.AlignStart).
-				Gap(theme.Space08.DIPs(scale)).
-				OnHover(func(entered bool) {
-					n.setHovered(entered)
-					invalidateSurface(c.Surface())
-				}).
-				Body(func() {
-					for _, entry := range snapshot {
-						entry := entry
-						ui.Key(c, fmt.Sprintf("notice-%s-%d", entry.id, entry.seq), func() {
-							if !animate {
-								noticeToastCard(c, n, entry, semantic, scale, animate, false, ui.Float{})
-								return
-							}
-							ui.Presence(c, !entry.exiting, noticeTransition(animate), func(c *ui.Ctx, ps ui.PresenceState) {
-								noticeToastCard(c, n, entry, semantic, scale, animate, ps.Entering, ps.Progress)
-							})
+			ui.Scope(c, func(c *ui.Ctx) {
+				n.stateRev().Get(c)
+				now := c.Now()
+				nextDelay, nextTimerKey, snapshot := n.stepEntries(now, animate)
+
+				if nextTimerKey != "" {
+					ui.Key(c, nextTimerKey, func() {
+						ui.After(c, true, nextDelay, func() {
+							n.bump()
 						})
-					}
-				})
+					})
+				}
+				if len(snapshot) == 0 {
+					return
+				}
+
+				ui.Col(c).
+					Align(ui.AlignEnd, ui.AlignStart).
+					Gap(theme.Space08.DIPs(scale)).
+					OnHover(func(entered bool) {
+						n.setHovered(entered)
+						n.bump()
+					}).
+					Body(func() {
+						for _, entry := range snapshot {
+							entry := entry
+							ui.Key(c, fmt.Sprintf("notice-%s-%d", entry.id, entry.seq), func() {
+								if !animate {
+									noticeToastCard(c, n, entry, semantic, scale, animate, false, ui.Float{})
+									return
+								}
+								ui.Presence(c, !entry.exiting, noticeTransition(animate), func(c *ui.Ctx, ps ui.PresenceState) {
+									noticeToastCard(c, n, entry, semantic, scale, animate, ps.Entering, ps.Progress)
+								})
+							})
+						}
+					})
+			})
 		})
 }
 
@@ -207,7 +209,7 @@ func noticeToastCard(
 							shown.OnAction()
 						}
 						n.closeNow(entry.id, animate, c.Now())
-						invalidateSurface(c.Surface())
+						n.bump()
 					},
 				}.View(c, semantic)
 			})
@@ -222,7 +224,7 @@ func noticeToastCard(
 			Animate:  animate,
 			Action: func() {
 				n.closeNow(entry.id, animate, c.Now())
-				invalidateSurface(c.Surface())
+				n.bump()
 			},
 		}.View(c, semantic).Shrink(0)
 	})

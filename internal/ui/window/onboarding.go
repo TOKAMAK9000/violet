@@ -38,10 +38,7 @@ func welcome(defaultRoot, userData string, lost *onboarding.Lost, opened func(*A
 	var window *etch.Window
 	var view *ui.View
 	rt := engine.NewRuntime(engine.RuntimeOptions{})
-	invalidate := func() {
-		if view != nil {
-			invalidateSurface(view.Surface())
-		}
+	wakeWindow := func() {
 		if window != nil && !window.IsDestroyed() {
 			window.Invalidate()
 		}
@@ -70,7 +67,7 @@ func welcome(defaultRoot, userData string, lost *onboarding.Lost, opened func(*A
 				}
 				etch.RunOnMain(func() {
 					chosen(paths[0])
-					invalidate()
+					wakeWindow()
 				})
 			}()
 		},
@@ -104,21 +101,21 @@ func welcome(defaultRoot, userData string, lost *onboarding.Lost, opened func(*A
 				if err != nil {
 					etch.RunOnMain(func() {
 						done(false, err)
-						invalidate()
+						wakeWindow()
 					})
 					return
 				}
 				if res.Button != 1 {
 					etch.RunOnMain(func() {
 						done(false, nil)
-						invalidate()
+						wakeWindow()
 					})
 					return
 				}
 				restoreErr := storage.RestoreBackup(root, backup.Path)
 				etch.RunOnMain(func() {
 					done(restoreErr == nil, restoreErr)
-					invalidate()
+					wakeWindow()
 				})
 			}()
 		},
@@ -135,7 +132,7 @@ func welcome(defaultRoot, userData string, lost *onboarding.Lost, opened func(*A
 				if err != nil {
 					etch.RunOnMain(func() {
 						done(err)
-						invalidate()
+						wakeWindow()
 					})
 					return
 				}
@@ -143,7 +140,7 @@ func welcome(defaultRoot, userData string, lost *onboarding.Lost, opened func(*A
 					_ = app.Close()
 					etch.RunOnMain(func() {
 						done(err)
-						invalidate()
+						wakeWindow()
 					})
 					return
 				}

@@ -293,7 +293,7 @@ func (s *State) suggestions(c *ui.Ctx, semantic theme.Theme, in *queryInput, slo
 						if in.pointed && pt != in.pointer {
 							if i := int((ev.LocalY - 1 - pad) / row); i >= 0 && i < len(items) {
 								in.suggestion = in.first + i
-								invalidate(c)
+								slot.revSt.Touch()
 							}
 						}
 						in.pointer, in.pointed = pt, true

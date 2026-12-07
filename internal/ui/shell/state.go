@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"sync/atomic"
 	"time"
 
 	"github.com/caelyreth/incipit/internal/app/settings"
@@ -148,6 +149,27 @@ type State struct {
 	onDesk      bool
 	view        float32
 	textFocused bool
+	rev         atomic.Pointer[ui.State[uint64]]
+}
+
+func (s *State) revState() *ui.State[uint64] {
+	if s == nil {
+		return nil
+	}
+	if st := s.rev.Load(); st != nil {
+		return st
+	}
+	st := ui.NewState(uint64(0))
+	if s.rev.CompareAndSwap(nil, st) {
+		return st
+	}
+	return s.rev.Load()
+}
+
+func (s *State) markDirty() {
+	if st := s.revState(); st != nil {
+		st.Touch()
+	}
 }
 
 func New() *State {

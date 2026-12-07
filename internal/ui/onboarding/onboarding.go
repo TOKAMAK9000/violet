@@ -11,6 +11,7 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
+	"sync/atomic"
 	"time"
 
 	"github.com/caelyreth/incipit/internal/app/fonts"
@@ -116,6 +117,7 @@ type State struct {
 	// trial is the field's card the menus are tried on, made as the Mac's
 	// page first shows.
 	trial *shell.Trial
+	rev   atomic.Pointer[ui.State[uint64]]
 }
 
 // New starts the walkthrough with the notebook in defaultRoot.
@@ -165,6 +167,7 @@ func (s *State) turn(step int, now time.Time) {
 		return
 	}
 	s.from, s.at, s.turned, s.failure = s.at, pages[next], now, ""
+	s.bump()
 }
 
 // next goes on, or finishes from the last page.
@@ -186,11 +189,13 @@ func (s *State) runFinish(result Result, onErr func(error)) {
 		return
 	}
 	s.finishing = true
+	s.bump()
 	done := func(err error) {
 		s.finishing = false
 		if err != nil && onErr != nil {
 			onErr(err)
 		}
+		s.bump()
 	}
 	if s.Host.FinishAsync != nil {
 		s.Host.FinishAsync(result, done)
@@ -218,6 +223,7 @@ func (s *State) choose(change appsettings.Change) {
 	if change.Kind == appsettings.ChangeAppearance && change.Appearance.Kind == appsettings.SetTheme && s.Host.Appearance != nil {
 		s.Host.Appearance(appsettings.ThemeChoice(change.Appearance.Theme))
 	}
+	s.bump()
 }
 
 // changeIdentity names what a change sets, whatever it sets it to.
@@ -237,6 +243,7 @@ func (s *State) chooseRoot(root string) {
 		return
 	}
 	s.root, s.failure = filepath.Clean(root), ""
+	s.bump()
 }
 
 // option is the value of a policy option as chosen so far.
@@ -305,16 +312,30 @@ func proseFamily(style fonts.Style) string {
 	return theme.ProseFontFamily
 }
 
-func invalidate(c *ui.Ctx) {
-	if c != nil && c.Surface() != nil {
-		c.Surface().MarkScopeDirty(1)
-		c.Surface().MarkDirty(input.DirtyTree)
+func (s *State) stateRev() *ui.State[uint64] {
+	if st := s.rev.Load(); st != nil {
+		return st
+	}
+	st := ui.NewState(uint64(0))
+	if s.rev.CompareAndSwap(nil, st) {
+		return st
+	}
+	return s.rev.Load()
+}
+
+func (s *State) bump() {
+	if s == nil {
+		return
+	}
+	if st := s.rev.Load(); st != nil {
+		st.Set(st.Peek() + 1)
 	}
 }
 
 // View draws the walkthrough: the page on the window's ground, the way on
 // at its foot. Anywhere nothing answers the pointer, it moves the window.
 func (s *State) View(c *ui.Ctx) {
+	s.stateRev().Get(c)
 	now := c.Now()
 	s.clock = now
 	if s.started.IsZero() {
@@ -331,7 +352,7 @@ func (s *State) View(c *ui.Ctx) {
 	}
 	semantic, changing := s.colors.At(settings, now)
 	if changing {
-		invalidate(c)
+		c.RequestFrame()
 	}
 
 	theme.Provide(c, settings, semantic, func() {
@@ -351,7 +372,6 @@ func (s *State) View(c *ui.Ctx) {
 					case input.KeyEscape:
 						if s.at != pageWelcome && s.at != pageLost {
 							s.turn(-1, s.clock)
-							invalidate(c)
 							ev.StopPropagation()
 						}
 					case input.KeyEnter:
@@ -360,7 +380,6 @@ func (s *State) View(c *ui.Ctx) {
 						} else {
 							s.next(s.clock)
 						}
-						invalidate(c)
 						ev.StopPropagation()
 					}
 				})
@@ -406,7 +425,7 @@ func (s *State) entering(now time.Time, order int, animate bool) float32 {
 func (s *State) enter(c *ui.Ctx, el ui.Handle, order int, animate bool) ui.Handle {
 	k := s.entering(c.Now(), order, animate)
 	if k < 1 {
-		invalidate(c)
+		c.RequestFrame()
 		dir := float32(1)
 		if s.index(s.at) < s.index(s.from) {
 			dir = -1

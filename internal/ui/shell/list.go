@@ -588,7 +588,7 @@ func (s *State) arrangeTargets(c *ui.Ctx, semantic theme.Theme, drawn []stageFra
 				ui.Key(c, after, func() {
 					zone := ui.Box(c).
 						Float().Pos(at.X+x, at.Y+fr.Rect.Y-gap/2).Size(ui.Px(half+gap/2), ui.Px(fr.Rect.H+gap))
-					over, _, dropped = dragOn(c, zone, takes{sheets: true})
+					over, _, dropped = s.dragOn(c, zone, takes{sheets: true})
 				})
 				if dropped {
 					s.arrange(carried, s.Library.SheetGroup(id), s.landingBefore(id, after, carried))

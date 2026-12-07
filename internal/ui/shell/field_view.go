@@ -158,7 +158,7 @@ func (s *State) fieldView(c *ui.Ctx, semantic theme.Theme, look stageLook, x, w,
 		s.field.scroll, scrolling = components.OverscrollPanel.Step(&s.field.wheel, &s.field.over,
 			s.field.scroll, s.field.lo, s.field.hi, h, s.Settings.UIFontSize, c.Now(), animate)
 		if scrolling {
-			invalidate(c)
+			c.RequestFrame()
 		}
 		s.field.rail = s.field.rail[:0]
 		if listed {
@@ -224,7 +224,7 @@ func (s *State) fieldView(c *ui.Ctx, semantic theme.Theme, look stageLook, x, w,
 		s.comeHome(c, view, animate)
 		if s.field.hold {
 			s.field.hold = false
-			invalidate(c)
+			c.RequestFrame()
 		}
 		live := make(map[string]bool, len(frames))
 		for _, fr := range frames {

@@ -10,7 +10,6 @@ import (
 	"github.com/ekesti/etch/gfx/geom"
 	"github.com/ekesti/etch/gfx/paint"
 	"github.com/ekesti/etch/gfx/text"
-	"github.com/ekesti/etch/rt/engine"
 	"github.com/ekesti/etch/sys/input"
 	"github.com/ekesti/etch/ui"
 )
@@ -62,13 +61,6 @@ func matchesShortcut(ev *ui.InputEvent, mods input.Modifiers, key input.Key) boo
 	return ev != nil && ev.Key == key && (ev.Mods&shortcutModMask) == mods
 }
 
-func invalidateSurface(surf *engine.Surface) {
-	if surf != nil {
-		surf.MarkScopeDirty(1)
-		surf.MarkDirty(input.DirtyTree)
-	}
-}
-
 type afterTimerSlot struct {
 	fired    atomic.Bool
 	flip     uint64
@@ -79,11 +71,12 @@ func after(c *ui.Ctx, key string, d time.Duration) {
 	if c == nil || d <= 0 {
 		return
 	}
-	surf := c.Surface()
 	ui.Key(c, key, func() {
 		slot := ui.Use(c, func() *afterTimerSlot {
 			return &afterTimerSlot{}
 		})
+		rev := ui.UseState(c, uint64(0))
+		_ = rev.Get(c)
 		if slot.fired.Swap(false) {
 			slot.flip ^= 1
 		}
@@ -99,23 +92,17 @@ func after(c *ui.Ctx, key string, d time.Duration) {
 		ui.Key(c, slot.flip, func() {
 			ui.After(c, true, d, func() {
 				slot.fired.Store(true)
-				invalidateSurface(surf)
+				rev.Touch()
 			})
 		})
 	})
 }
 
-func invalidate(c *ui.Ctx) {
-	if c != nil {
-		invalidateSurface(c.Surface())
-	}
-}
-
-func hoverSetter(c *ui.Ctx, hovered *bool) func(bool) {
+func (s *State) hoverSetter(hovered *bool) func(bool) {
 	return func(e bool) {
 		if *hovered != e {
 			*hovered = e
-			invalidate(c)
+			s.markDirty()
 		}
 	}
 }

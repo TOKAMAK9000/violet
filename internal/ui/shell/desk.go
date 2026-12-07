@@ -148,7 +148,7 @@ func (s *State) deskView(c *ui.Ctx, semantic theme.Theme, layout theme.Layout, s
 		if on {
 			s.followPointer(c, area)
 		} else {
-			area.OnHover(hoverSetter(c, deskHovered))
+			area.OnHover(s.hoverSetter(deskHovered))
 		}
 		area.Body(func() {
 			content := ui.Col(c).H(ui.Flex(1)).MinH(ui.Px(0)).W(ui.Pct(1))
@@ -204,7 +204,7 @@ func (s *State) deskView(c *ui.Ctx, semantic theme.Theme, layout theme.Layout, s
 // dropped on it, or the tray whole: they open on it beside the sheet in
 // front, the field staying in front. It is ringed while they are over it.
 func (s *State) deskDrops(c *ui.Ctx, semantic theme.Theme, area ui.Handle, scale float32, animate bool) {
-	over, dropped, ok := dragOn(c, area, takes{sheets: true})
+	over, dropped, ok := s.dragOn(c, area, takes{sheets: true})
 	if ok {
 		for _, id := range s.carried(dropped) {
 			s.Library.OpenSheet(id, true)
@@ -263,7 +263,7 @@ func (s *State) deskStrip(c *ui.Ctx, semantic theme.Theme, animate bool) {
 		}
 		if s.desk.viewport != b {
 			s.desk.viewport = b
-			invalidate(c)
+			s.markDirty()
 		}
 	})
 	viewport := s.desk.viewport
@@ -306,7 +306,7 @@ func (s *State) deskStrip(c *ui.Ctx, semantic theme.Theme, animate bool) {
 		flow.OnLayout(func(b, _ geom.RectF) {
 			if ox := float32(b.X); ox != s.desk.flowOrigin {
 				s.desk.flowOrigin = ox
-				invalidate(c)
+				s.markDirty()
 			}
 		})
 		s.pan(flow)
@@ -448,7 +448,7 @@ func (s *State) column(c *ui.Ctx, of deskColumn, w, settled, origin float32, ani
 	colRef := ui.UseRef(c)
 	col := ui.Col(c).Ref(colRef).W(ui.Px(w)).Shrink(0).H(ui.Pct(1)).
 		LayoutTransition(components.Glide(components.MotionPanel)).
-		OnHover(hoverSetter(c, colHovered))
+		OnHover(s.hoverSetter(colHovered))
 	if !animate {
 		col = col.LayoutTransition(ui.SpringSpec{Instant: true})
 	}
@@ -458,7 +458,7 @@ func (s *State) column(c *ui.Ctx, of deskColumn, w, settled, origin float32, ani
 		}
 		if s.desk.colBounds[key] != b {
 			s.desk.colBounds[key] = b
-			invalidate(c)
+			s.markDirty()
 		}
 	})
 	var shown geom.RectF
@@ -478,7 +478,7 @@ func (s *State) column(c *ui.Ctx, of deskColumn, w, settled, origin float32, ani
 		if to <= s.stripMaxX()+0.5 {
 			s.desk.bring = ""
 		} else {
-			invalidate(c)
+			c.RequestFrame()
 		}
 	}
 	return col, colRef, *colHovered, s.inFront(colRef, *colHovered, of), shown

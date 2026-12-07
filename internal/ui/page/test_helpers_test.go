@@ -45,9 +45,8 @@ func (tt *pageTester) SetScale(scale float32) {
 }
 
 func (tt *pageTester) Frame() {
-	if tt.Harness != nil && tt.Harness.Surface != nil {
-		tt.Harness.Surface.MarkScopeDirty(1)
-		tt.Harness.Surface.MarkDirty(input.DirtyTree)
+	if tt.TestView != nil && tt.TestView.View != nil {
+		tt.TestView.View.RequestFrame()
 	}
 	tt.TestView.StepFrame(0)
 }

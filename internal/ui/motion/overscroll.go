@@ -1,6 +1,7 @@
 package motion
 
 import (
+	"sync/atomic"
 	"time"
 
 	"github.com/ekesti/etch/sys/input"
@@ -33,8 +34,29 @@ const (
 
 // Overscroll holds the physical displacement of one scroll surface.
 type Overscroll struct {
-	x Elastic
-	y Elastic
+	x   Elastic
+	y   Elastic
+	rev atomic.Pointer[ui.State[uint64]]
+}
+
+func (o *Overscroll) state() *ui.State[uint64] {
+	if st := o.rev.Load(); st != nil {
+		return st
+	}
+	st := ui.NewState(uint64(0))
+	if o.rev.CompareAndSwap(nil, st) {
+		return st
+	}
+	return o.rev.Load()
+}
+
+func (o *Overscroll) bump() {
+	if o == nil {
+		return
+	}
+	if st := o.rev.Load(); st != nil {
+		st.Set(st.Peek() + 1)
+	}
 }
 
 // Handle takes scroll input the surface cannot use at an edge, and a
@@ -58,8 +80,12 @@ func (o *Overscroll) Handle(
 	in := Phase(event.Precise, event.Momentum)
 	if in == Direct && dx == 0 && dy == 0 {
 		// An empty direct event: the fingers lifted.
+		wasPulled := o.x.Offset() != 0 || o.y.Offset() != 0
 		o.x.Lift()
 		o.y.Lift()
+		if wasPulled {
+			o.bump()
+		}
 		return false
 	}
 	evTime := EventTime(event.Timestamp)
@@ -79,6 +105,9 @@ func (o *Overscroll) Handle(
 		}
 	} else {
 		o.y.Observe(0, in, evTime)
+	}
+	if handled {
+		o.bump()
 	}
 	return handled
 }
@@ -106,12 +135,11 @@ func (o *Overscroll) Apply(c *ui.Ctx, content ui.Handle, animate bool) ui.Handle
 	if o == nil || c == nil {
 		return content
 	}
+	st := o.state()
+	st.Get(c)
 	x, y, moving := o.Step(c.Now(), animate)
 	if moving {
-		if surf := c.Surface(); surf != nil {
-			surf.MarkScopeDirty(1)
-			surf.MarkDirty(input.DirtyTree)
-		}
+		st.Set(st.Peek() + 1)
 	}
 	if x != 0 || y != 0 {
 		content = content.Translate(x, y)
@@ -124,8 +152,12 @@ func (o *Overscroll) Reset() {
 	if o == nil {
 		return
 	}
+	wasPulled := o.x.Offset() != 0 || o.y.Offset() != 0
 	o.x.Reset()
 	o.y.Reset()
+	if wasPulled {
+		o.bump()
+	}
 }
 
 // pull gives an axis the part of a scroll by delta that goes past an edge
