@@ -138,3 +138,35 @@ func TestFiveActionsStandInAnArc(t *testing.T) {
 		}
 	}
 }
+
+// The actions button sits flush inside the pill's 1px border on its
+// top, bottom, and right sides, both empty and while searching.
+func TestTheActionsButtonFitsInsideThePillsEnd(t *testing.T) {
+	t.Parallel()
+	_, _, tester := onField(t, 1260, 850)
+	check := func(ctx string) {
+		t.Helper()
+		pill, ok := tester.Find("Search")
+		if !ok {
+			t.Fatalf("%s: Search pill not found", ctx)
+		}
+		actions, ok := tester.Find("Actions")
+		if !ok {
+			t.Fatalf("%s: Actions button not found", ctx)
+		}
+		if pill.H < 30 {
+			t.Fatalf("%s: expected outer Search pill bounds, got %v", ctx, pill)
+		}
+		topGap := actions.Y - pill.Y
+		bottomGap := (pill.Y + pill.H) - (actions.Y + actions.H)
+		rightGap := (pill.X + pill.W) - (actions.X + actions.W)
+		if abs(topGap-pillBorder) > 0.5 || abs(bottomGap-pillBorder) > 0.5 || abs(rightGap-pillBorder) > 0.5 {
+			t.Fatalf("%s: actions %v should sit %dpx inside pill %v (top=%.2f, bottom=%.2f, right=%.2f)",
+				ctx, actions, pillBorder, pill, topGap, bottomGap, rightGap)
+		}
+	}
+	check("empty")
+	tester.Type("chap")
+	settle(tester)
+	check("written")
+}

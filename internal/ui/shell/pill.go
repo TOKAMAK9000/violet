@@ -144,7 +144,10 @@ func (s *State) horizonStats(c *ui.Ctx, semantic theme.Theme, r stageRect, room,
 	})
 }
 
-const pillGap = 8
+const (
+	pillGap    = 8
+	pillBorder = 1
+)
 
 type pillInputSlot struct {
 	buf *edit.TextBuffer
@@ -174,7 +177,7 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 
 	rightPad := r.H * 0.35
 	if s.actionsAtEnd(acts) {
-		rightPad = pillGap * k
+		rightPad = 0
 	}
 	pill := ui.Row(c).Float().Pos(r.X, 0).Size(ui.Px(r.W), ui.Px(r.H)).
 		TranslateY(r.Y).
@@ -305,7 +308,7 @@ func (s *State) pillView(c *ui.Ctx, semantic theme.Theme, r stageRect, acts []fi
 		},
 	})
 	active := followHandle(c, pill, "focus", boolFloat(focused), components.MotionQuick, animate)
-	pill.Border(ui.Border{Width: 1, Color: components.Blend(semantic.Border.Variant, semantic.Border.Focused, active)})
+	pill.Border(ui.Border{Width: pillBorder, Color: components.Blend(semantic.Border.Variant, semantic.Border.Focused, active)})
 	})
 }
 

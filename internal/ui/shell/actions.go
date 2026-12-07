@@ -186,11 +186,12 @@ func (s *State) actionsButton(c *ui.Ctx, semantic theme.Theme, acts []fieldActio
 		label = locales.HideActions()
 	}
 	inset := pillInset * k
-	width := pillH * 1.25
+	pad := max(float32(0), inset-pillBorder)
+	width := pillH*1.25 - pillBorder
 	if s.queryWritten() {
-		width = pillH
+		width = pillH - pillBorder
 	}
-	end := ui.Row(c).Size(ui.Px(width), ui.Px(pillH)).Shrink(0).PadAll(inset).
+	end := ui.Row(c).Size(ui.Px(width), ui.Pct(1)).Shrink(0).PadAll(pad).
 		Align(ui.AlignEnd, ui.AlignCenter).Justify(ui.AlignEnd).
 		PreserveFocus().Cursor(input.CursorDefault).
 		Group().LookTransition(components.LookSpec(animate)).
@@ -207,7 +208,7 @@ func (s *State) actionsButton(c *ui.Ctx, semantic theme.Theme, acts []fieldActio
 	creates := len(s.field.picked) == 0 && !s.inTrash()
 	components.Hint(c, semantic, end, hintLabel, "", components.HintAbove)
 	open := followHandle(c, end, "open", boolFloat(s.field.acting), components.MotionQuick, animate)
-	face := pillH - 2*inset
+	face := max(float32(0), pillH-2*(pillBorder+pad))
 	end.Body(func() {
 		hover := ui.GroupHover(c)
 		restBg := components.Blend(semantic.GhostElement.Background, semantic.Surface.Chosen, open)
