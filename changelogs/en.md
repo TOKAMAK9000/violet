@@ -1,3 +1,11 @@
+### 1.0.0-alpha.13
+
+Standard `~~` strikethrough, typing inside empty delimiter pairs, and steadier caret motion between block objects.
+
+- **Double-tilde strikethrough:** Typing `~~text~~` now strikes text through as Settings describes and Markdown exports, while a single `~` stays literal prose (`~100`, `~/path`). Thanks to ywxzm03 for the report.
+- **Typing inside empty delimiter pairs:** Typing `****`, `____`, `~~~~`, `` `` ``, `**`, or `__` first and then moving the caret into the middle to type text now opens the matching bold, strikethrough, inline code, or emphasis mark (including with input methods). Thanks to ywxzm03.
+- **Caret motion between adjacent block objects:** Pressing Up or Down from the shared gap between adjacent tables, figures, math blocks, or dividers no longer crashes or gets stuck in place. Thanks to Sh10rl for the fix.
+
 ### 1.0.0-alpha.12
 
 Sheet Info, honest modified times, steadier drawing, and fixes for Linux, Windows and narrow windows.
