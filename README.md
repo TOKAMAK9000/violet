@@ -1,24 +1,29 @@
 # Violet
 
-A quiet, local-first native Markdown writing workspace written in Go (`CGO_ENABLED=0`), forked from [Incipit](https://github.com/caelyreth/incipit).
+A personal fork of [**Incipit**](https://github.com/caelyreth/incipit) by [Yu (Caelyreth)](https://github.com/caelyreth).
 
-Violet keeps Incipit's native live-shaping editor engine (`internal/editor` + `internal/ui/page`) intact — live Markdown shaping, TeX/Typst formulas, language-highlighted code panels, tables, typewriter mode, smart typography, CJK punctuation/segmentation, macOS spelling/predictions, custom themes, and PDF export — while replacing its SQLite notebook / Field / Tray / Inbox model with a traditional folder-based workspace:
+## A Note of Thanks
 
-- **Pure `.md` files on disk** with relative image assets stored in `./<filename>_assets/`.
-- **Collapsible file-tree sidebar**: open any local folder, create/rename/move/trash files and directories (with undo), switch recent workspaces, search across files, and jump via Quick Open (`⌘P`).
-- **Tabs & split panes**, outline tick-rail, in-file find, floating formatting dock, and customizable **editor background images** (translucent wallpaper with veil opacity control, terminal-style).
+First and foremost, all credit for the extraordinary writing experience belongs to **Incipit** and its original author. Incipit is a genuinely remarkable piece of craftsmanship — its native Go editor engine, typography, live Markdown/TeX/Typst shaping, CJK support, and motion design are a joy to write in.
 
-## Development
+**If you haven't tried the original [Incipit](https://github.com/caelyreth/incipit), please go try it first.** Many writers will love its thoughtful, calm notebook & Field workflow exactly as designed.
+
+## What Violet Changes
+
+Violet exists only because I personally prefer organizing notes as plain folders and files on disk while keeping Incipit's editing feel intact:
+
+- **Traditional folder workspace**: replaces Incipit's SQLite notebook, Sheets, Inbox, Tray, and Field with a collapsible folder sidebar, tabs, focus-aware split panes, and Quick Open (`⌘P`).
+- **Pure Markdown storage**: reads and writes plain `.md` files directly on disk, storing pasted/inserted images in sibling `./<filename>_assets/` directories.
+- **Small personal preferences**: optional translucent editor background wallpaper, typewriter mode enabled by default, and single-press Select All (`⌘A` / `Ctrl+A`) for the whole document.
+- **Full brand separation**: removes all upstream Incipit brand artwork (`assets/profile.icon`) and auto-update endpoints in full respect of upstream `BRAND.md` and `AGPL-3.0-only`.
+
+## Build
 
 ```sh
-go tool fetch && go test ./...
+go tool fetch
 go run ./cmd/violet
 ```
 
-## License & Attribution
+## License
 
-Forked from [Incipit](https://github.com/caelyreth/incipit) (`Copyright © 2026 Yu (Caelyreth)`).
-
-- **Source code:** [AGPL-3.0-only](LICENSE).
-- **Brand & artwork:** All upstream Incipit brand marks and artwork under `assets/profile.icon` have been removed and replaced with original Violet artwork in `assets/violet.icon`.
-- **Third-party notices:** Preserved in `internal/text/wordseg/LICENSES`, `internal/ui/components/icons/LICENSE`, and `internal/ui/theme/fonts/OFL.txt`.
+Licensed under **AGPL-3.0-only** ([LICENSE](LICENSE)), derived from [Incipit](https://github.com/caelyreth/incipit) (`Copyright © 2026 Yu (Caelyreth)`). Third-party notices are preserved in place.

@@ -9,6 +9,7 @@
 *.otf
 *.bin
 /assets/*.png
+!/assets/icon.png
 
 # go
 *.test
