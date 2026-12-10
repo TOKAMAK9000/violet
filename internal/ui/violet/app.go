@@ -13,8 +13,11 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/TOKAMAK9000/violet/assets"
 
 	"github.com/TOKAMAK9000/violet/internal/app/folder"
 	"github.com/TOKAMAK9000/violet/internal/app/fonts"
@@ -116,10 +119,14 @@ type App struct {
 	wallpaper wallpaperState
 
 	// Toasts & Undo.
-	notices   []noticeItem
-	nextNote  uint64
-	brandMark components.BrandMark
+	notices  []noticeItem
+	nextNote uint64
 }
+
+var violetBrandBitmap = sync.OnceValue(func() *ui.Bitmap {
+	bmp, _ := ui.DecodeBitmap(assets.IconPNG)
+	return bmp
+})
 
 // MustRun launches Violet and exits with code 1 on fatal startup error.
 func MustRun() {

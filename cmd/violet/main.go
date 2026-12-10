@@ -1,7 +1,5 @@
 package main
 
-//go:generate go tool icon ../../assets/violet.icon ../../assets/icon.png
-
 import (
 	"cmp"
 	"fmt"

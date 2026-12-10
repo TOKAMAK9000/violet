@@ -456,10 +456,16 @@ func (a *App) emptyCanvasView(c *ui.Context, semantic theme.Theme, scale float32
 	}
 
 	ui.Column(c).Key("empty-state").Fill().AlignItems(ui.Center).Justify(ui.Center).Gap(theme.Space20.DIPs(scale)).Children(func() {
-		// Violet Evergarden vector cameo + wordmark (self-explanatory, zero explanatory prose).
-		ui.Box(c).Key("empty-brand").Width(72).Height(72).Draw(func(p *ui.Painter, box ui.Rect) {
-			a.brandMark.Paint(p, box, semantic.Accent.Foreground.Alpha(0.75), 1)
-		})
+		// Engraved Violet medallion + wordmark (self-explanatory, zero explanatory prose).
+		if bmp := violetBrandBitmap(); bmp != nil {
+			ui.Box(c).Key("empty-brand").Width(92).Height(92).Radius(22).
+				Border(1, semantic.Border.Variant).
+				Draw(func(p *ui.Painter, box ui.Rect) {
+					p.Clip(box, 22, func() {
+						p.Image(bmp, box, ui.Cover)
+					})
+				})
+		}
 		components.Wordmark(c, "empty-wordmark", semantic, 26*scale/theme.DefaultUIFontSize)
 
 		ui.Row(c).AlignItems(ui.Center).Gap(theme.Space08.DIPs(scale)).Children(func() {

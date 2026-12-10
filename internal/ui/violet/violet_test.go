@@ -171,6 +171,9 @@ $$
 		}))
 		app.colors.Jump(app.themeSettings().Semantic())
 		saveShot("04-light-wallpaper.png")
+
+		app.activePath = ""
+		saveShot("06-empty-welcome.png")
 	} else {
 		app.closeSplit()
 	}
