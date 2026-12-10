@@ -1,42 +1,24 @@
-<img width="2400" height="800" alt="header" src="https://github.com/user-attachments/assets/760ac5ff-5f79-48c1-a032-e7105120d40f" />
+# Violet
 
-### Incipit
+A quiet, local-first native Markdown writing workspace written in Go (`CGO_ENABLED=0`), forked from [Incipit](https://github.com/caelyreth/incipit).
 
-Quiet, local-first native writing workspace written in Go (`CGO_ENABLED=0` across macOS, Windows, and Linux), storing notebooks in SQLite and rendering directly through [Evil MyGo](https://github.com/caelyreth/evil-mygo) without Electron or webviews.
+Violet keeps Incipit's native live-shaping editor engine (`internal/editor` + `internal/ui/page`) intact — live Markdown shaping, TeX/Typst formulas, language-highlighted code panels, tables, typewriter mode, smart typography, CJK punctuation/segmentation, macOS spelling/predictions, custom themes, and PDF export — while replacing its SQLite notebook / Field / Tray / Inbox model with a traditional folder-based workspace:
 
-[Website](https://incipit.elm.fm) &middot; [Download](https://incipit.elm.fm/download) &middot; [Guide](https://incipit.elm.fm/docs) &middot; [FAQ](https://incipit.elm.fm/faq)
+- **Pure `.md` files on disk** with relative image assets stored in `./<filename>_assets/`.
+- **Collapsible file-tree sidebar**: open any local folder, create/rename/move/trash files and directories (with undo), switch recent workspaces, search across files, and jump via Quick Open (`⌘P`).
+- **Tabs & split panes**, outline tick-rail, in-file find, floating formatting dock, and customizable **editor background images** (translucent wallpaper with veil opacity control, terminal-style).
 
-> [!WARNING]
-> **Early Alpha:** Incipit is in early-stage testing. Expect breaking changes; keep backups of important writing.
-
-#### Highlights
-
-- **Editor:** Live Markdown shaping, TeX/Typst formulas, language-highlighted code panels, Typewriter mode, smart typography, and CJK punctuation/spacing backed by UAX #29 + ICU dictionary segmentation.
-- **Workspace & Search:** Field and List views, Tray staging, split-column Desk, Bleve full-text search (`$tag`, `$in`, `$updated`, `$words`, `$has`, `$task`, `$key`), Command Palette, and customizable shortcuts.
-- **Storage & Delivery:** SQLite notebooks with verified automatic backups, crash recovery, Markdown/PDF export, and signed cross-platform updates with delta patches.
-
-#### Editor Engine
-
-[`internal/editor`](internal/editor) is a headless core isolated from storage and UI:
-
-- **Immutable tree ([`doc`](internal/editor/doc)):** Typed-slot AST addressed by 64-bit `doc.ID` identities, adaptive persistent chunked vectors (`chunkAt`), interned `MarkSet`s, and seven reversible primitives per transaction.
-- **Deterministic engine ([`engine`](internal/editor/engine)):** `Engine.Do` and `Engine.Preview` dispatch handlers, rewrite phases, and observers atomically with no clock reads (explicit deadlines via `Timer` intents) for full intent-log replayability.
-- **Isolated policies ([`policy`](internal/editor/policy), [`policies`](internal/editor/policies)):** 24 self-contained policies communicate strictly via [`vocab`](internal/editor/vocab) roles with zero cross-imports, ordered only at [`internal/app/manifest`](internal/app/manifest).
-- **Memoised presentation & persistence ([`present`](internal/editor/present), [`store`](internal/editor/store)):** `Presenter.Present` caches immutable units by node pointer and view key; `Changes` and `Verify` persist pointer diffs in `O(Δ)` with unknown fields preserved.
-
-#### Development
+## Development
 
 ```sh
 go tool fetch && go test ./...
-go run ./cmd/incipit
+go run ./cmd/violet
 ```
 
-Nix environment and Linux packages are defined in [`flake.nix`](flake.nix).
+## License & Attribution
 
-### License
-
-Copyright © 2026 Yu (Caelyreth)
+Forked from [Incipit](https://github.com/caelyreth/incipit) (`Copyright © 2026 Yu (Caelyreth)`).
 
 - **Source code:** [AGPL-3.0-only](LICENSE).
-- **Brand & artwork:** The Incipit name and assets under [`assets/`](assets) are excluded (all rights reserved); see [`BRAND.md`](BRAND.md).
-- **Community & third-party:** [Code of Conduct](CODE_OF_CONDUCT.md) and ICU/Unicode notices in [`internal/text/wordseg/LICENSES`](internal/text/wordseg/LICENSES).
+- **Brand & artwork:** All upstream Incipit brand marks and artwork under `assets/profile.icon` have been removed and replaced with original Violet artwork in `assets/violet.icon`.
+- **Third-party notices:** Preserved in `internal/text/wordseg/LICENSES`, `internal/ui/components/icons/LICENSE`, and `internal/ui/theme/fonts/OFL.txt`.

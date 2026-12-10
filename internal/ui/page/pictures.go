@@ -6,10 +6,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/caelyreth/incipit/internal/app/clipboard"
-	"github.com/caelyreth/incipit/internal/app/storage"
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/profile"
+	"github.com/TOKAMAK9000/violet/internal/app/clipboard"
+	"github.com/TOKAMAK9000/violet/internal/app/storage"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/profile"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 )

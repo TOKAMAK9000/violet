@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
 )
 
 // TextChange replaces [From, To) with Items, in the byte positions of the

@@ -4,10 +4,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/caelyreth/incipit/internal/app/phrases"
-	"github.com/caelyreth/incipit/internal/editor/policy"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/caelyreth/incipit/locales"
+	"github.com/TOKAMAK9000/violet/internal/app/phrases"
+	"github.com/TOKAMAK9000/violet/internal/editor/policy"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/locales"
 	"github.com/egoist/mygo/ui"
 )
 

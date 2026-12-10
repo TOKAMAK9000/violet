@@ -1,31 +1,15 @@
 {
-  "name": "Incipit",
-  "slug": "incipit",
-  "identifier": "fm.elm.incipit",
-  "version": "1.0.0-alpha.13",
+  "name": "Violet",
+  "slug": "violet",
+  "identifier": "io.github.tokamak9000.violet",
+  "version": "0.1.0",
   "icon": "assets/icon.png",
-  "main": "./cmd/incipit",
+  "main": "./cmd/violet",
   "out": "dist",
   "i18n": {
     "dir": "locales",
     "source": "en"
   },
-  "copyright": "Copyright © 2026 Yu (Caelyreth)",
-  "license": "AGPL-3.0-only",
-  "macos": {
-    "icon": "assets/profile.icon",
-    "notarize": {
-      "keychainProfile": "incipit-notarize"
-    }
-  },
-  "updates": {
-    "publicKey": "e4/9vEg7YHXubs0aHgZYBZ2zv+SiAXIcWgbzNg3N29g=",
-    "feedUrl": "https://incipit.updates.elm.fm",
-    "url": "https://incipit.data.elm.fm",
-    "artifactsUrl": "https://incipit.data.elm.fm/releases/v{version}",
-    "mirrors": [
-      "https://github.com/caelyreth/incipit/releases/download/v{version}"
-    ],
-    "changelog": "changelogs"
-  }
+  "copyright": "Copyright © 2026 Violet contributors (forked from Incipit, Copyright © 2026 Yu (Caelyreth))",
+  "license": "AGPL-3.0-only"
 }

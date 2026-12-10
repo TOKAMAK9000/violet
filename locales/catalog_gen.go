@@ -113,13 +113,13 @@ func (msgs Messages) TypewriterModeDescription() string {
 	return Catalog.Format(msgs.locale, "typewriterModeDescription", nil)
 }
 
-// CommandNewSheet says "New Sheet"
+// CommandNewSheet says "New File"
 // in the language the app shows.
 //
 // A command: writes a new sheet.
 func CommandNewSheet() string { return In(i18n.Locale()).CommandNewSheet() }
 
-// CommandNewSheet says "New Sheet"
+// CommandNewSheet says "New File"
 // in the language of msgs.
 //
 // A command: writes a new sheet.
@@ -127,13 +127,13 @@ func (msgs Messages) CommandNewSheet() string {
 	return Catalog.Format(msgs.locale, "commandNewSheet", nil)
 }
 
-// CommandNextSheet says "Next Sheet"
+// CommandNextSheet says "Next Tab"
 // in the language the app shows.
 //
 // A command: goes to the next sheet on the desk.
 func CommandNextSheet() string { return In(i18n.Locale()).CommandNextSheet() }
 
-// CommandNextSheet says "Next Sheet"
+// CommandNextSheet says "Next Tab"
 // in the language of msgs.
 //
 // A command: goes to the next sheet on the desk.
@@ -141,13 +141,13 @@ func (msgs Messages) CommandNextSheet() string {
 	return Catalog.Format(msgs.locale, "commandNextSheet", nil)
 }
 
-// CommandPreviousSheet says "Previous Sheet"
+// CommandPreviousSheet says "Previous Tab"
 // in the language the app shows.
 //
 // A command: goes to the previous sheet on the desk.
 func CommandPreviousSheet() string { return In(i18n.Locale()).CommandPreviousSheet() }
 
-// CommandPreviousSheet says "Previous Sheet"
+// CommandPreviousSheet says "Previous Tab"
 // in the language of msgs.
 //
 // A command: goes to the previous sheet on the desk.
@@ -155,13 +155,13 @@ func (msgs Messages) CommandPreviousSheet() string {
 	return Catalog.Format(msgs.locale, "commandPreviousSheet", nil)
 }
 
-// CommandCloseSheet says "Close Sheet"
+// CommandCloseSheet says "Close Tab"
 // in the language the app shows.
 //
 // A command: closes the sheet in front.
 func CommandCloseSheet() string { return In(i18n.Locale()).CommandCloseSheet() }
 
-// CommandCloseSheet says "Close Sheet"
+// CommandCloseSheet says "Close Tab"
 // in the language of msgs.
 //
 // A command: closes the sheet in front.
@@ -169,13 +169,13 @@ func (msgs Messages) CommandCloseSheet() string {
 	return Catalog.Format(msgs.locale, "commandCloseSheet", nil)
 }
 
-// CommandCloseOtherSheets says "Close Other Sheets"
+// CommandCloseOtherSheets says "Close Other Tabs"
 // in the language the app shows.
 //
 // A command: closes every sheet but the one in front.
 func CommandCloseOtherSheets() string { return In(i18n.Locale()).CommandCloseOtherSheets() }
 
-// CommandCloseOtherSheets says "Close Other Sheets"
+// CommandCloseOtherSheets says "Close Other Tabs"
 // in the language of msgs.
 //
 // A command: closes every sheet but the one in front.
@@ -183,13 +183,13 @@ func (msgs Messages) CommandCloseOtherSheets() string {
 	return Catalog.Format(msgs.locale, "commandCloseOtherSheets", nil)
 }
 
-// CommandSplitSheet says "Split Sheet"
+// CommandSplitSheet says "Split Pane"
 // in the language the app shows.
 //
 // A command: opens the sheet in front in a second column.
 func CommandSplitSheet() string { return In(i18n.Locale()).CommandSplitSheet() }
 
-// CommandSplitSheet says "Split Sheet"
+// CommandSplitSheet says "Split Pane"
 // in the language of msgs.
 //
 // A command: opens the sheet in front in a second column.
@@ -211,13 +211,13 @@ func (msgs Messages) CommandShowFormatting() string {
 	return Catalog.Format(msgs.locale, "commandShowFormatting", nil)
 }
 
-// CommandGoToSheet says "Go to Sheet"
+// CommandGoToSheet says "Quick Open"
 // in the language the app shows.
 //
 // A command: finds a sheet by its words and goes to it.
 func CommandGoToSheet() string { return In(i18n.Locale()).CommandGoToSheet() }
 
-// CommandGoToSheet says "Go to Sheet"
+// CommandGoToSheet says "Quick Open"
 // in the language of msgs.
 //
 // A command: finds a sheet by its words and goes to it.
@@ -297,14 +297,14 @@ func (msgs Messages) CommandExport() string {
 	return Catalog.Format(msgs.locale, "commandExport", nil)
 }
 
-// CommandSheetInfo says "Sheet Info"
+// CommandSheetInfo says "File Info"
 // in the language the app shows.
 //
 // A command, and the title of what it shows: all that is known of a sheet,
 // as when it was made, changed and viewed.
 func CommandSheetInfo() string { return In(i18n.Locale()).CommandSheetInfo() }
 
-// CommandSheetInfo says "Sheet Info"
+// CommandSheetInfo says "File Info"
 // in the language of msgs.
 //
 // A command, and the title of what it shows: all that is known of a sheet,
@@ -849,14 +849,14 @@ func (msgs Messages) ScopeEditingDescription() string {
 	return Catalog.Format(msgs.locale, "scopeEditingDescription", nil)
 }
 
-// ScopeSheets says "Sheets"
+// ScopeSheets says "Files"
 // in the language the app shows.
 //
 // A group of keyboard shortcuts: making, finding, switching and closing
 // sheets.
 func ScopeSheets() string { return In(i18n.Locale()).ScopeSheets() }
 
-// ScopeSheets says "Sheets"
+// ScopeSheets says "Files"
 // in the language of msgs.
 //
 // A group of keyboard shortcuts: making, finding, switching and closing
@@ -865,23 +865,23 @@ func (msgs Messages) ScopeSheets() string {
 	return Catalog.Format(msgs.locale, "scopeSheets", nil)
 }
 
-// ScopeSheetsDescription says "Make, find, switch and close sheets."
+// ScopeSheetsDescription says "Create, find, switch and close files."
 // in the language the app shows.
 func ScopeSheetsDescription() string { return In(i18n.Locale()).ScopeSheetsDescription() }
 
-// ScopeSheetsDescription says "Make, find, switch and close sheets."
+// ScopeSheetsDescription says "Create, find, switch and close files."
 // in the language of msgs.
 func (msgs Messages) ScopeSheetsDescription() string {
 	return Catalog.Format(msgs.locale, "scopeSheetsDescription", nil)
 }
 
-// ScopeLibrary says "Library"
+// ScopeLibrary says "Workspace"
 // in the language the app shows.
 //
 // A group of keyboard shortcuts: those acting on the field and its groups.
 func ScopeLibrary() string { return In(i18n.Locale()).ScopeLibrary() }
 
-// ScopeLibrary says "Library"
+// ScopeLibrary says "Workspace"
 // in the language of msgs.
 //
 // A group of keyboard shortcuts: those acting on the field and its groups.
@@ -889,11 +889,11 @@ func (msgs Messages) ScopeLibrary() string {
 	return Catalog.Format(msgs.locale, "scopeLibrary", nil)
 }
 
-// ScopeLibraryDescription says "File, rename and trash what the field shows, and go between places."
+// ScopeLibraryDescription says "Organize, rename and trash files in the folder."
 // in the language the app shows.
 func ScopeLibraryDescription() string { return In(i18n.Locale()).ScopeLibraryDescription() }
 
-// ScopeLibraryDescription says "File, rename and trash what the field shows, and go between places."
+// ScopeLibraryDescription says "Organize, rename and trash files in the folder."
 // in the language of msgs.
 func (msgs Messages) ScopeLibraryDescription() string {
 	return Catalog.Format(msgs.locale, "scopeLibraryDescription", nil)
@@ -913,11 +913,11 @@ func (msgs Messages) ScopeView() string {
 	return Catalog.Format(msgs.locale, "scopeView", nil)
 }
 
-// ScopeViewDescription says "Change what the window shows around your sheet."
+// ScopeViewDescription says "Change what the window shows around your document."
 // in the language the app shows.
 func ScopeViewDescription() string { return In(i18n.Locale()).ScopeViewDescription() }
 
-// ScopeViewDescription says "Change what the window shows around your sheet."
+// ScopeViewDescription says "Change what the window shows around your document."
 // in the language of msgs.
 func (msgs Messages) ScopeViewDescription() string {
 	return Catalog.Format(msgs.locale, "scopeViewDescription", nil)
@@ -937,11 +937,11 @@ func (msgs Messages) ScopeApp() string {
 	return Catalog.Format(msgs.locale, "scopeApp", nil)
 }
 
-// ScopeAppDescription says "Open Incipit's own tools."
+// ScopeAppDescription says "Open Violet's own tools."
 // in the language the app shows.
 func ScopeAppDescription() string { return In(i18n.Locale()).ScopeAppDescription() }
 
-// ScopeAppDescription says "Open Incipit's own tools."
+// ScopeAppDescription says "Open Violet's own tools."
 // in the language of msgs.
 func (msgs Messages) ScopeAppDescription() string {
 	return Catalog.Format(msgs.locale, "scopeAppDescription", nil)
@@ -1476,24 +1476,24 @@ func (msgs Messages) Downloading(family string, percent string) string {
 // Interface says "Interface"
 // in the language the app shows.
 //
-// A section of Settings: how Incipit's own windows look and read, apart
-// from the sheets.
+// A section of Settings: how Violet's own windows look and read, apart from
+// the sheets.
 func Interface() string { return In(i18n.Locale()).Interface() }
 
 // Interface says "Interface"
 // in the language of msgs.
 //
-// A section of Settings: how Incipit's own windows look and read, apart
-// from the sheets.
+// A section of Settings: how Violet's own windows look and read, apart from
+// the sheets.
 func (msgs Messages) Interface() string {
 	return Catalog.Format(msgs.locale, "interface", nil)
 }
 
-// InterfaceDescription says "The colors, size and language of Incipit's own windows; sheets keep theirs."
+// InterfaceDescription says "Colors, size and language of Violet."
 // in the language the app shows.
 func InterfaceDescription() string { return In(i18n.Locale()).InterfaceDescription() }
 
-// InterfaceDescription says "The colors, size and language of Incipit's own windows; sheets keep theirs."
+// InterfaceDescription says "Colors, size and language of Violet."
 // in the language of msgs.
 func (msgs Messages) InterfaceDescription() string {
 	return Catalog.Format(msgs.locale, "interfaceDescription", nil)
@@ -1795,13 +1795,13 @@ func (msgs Messages) RemoveTheme() string {
 	return Catalog.Format(msgs.locale, "removeTheme", nil)
 }
 
-// ThemeFiles says "Incipit theme files"
+// ThemeFiles says "Violet theme files"
 // in the language the app shows.
 //
 // File filter label in native open/save dialogs for JSON theme files.
 func ThemeFiles() string { return In(i18n.Locale()).ThemeFiles() }
 
-// ThemeFiles says "Incipit theme files"
+// ThemeFiles says "Violet theme files"
 // in the language of msgs.
 //
 // File filter label in native open/save dialogs for JSON theme files.
@@ -2029,25 +2029,25 @@ func (msgs Messages) ThemeLoadIssues(count int) string {
 // in the language the app shows.
 //
 // Settings › Appearance › Interface, macOS only: whether menus are the
-// system's or Incipit's own.
+// system's or Violet's own.
 func Menus() string { return In(i18n.Locale()).Menus() }
 
 // Menus says "Menus"
 // in the language of msgs.
 //
 // Settings › Appearance › Interface, macOS only: whether menus are the
-// system's or Incipit's own.
+// system's or Violet's own.
 func (msgs Messages) Menus() string {
 	return Catalog.Format(msgs.locale, "menus", nil)
 }
 
-// MenusDescription says "Native, or Incipit's own, as on Windows and Linux."
+// MenusDescription says "Native, or Violet's own, as on Windows and Linux."
 // in the language the app shows.
 //
 // Explains the Menus choice.
 func MenusDescription() string { return In(i18n.Locale()).MenusDescription() }
 
-// MenusDescription says "Native, or Incipit's own, as on Windows and Linux."
+// MenusDescription says "Native, or Violet's own, as on Windows and Linux."
 // in the language of msgs.
 //
 // Explains the Menus choice.
@@ -2069,16 +2069,16 @@ func (msgs Messages) MenusNative() string {
 	return Catalog.Format(msgs.locale, "menusNative", nil)
 }
 
-// MenusIncipit says "Incipit"
+// MenusIncipit says "Violet"
 // in the language the app shows.
 //
-// The Menus choice that has Incipit draw its own menus. The app's name.
+// The Menus choice that has Violet draw its own menus. The app's name.
 func MenusIncipit() string { return In(i18n.Locale()).MenusIncipit() }
 
-// MenusIncipit says "Incipit"
+// MenusIncipit says "Violet"
 // in the language of msgs.
 //
-// The Menus choice that has Incipit draw its own menus. The app's name.
+// The Menus choice that has Violet draw its own menus. The app's name.
 func (msgs Messages) MenusIncipit() string {
 	return Catalog.Format(msgs.locale, "menusIncipit", nil)
 }
@@ -2899,7 +2899,7 @@ func (msgs Messages) SheetLeftClosed() string {
 	return Catalog.Format(msgs.locale, "sheetLeftClosed", nil)
 }
 
-// SheetLeftClosedDescription says "Incipit quit while opening “{title}”, so it was not opened again this time. Open it when you're ready."
+// SheetLeftClosedDescription says "Violet quit while opening “{title}”, so it was not opened again this time. Open it when you're ready."
 // in the language the app shows.
 //
 // Under A sheet was left closed; title is the sheet's title.
@@ -2907,7 +2907,7 @@ func SheetLeftClosedDescription(title string) string {
 	return In(i18n.Locale()).SheetLeftClosedDescription(title)
 }
 
-// SheetLeftClosedDescription says "Incipit quit while opening “{title}”, so it was not opened again this time. Open it when you're ready."
+// SheetLeftClosedDescription says "Violet quit while opening “{title}”, so it was not opened again this time. Open it when you're ready."
 // in the language of msgs.
 //
 // Under A sheet was left closed; title is the sheet's title.
@@ -5843,11 +5843,11 @@ func (msgs Messages) Language() string {
 	return Catalog.Format(msgs.locale, "language", nil)
 }
 
-// LanguageDescription says "Menus, settings and notices. Sheets keep the words they are written in."
+// LanguageDescription says "Menus, settings and notices."
 // in the language the app shows.
 func LanguageDescription() string { return In(i18n.Locale()).LanguageDescription() }
 
-// LanguageDescription says "Menus, settings and notices. Sheets keep the words they are written in."
+// LanguageDescription says "Menus, settings and notices."
 // in the language of msgs.
 func (msgs Messages) LanguageDescription() string {
 	return Catalog.Format(msgs.locale, "languageDescription", nil)
@@ -10675,13 +10675,13 @@ func (msgs Messages) LengthOver(n string) string {
 	return Catalog.Format(msgs.locale, "lengthOver", map[string]any{"n": n})
 }
 
-// ErrorPermission says "Incipit isn't allowed to use the file. Check its permissions."
+// ErrorPermission says "Violet isn't allowed to use the file. Check its permissions."
 // in the language the app shows.
 //
 // Under a notice: why it failed.
 func ErrorPermission() string { return In(i18n.Locale()).ErrorPermission() }
 
-// ErrorPermission says "Incipit isn't allowed to use the file. Check its permissions."
+// ErrorPermission says "Violet isn't allowed to use the file. Check its permissions."
 // in the language of msgs.
 //
 // Under a notice: why it failed.
@@ -10731,13 +10731,13 @@ func (msgs Messages) ErrorNotebookClosed() string {
 	return Catalog.Format(msgs.locale, "errorNotebookClosed", nil)
 }
 
-// ErrorNotebookLocked says "The notebook is open in another Incipit window."
+// ErrorNotebookLocked says "The notebook is open in another Violet window."
 // in the language the app shows.
 //
 // Under a notice: why it failed.
 func ErrorNotebookLocked() string { return In(i18n.Locale()).ErrorNotebookLocked() }
 
-// ErrorNotebookLocked says "The notebook is open in another Incipit window."
+// ErrorNotebookLocked says "The notebook is open in another Violet window."
 // in the language of msgs.
 //
 // Under a notice: why it failed.
@@ -10745,13 +10745,13 @@ func (msgs Messages) ErrorNotebookLocked() string {
 	return Catalog.Format(msgs.locale, "errorNotebookLocked", nil)
 }
 
-// ErrorMediaFormat says "It isn't a picture Incipit can show."
+// ErrorMediaFormat says "It isn't a picture Violet can show."
 // in the language the app shows.
 //
 // Under a notice: why a picture could not be added.
 func ErrorMediaFormat() string { return In(i18n.Locale()).ErrorMediaFormat() }
 
-// ErrorMediaFormat says "It isn't a picture Incipit can show."
+// ErrorMediaFormat says "It isn't a picture Violet can show."
 // in the language of msgs.
 //
 // Under a notice: why a picture could not be added.
@@ -12235,13 +12235,13 @@ func (msgs Messages) MenuSpelling() string {
 	return Catalog.Format(msgs.locale, "menuSpelling", nil)
 }
 
-// OnboardingTitle says "Welcome to Incipit"
+// OnboardingTitle says "Welcome to Violet"
 // in the language the app shows.
 //
 // The onboarding window's title, shown on first launch.
 func OnboardingTitle() string { return In(i18n.Locale()).OnboardingTitle() }
 
-// OnboardingTitle says "Welcome to Incipit"
+// OnboardingTitle says "Welcome to Violet"
 // in the language of msgs.
 //
 // The onboarding window's title, shown on first launch.
@@ -12268,15 +12268,15 @@ func (msgs Messages) OnboardingStep(step string, count string) string {
 // OnboardingWelcomeHeadline says "Where every page begins"
 // in the language the app shows.
 //
-// Onboarding, cover: opening epigraph directly beneath the Incipit
-// wordmark, echoing the Latin word's meaning ("here begins").
+// Onboarding, cover: opening epigraph directly beneath the Violet wordmark,
+// echoing the Latin word's meaning ("here begins").
 func OnboardingWelcomeHeadline() string { return In(i18n.Locale()).OnboardingWelcomeHeadline() }
 
 // OnboardingWelcomeHeadline says "Where every page begins"
 // in the language of msgs.
 //
-// Onboarding, cover: opening epigraph directly beneath the Incipit
-// wordmark, echoing the Latin word's meaning ("here begins").
+// Onboarding, cover: opening epigraph directly beneath the Violet wordmark,
+// echoing the Latin word's meaning ("here begins").
 func (msgs Messages) OnboardingWelcomeHeadline() string {
 	return Catalog.Format(msgs.locale, "onboardingWelcomeHeadline", nil)
 }
@@ -12351,13 +12351,13 @@ func (msgs Messages) OnboardingNotebookNew() string {
 	return Catalog.Format(msgs.locale, "onboardingNotebookNew", nil)
 }
 
-// OnboardingNotebookFound says "A notebook is already here. Incipit will open it as it is."
+// OnboardingNotebookFound says "A notebook is already here. Violet will open it as it is."
 // in the language the app shows.
 //
 // Onboarding, notebook page: the folder chosen already holds a notebook.
 func OnboardingNotebookFound() string { return In(i18n.Locale()).OnboardingNotebookFound() }
 
-// OnboardingNotebookFound says "A notebook is already here. Incipit will open it as it is."
+// OnboardingNotebookFound says "A notebook is already here. Violet will open it as it is."
 // in the language of msgs.
 //
 // Onboarding, notebook page: the folder chosen already holds a notebook.
@@ -13002,13 +13002,13 @@ func (msgs Messages) OnboardingMenusNativeCaption() string {
 // OnboardingMenusIncipitCaption says "Drawn to match the page."
 // in the language the app shows.
 //
-// Onboarding: explains Incipit's own menus.
+// Onboarding: explains Violet's own menus.
 func OnboardingMenusIncipitCaption() string { return In(i18n.Locale()).OnboardingMenusIncipitCaption() }
 
 // OnboardingMenusIncipitCaption says "Drawn to match the page."
 // in the language of msgs.
 //
-// Onboarding: explains Incipit's own menus.
+// Onboarding: explains Violet's own menus.
 func (msgs Messages) OnboardingMenusIncipitCaption() string {
 	return Catalog.Format(msgs.locale, "onboardingMenusIncipitCaption", nil)
 }
@@ -13071,11 +13071,11 @@ func (msgs Messages) CategoryUpdates() string {
 	return Catalog.Format(msgs.locale, "categoryUpdates", nil)
 }
 
-// CategoryUpdatesDescription says "Keep Incipit current and choose how updates arrive."
+// CategoryUpdatesDescription says "Keep Violet current and choose how updates arrive."
 // in the language the app shows.
 func CategoryUpdatesDescription() string { return In(i18n.Locale()).CategoryUpdatesDescription() }
 
-// CategoryUpdatesDescription says "Keep Incipit current and choose how updates arrive."
+// CategoryUpdatesDescription says "Keep Violet current and choose how updates arrive."
 // in the language of msgs.
 func (msgs Messages) CategoryUpdatesDescription() string {
 	return Catalog.Format(msgs.locale, "categoryUpdatesDescription", nil)
@@ -13111,16 +13111,16 @@ func (msgs Messages) UpdatesVersionDescription() string {
 	return Catalog.Format(msgs.locale, "updatesVersionDescription", nil)
 }
 
-// UpdatesAppVersion says "Incipit {version}"
+// UpdatesAppVersion says "Violet {version}"
 // in the language the app shows.
 //
-// Heading showing Incipit with its version number.
+// Heading showing Violet with its version number.
 func UpdatesAppVersion(version string) string { return In(i18n.Locale()).UpdatesAppVersion(version) }
 
-// UpdatesAppVersion says "Incipit {version}"
+// UpdatesAppVersion says "Violet {version}"
 // in the language of msgs.
 //
-// Heading showing Incipit with its version number.
+// Heading showing Violet with its version number.
 func (msgs Messages) UpdatesAppVersion(version string) string {
 	return Catalog.Format(msgs.locale, "updatesAppVersion", map[string]any{"version": version})
 }
@@ -13151,11 +13151,11 @@ func (msgs Messages) UpdatesChecking() string {
 	return Catalog.Format(msgs.locale, "updatesChecking", nil)
 }
 
-// UpdatesUpToDate says "Incipit is up to date."
+// UpdatesUpToDate says "Violet is up to date."
 // in the language the app shows.
 func UpdatesUpToDate() string { return In(i18n.Locale()).UpdatesUpToDate() }
 
-// UpdatesUpToDate says "Incipit is up to date."
+// UpdatesUpToDate says "Violet is up to date."
 // in the language of msgs.
 func (msgs Messages) UpdatesUpToDate() string {
 	return Catalog.Format(msgs.locale, "updatesUpToDate", nil)
@@ -13171,13 +13171,13 @@ func (msgs Messages) UpdatesUpToDateTitle() string {
 	return Catalog.Format(msgs.locale, "updatesUpToDateTitle", nil)
 }
 
-// UpdatesAvailableTitle says "Incipit {version} is Available"
+// UpdatesAvailableTitle says "Violet {version} is Available"
 // in the language the app shows.
 func UpdatesAvailableTitle(version string) string {
 	return In(i18n.Locale()).UpdatesAvailableTitle(version)
 }
 
-// UpdatesAvailableTitle says "Incipit {version} is Available"
+// UpdatesAvailableTitle says "Violet {version} is Available"
 // in the language of msgs.
 func (msgs Messages) UpdatesAvailableTitle(version string) string {
 	return Catalog.Format(msgs.locale, "updatesAvailableTitle", map[string]any{"version": version})
@@ -13193,13 +13193,13 @@ func (msgs Messages) UpdatesAvailablePrompt() string {
 	return Catalog.Format(msgs.locale, "updatesAvailablePrompt", nil)
 }
 
-// UpdatesDownloading says "Downloading Incipit {version}… {percent}%"
+// UpdatesDownloading says "Downloading Violet {version}… {percent}%"
 // in the language the app shows.
 func UpdatesDownloading(version string, percent string) string {
 	return In(i18n.Locale()).UpdatesDownloading(version, percent)
 }
 
-// UpdatesDownloading says "Downloading Incipit {version}… {percent}%"
+// UpdatesDownloading says "Downloading Violet {version}… {percent}%"
 // in the language of msgs.
 func (msgs Messages) UpdatesDownloading(version string, percent string) string {
 	return Catalog.Format(msgs.locale, "updatesDownloading", map[string]any{"version": version, "percent": percent})
@@ -13227,21 +13227,21 @@ func (msgs Messages) UpdatesInstalling() string {
 	return Catalog.Format(msgs.locale, "updatesInstalling", nil)
 }
 
-// UpdatesReadyTitle says "Incipit {version} is Ready to Install"
+// UpdatesReadyTitle says "Violet {version} is Ready to Install"
 // in the language the app shows.
 func UpdatesReadyTitle(version string) string { return In(i18n.Locale()).UpdatesReadyTitle(version) }
 
-// UpdatesReadyTitle says "Incipit {version} is Ready to Install"
+// UpdatesReadyTitle says "Violet {version} is Ready to Install"
 // in the language of msgs.
 func (msgs Messages) UpdatesReadyTitle(version string) string {
 	return Catalog.Format(msgs.locale, "updatesReadyTitle", map[string]any{"version": version})
 }
 
-// UpdatesReadyDescription says "Restart Incipit to finish updating."
+// UpdatesReadyDescription says "Restart Violet to finish updating."
 // in the language the app shows.
 func UpdatesReadyDescription() string { return In(i18n.Locale()).UpdatesReadyDescription() }
 
-// UpdatesReadyDescription says "Restart Incipit to finish updating."
+// UpdatesReadyDescription says "Restart Violet to finish updating."
 // in the language of msgs.
 func (msgs Messages) UpdatesReadyDescription() string {
 	return Catalog.Format(msgs.locale, "updatesReadyDescription", nil)
@@ -13441,11 +13441,11 @@ func (msgs Messages) UpdatesPreferencesSection() string {
 	return Catalog.Format(msgs.locale, "updatesPreferencesSection", nil)
 }
 
-// UpdatesPreferencesDescription says "Choose whether Incipit checks and prepares updates automatically."
+// UpdatesPreferencesDescription says "Choose whether Violet checks and prepares updates automatically."
 // in the language the app shows.
 func UpdatesPreferencesDescription() string { return In(i18n.Locale()).UpdatesPreferencesDescription() }
 
-// UpdatesPreferencesDescription says "Choose whether Incipit checks and prepares updates automatically."
+// UpdatesPreferencesDescription says "Choose whether Violet checks and prepares updates automatically."
 // in the language of msgs.
 func (msgs Messages) UpdatesPreferencesDescription() string {
 	return Catalog.Format(msgs.locale, "updatesPreferencesDescription", nil)
@@ -13461,13 +13461,13 @@ func (msgs Messages) UpdatesAutomaticChecks() string {
 	return Catalog.Format(msgs.locale, "updatesAutomaticChecks", nil)
 }
 
-// UpdatesAutomaticChecksDescription says "Check daily in the background for new Incipit releases."
+// UpdatesAutomaticChecksDescription says "Check daily in the background for new Violet releases."
 // in the language the app shows.
 func UpdatesAutomaticChecksDescription() string {
 	return In(i18n.Locale()).UpdatesAutomaticChecksDescription()
 }
 
-// UpdatesAutomaticChecksDescription says "Check daily in the background for new Incipit releases."
+// UpdatesAutomaticChecksDescription says "Check daily in the background for new Violet releases."
 // in the language of msgs.
 func (msgs Messages) UpdatesAutomaticChecksDescription() string {
 	return Catalog.Format(msgs.locale, "updatesAutomaticChecksDescription", nil)
@@ -13545,23 +13545,23 @@ func (msgs Messages) UpdatesUnavailableDev() string {
 	return Catalog.Format(msgs.locale, "updatesUnavailableDev", nil)
 }
 
-// UpdatesUnavailableTranslocated says "Move Incipit into your Applications folder to enable automatic updates."
+// UpdatesUnavailableTranslocated says "Move Violet into your Applications folder to enable automatic updates."
 // in the language the app shows.
 func UpdatesUnavailableTranslocated() string {
 	return In(i18n.Locale()).UpdatesUnavailableTranslocated()
 }
 
-// UpdatesUnavailableTranslocated says "Move Incipit into your Applications folder to enable automatic updates."
+// UpdatesUnavailableTranslocated says "Move Violet into your Applications folder to enable automatic updates."
 // in the language of msgs.
 func (msgs Messages) UpdatesUnavailableTranslocated() string {
 	return Catalog.Format(msgs.locale, "updatesUnavailableTranslocated", nil)
 }
 
-// UpdatesUnavailableReadOnly says "Incipit cannot update from a read-only disk or volume."
+// UpdatesUnavailableReadOnly says "Violet cannot update from a read-only disk or volume."
 // in the language the app shows.
 func UpdatesUnavailableReadOnly() string { return In(i18n.Locale()).UpdatesUnavailableReadOnly() }
 
-// UpdatesUnavailableReadOnly says "Incipit cannot update from a read-only disk or volume."
+// UpdatesUnavailableReadOnly says "Violet cannot update from a read-only disk or volume."
 // in the language of msgs.
 func (msgs Messages) UpdatesUnavailableReadOnly() string {
 	return Catalog.Format(msgs.locale, "updatesUnavailableReadOnly", nil)
@@ -13773,11 +13773,11 @@ func (msgs Messages) NotebookChangedTitle() string {
 	return Catalog.Format(msgs.locale, "notebookChangedTitle", nil)
 }
 
-// NotebookChangedDescription says "Relaunch Incipit to open the notebook at the new location."
+// NotebookChangedDescription says "Relaunch Violet to open the notebook at the new location."
 // in the language the app shows.
 func NotebookChangedDescription() string { return In(i18n.Locale()).NotebookChangedDescription() }
 
-// NotebookChangedDescription says "Relaunch Incipit to open the notebook at the new location."
+// NotebookChangedDescription says "Relaunch Violet to open the notebook at the new location."
 // in the language of msgs.
 func (msgs Messages) NotebookChangedDescription() string {
 	return Catalog.Format(msgs.locale, "notebookChangedDescription", nil)
@@ -13935,4 +13935,204 @@ func CommandCloseWindow() string { return In(i18n.Locale()).CommandCloseWindow()
 // in the language of msgs.
 func (msgs Messages) CommandCloseWindow() string {
 	return Catalog.Format(msgs.locale, "commandCloseWindow", nil)
+}
+
+// VioletOpenFolder says "Open Folder"
+// in the language the app shows.
+func VioletOpenFolder() string { return In(i18n.Locale()).VioletOpenFolder() }
+
+// VioletOpenFolder says "Open Folder"
+// in the language of msgs.
+func (msgs Messages) VioletOpenFolder() string {
+	return Catalog.Format(msgs.locale, "violetOpenFolder", nil)
+}
+
+// VioletRecentFolders says "Recent Folders"
+// in the language the app shows.
+func VioletRecentFolders() string { return In(i18n.Locale()).VioletRecentFolders() }
+
+// VioletRecentFolders says "Recent Folders"
+// in the language of msgs.
+func (msgs Messages) VioletRecentFolders() string {
+	return Catalog.Format(msgs.locale, "violetRecentFolders", nil)
+}
+
+// VioletNewFile says "New File"
+// in the language the app shows.
+func VioletNewFile() string { return In(i18n.Locale()).VioletNewFile() }
+
+// VioletNewFile says "New File"
+// in the language of msgs.
+func (msgs Messages) VioletNewFile() string {
+	return Catalog.Format(msgs.locale, "violetNewFile", nil)
+}
+
+// VioletNewFolder says "New Folder"
+// in the language the app shows.
+func VioletNewFolder() string { return In(i18n.Locale()).VioletNewFolder() }
+
+// VioletNewFolder says "New Folder"
+// in the language of msgs.
+func (msgs Messages) VioletNewFolder() string {
+	return Catalog.Format(msgs.locale, "violetNewFolder", nil)
+}
+
+// VioletToggleSidebar says "Toggle Sidebar"
+// in the language the app shows.
+func VioletToggleSidebar() string { return In(i18n.Locale()).VioletToggleSidebar() }
+
+// VioletToggleSidebar says "Toggle Sidebar"
+// in the language of msgs.
+func (msgs Messages) VioletToggleSidebar() string {
+	return Catalog.Format(msgs.locale, "violetToggleSidebar", nil)
+}
+
+// VioletQuickOpen says "Quick Open"
+// in the language the app shows.
+func VioletQuickOpen() string { return In(i18n.Locale()).VioletQuickOpen() }
+
+// VioletQuickOpen says "Quick Open"
+// in the language of msgs.
+func (msgs Messages) VioletQuickOpen() string {
+	return Catalog.Format(msgs.locale, "violetQuickOpen", nil)
+}
+
+// VioletFilterFiles says "Filter…"
+// in the language the app shows.
+func VioletFilterFiles() string { return In(i18n.Locale()).VioletFilterFiles() }
+
+// VioletFilterFiles says "Filter…"
+// in the language of msgs.
+func (msgs Messages) VioletFilterFiles() string {
+	return Catalog.Format(msgs.locale, "violetFilterFiles", nil)
+}
+
+// VioletSplitPane says "Split View"
+// in the language the app shows.
+func VioletSplitPane() string { return In(i18n.Locale()).VioletSplitPane() }
+
+// VioletSplitPane says "Split View"
+// in the language of msgs.
+func (msgs Messages) VioletSplitPane() string {
+	return Catalog.Format(msgs.locale, "violetSplitPane", nil)
+}
+
+// VioletExportPDF says "Export PDF"
+// in the language the app shows.
+func VioletExportPDF() string { return In(i18n.Locale()).VioletExportPDF() }
+
+// VioletExportPDF says "Export PDF"
+// in the language of msgs.
+func (msgs Messages) VioletExportPDF() string {
+	return Catalog.Format(msgs.locale, "violetExportPDF", nil)
+}
+
+// VioletWallpaper says "Wallpaper"
+// in the language the app shows.
+func VioletWallpaper() string { return In(i18n.Locale()).VioletWallpaper() }
+
+// VioletWallpaper says "Wallpaper"
+// in the language of msgs.
+func (msgs Messages) VioletWallpaper() string {
+	return Catalog.Format(msgs.locale, "violetWallpaper", nil)
+}
+
+// VioletChooseImage says "Choose…"
+// in the language the app shows.
+func VioletChooseImage() string { return In(i18n.Locale()).VioletChooseImage() }
+
+// VioletChooseImage says "Choose…"
+// in the language of msgs.
+func (msgs Messages) VioletChooseImage() string {
+	return Catalog.Format(msgs.locale, "violetChooseImage", nil)
+}
+
+// VioletRemoveImage says "Remove"
+// in the language the app shows.
+func VioletRemoveImage() string { return In(i18n.Locale()).VioletRemoveImage() }
+
+// VioletRemoveImage says "Remove"
+// in the language of msgs.
+func (msgs Messages) VioletRemoveImage() string {
+	return Catalog.Format(msgs.locale, "violetRemoveImage", nil)
+}
+
+// VioletOpacity says "Opacity"
+// in the language the app shows.
+func VioletOpacity() string { return In(i18n.Locale()).VioletOpacity() }
+
+// VioletOpacity says "Opacity"
+// in the language of msgs.
+func (msgs Messages) VioletOpacity() string {
+	return Catalog.Format(msgs.locale, "violetOpacity", nil)
+}
+
+// VioletMovedToTrash says "Moved “{name}” to Trash"
+// in the language the app shows.
+func VioletMovedToTrash(name string) string { return In(i18n.Locale()).VioletMovedToTrash(name) }
+
+// VioletMovedToTrash says "Moved “{name}” to Trash"
+// in the language of msgs.
+func (msgs Messages) VioletMovedToTrash(name string) string {
+	return Catalog.Format(msgs.locale, "violetMovedToTrash", map[string]any{"name": name})
+}
+
+// VioletSave says "Save"
+// in the language the app shows.
+func VioletSave() string { return In(i18n.Locale()).VioletSave() }
+
+// VioletSave says "Save"
+// in the language of msgs.
+func (msgs Messages) VioletSave() string {
+	return Catalog.Format(msgs.locale, "violetSave", nil)
+}
+
+// VioletRename says "Rename"
+// in the language the app shows.
+func VioletRename() string { return In(i18n.Locale()).VioletRename() }
+
+// VioletRename says "Rename"
+// in the language of msgs.
+func (msgs Messages) VioletRename() string {
+	return Catalog.Format(msgs.locale, "violetRename", nil)
+}
+
+// VioletMoveToTrash says "Move to Trash"
+// in the language the app shows.
+func VioletMoveToTrash() string { return In(i18n.Locale()).VioletMoveToTrash() }
+
+// VioletMoveToTrash says "Move to Trash"
+// in the language of msgs.
+func (msgs Messages) VioletMoveToTrash() string {
+	return Catalog.Format(msgs.locale, "violetMoveToTrash", nil)
+}
+
+// VioletRevealInFinder says "Reveal in Finder"
+// in the language the app shows.
+func VioletRevealInFinder() string { return In(i18n.Locale()).VioletRevealInFinder() }
+
+// VioletRevealInFinder says "Reveal in Finder"
+// in the language of msgs.
+func (msgs Messages) VioletRevealInFinder() string {
+	return Catalog.Format(msgs.locale, "violetRevealInFinder", nil)
+}
+
+// VioletOpenInSplit says "Open in Split"
+// in the language the app shows.
+func VioletOpenInSplit() string { return In(i18n.Locale()).VioletOpenInSplit() }
+
+// VioletOpenInSplit says "Open in Split"
+// in the language of msgs.
+func (msgs Messages) VioletOpenInSplit() string {
+	return Catalog.Format(msgs.locale, "violetOpenInSplit", nil)
+}
+
+// VioletNoMatches says "No matches"
+// in the language the app shows.
+func VioletNoMatches() string { return In(i18n.Locale()).VioletNoMatches() }
+
+// VioletNoMatches says "No matches"
+// in the language of msgs.
+func (msgs Messages) VioletNoMatches() string {
+	return Catalog.Format(msgs.locale, "violetNoMatches", nil)
 }

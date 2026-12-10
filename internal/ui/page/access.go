@@ -1,8 +1,8 @@
 package page
 
 import (
-	"github.com/caelyreth/incipit/internal/editor/present"
-	"github.com/caelyreth/incipit/locales"
+	"github.com/TOKAMAK9000/violet/internal/editor/present"
+	"github.com/TOKAMAK9000/violet/locales"
 	"github.com/egoist/mygo/ui"
 )
 

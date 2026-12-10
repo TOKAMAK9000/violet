@@ -3,7 +3,7 @@ package page
 import (
 	"testing"
 
-	"github.com/caelyreth/incipit/internal/editor/profile"
+	"github.com/TOKAMAK9000/violet/internal/editor/profile"
 	"github.com/egoist/mygo/ui"
 )
 

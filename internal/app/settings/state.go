@@ -4,9 +4,9 @@ import (
 	"errors"
 	"maps"
 
-	"github.com/caelyreth/incipit/internal/app/keymap"
-	"github.com/caelyreth/incipit/internal/editor/policy"
-	"github.com/caelyreth/incipit/locales"
+	"github.com/TOKAMAK9000/violet/internal/app/keymap"
+	"github.com/TOKAMAK9000/violet/internal/editor/policy"
+	"github.com/TOKAMAK9000/violet/locales"
 )
 
 var (

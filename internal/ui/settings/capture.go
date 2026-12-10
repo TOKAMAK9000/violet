@@ -1,10 +1,10 @@
 package settings
 
 import (
-	"github.com/caelyreth/incipit/internal/app/keymap"
-	"github.com/caelyreth/incipit/internal/ui/components"
-	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/caelyreth/incipit/locales"
+	"github.com/TOKAMAK9000/violet/internal/app/keymap"
+	"github.com/TOKAMAK9000/violet/internal/ui/components"
+	"github.com/TOKAMAK9000/violet/internal/ui/theme"
+	"github.com/TOKAMAK9000/violet/locales"
 	"github.com/egoist/mygo/ui"
 )
 

@@ -5,8 +5,8 @@ import (
 	"maps"
 	"testing"
 
-	"github.com/caelyreth/incipit/internal/app/fonts"
-	"github.com/caelyreth/incipit/internal/app/keymap"
+	"github.com/TOKAMAK9000/violet/internal/app/fonts"
+	"github.com/TOKAMAK9000/violet/internal/app/keymap"
 )
 
 func TestSettingsRoundTrip(t *testing.T) {

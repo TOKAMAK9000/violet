@@ -5,12 +5,12 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/engine"
-	"github.com/caelyreth/incipit/internal/editor/policies/tags"
-	"github.com/caelyreth/incipit/internal/editor/policy"
-	"github.com/caelyreth/incipit/internal/editor/present"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/engine"
+	"github.com/TOKAMAK9000/violet/internal/editor/policies/tags"
+	"github.com/TOKAMAK9000/violet/internal/editor/policy"
+	"github.com/TOKAMAK9000/violet/internal/editor/present"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 )
 
 // checkKept checks that what the engine keeps of a view's page, its

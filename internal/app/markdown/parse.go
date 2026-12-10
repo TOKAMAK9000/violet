@@ -12,9 +12,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/profile"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/profile"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
@@ -31,9 +31,12 @@ const maxNestingDepth = 32
 // Options configures Markdown parsing.
 type Options struct {
 	// Picture resolves an image destination (file path or URL) to a kept
-	// notebook Picture. When nil or returning false, images remain literal
+	// Picture. When nil or returning false, images remain literal
 	// Markdown text so nothing is dropped or fetched from the network.
 	Picture func(source string) (profile.Picture, bool)
+	// PreserveSyntax keeps Markdown links, raw HTML blocks/inline HTML, and
+	// disables clipboard MaxBytes truncation when loading full .md files.
+	PreserveSyntax bool
 }
 
 // LocalPicture is a local picture file referenced on its own line in Markdown.
@@ -220,7 +223,13 @@ func (c *mdConverter) convertBlock(n ast.Node, depth int) []*doc.Node {
 		c.formatted = true
 		return c.convertTable(x)
 	case *ast.HTMLBlock:
-		raw := linesText(c.src, x)
+		raw := trimOneTrailingLF(linesText(c.src, x))
+		if c.opt.PreserveSyntax {
+			if raw != "" {
+				return []*doc.Node{profile.NewParagraph(doc.TextItem(raw, nil))}
+			}
+			return nil
+		}
 		if isIgnoredHTML(raw) {
 			return nil
 		}
@@ -557,6 +566,10 @@ func (b *inlineBuilder) walkInline(n ast.Node, active []doc.MarkKind) {
 		node := vocab.NewBlock(b.schema, profile.Formula, profile.MathDialectAttrs(x.dialect), literalItems(x.text)...)
 		b.items = append(b.items, doc.NodeItem(node))
 	case *ast.Link:
+		if b.opt.PreserveSyntax {
+			b.pushText(formatLiteralLink(b.src, x), active)
+			return
+		}
 		label := plainInlineText(b.src, x)
 		if label == "" {
 			b.pushText(sanitizeInlineText(string(x.Destination)), active)
@@ -566,6 +579,11 @@ func (b *inlineBuilder) walkInline(n ast.Node, active []doc.MarkKind) {
 			b.walkInline(ch, active)
 		}
 	case *ast.AutoLink:
+		if b.opt.PreserveSyntax {
+			label := sanitizeInlineText(string(x.Label(b.src)))
+			b.pushText("<"+label+">", active)
+			return
+		}
 		b.pushText(sanitizeInlineText(string(x.Label(b.src))), active)
 	case *ast.Image:
 		b.pushText(formatLiteralImage(b.src, x), active)
@@ -578,6 +596,10 @@ func (b *inlineBuilder) walkInline(n ast.Node, active []doc.MarkKind) {
 		s := strings.TrimSpace(raw.String())
 		if brTagRegexp.MatchString(s) {
 			b.pushText("\n", active)
+			return
+		}
+		if b.opt.PreserveSyntax && raw.Len() > 0 {
+			b.pushText(sanitizeInlineText(raw.String()), active)
 		}
 	default:
 		for ch := n.FirstChild(); ch != nil; ch = ch.NextSibling() {
@@ -725,6 +747,18 @@ func formatLiteralImage(src []byte, img *ast.Image) string {
 		return "![" + alt + "](" + dst + ` "` + sanitizeInlineText(string(img.Title)) + `")`
 	}
 	return "![" + alt + "](" + dst + ")"
+}
+
+func formatLiteralLink(src []byte, lnk *ast.Link) string {
+	label := sanitizeInlineText(plainInlineText(src, lnk))
+	dst := sanitizeInlineText(string(lnk.Destination))
+	if strings.ContainsAny(dst, " ()\t\n") {
+		dst = "<" + dst + ">"
+	}
+	if len(lnk.Title) > 0 {
+		return "[" + label + "](" + dst + ` "` + sanitizeInlineText(string(lnk.Title)) + `")`
+	}
+	return "[" + label + "](" + dst + ")"
 }
 
 func linesText(src []byte, n ast.Node) string {

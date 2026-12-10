@@ -1,6 +1,6 @@
 package keymap
 
-import "github.com/caelyreth/incipit/internal/app/manifest"
+import "github.com/TOKAMAK9000/violet/internal/app/manifest"
 
 // declared is the product's commands for the current platform.
 func declared() []Command {

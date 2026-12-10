@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 )
 
 // LevelClass is the class of a scope stack entry.

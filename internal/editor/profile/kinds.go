@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
 )
 
 // Node kinds. Values are persisted in notebook storage and must stay invariant.

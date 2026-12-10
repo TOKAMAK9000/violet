@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	appsettings "github.com/caelyreth/incipit/internal/app/settings"
-	"github.com/caelyreth/incipit/internal/app/themes"
-	"github.com/caelyreth/incipit/locales"
+	appsettings "github.com/TOKAMAK9000/violet/internal/app/settings"
+	"github.com/TOKAMAK9000/violet/internal/app/themes"
+	"github.com/TOKAMAK9000/violet/locales"
 	"github.com/egoist/mygo/ui"
 )
 

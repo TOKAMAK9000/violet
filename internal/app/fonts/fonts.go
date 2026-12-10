@@ -156,7 +156,7 @@ func ResolveFamily(base, primary string, fallbacks ...*Face) string {
 
 // HomeVariable is the variable that moves the notebook, and with it the
 // fonts, for development and tests (storage.HomeVariable).
-const HomeVariable = "INCIPIT_HOME"
+const HomeVariable = "VIOLET_HOME"
 
 // Dir is where downloaded faces are kept: a Fonts folder in
 // INCIPIT_HOME when it is set, or in userData, the app's folder of the

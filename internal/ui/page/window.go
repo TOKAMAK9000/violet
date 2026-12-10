@@ -6,9 +6,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/present"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/present"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 )
 
 // A long page is presented and laid out near its view only (§14.2): the

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
 )
 
 // lineRuns counts how often its analyzer reads a line.

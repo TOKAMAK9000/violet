@@ -7,7 +7,7 @@ on:
       - "go.mod"
       - "go.sum"
       - "locales/*.json"
-      - "assets/profile.icon/Assets/profile.svg"
+      - "assets/violet.icon/Assets/violet.svg"
       - "internal/text/wordseg/cjk_dictionary.bin"
       - "internal/ui/theme/fonts/**"
       - "internal/ui/components/icons/*.svg"
@@ -73,5 +73,4 @@ jobs:
         env:
           CGO_ENABLED: "1"
         run: |
-          go test -race -count=1 ./internal/app/storage ./internal/app/search ./internal/app/updater ./internal/app/fonts
-          go test -race -count=1 -run 'Test.*Backup|Test.*Restore|Test.*Flush|Test.*Notice|Test.*Saving|Test.*Goroutine|Test.*Search|Test.*Index|Test.*Update|Test.*NewerSettings|Test.*Settings|Test.*Lost|Test.*Written|Test.*Font|Test.*Repaired' ./internal/ui/window
+          go test -race -count=1 ./internal/app/folder ./internal/app/markdown ./internal/app/storage ./internal/app/fonts ./internal/ui/violet

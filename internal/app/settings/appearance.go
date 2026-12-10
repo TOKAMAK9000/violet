@@ -5,8 +5,8 @@ import (
 	"math"
 	"strings"
 
-	"github.com/caelyreth/incipit/internal/app/fonts"
-	"github.com/caelyreth/incipit/internal/app/themes"
+	"github.com/TOKAMAK9000/violet/internal/app/fonts"
+	"github.com/TOKAMAK9000/violet/internal/app/themes"
 )
 
 // ThemeChoice selects the app's appearance mode: dark, light, or following the

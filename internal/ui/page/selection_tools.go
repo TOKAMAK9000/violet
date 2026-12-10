@@ -4,12 +4,12 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"time"
 
-	"github.com/caelyreth/incipit/internal/app/keymap"
-	"github.com/caelyreth/incipit/internal/app/phrases"
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/policy"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/caelyreth/incipit/internal/ui/components"
+	"github.com/TOKAMAK9000/violet/internal/app/keymap"
+	"github.com/TOKAMAK9000/violet/internal/app/phrases"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/policy"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/ui/components"
 	"github.com/egoist/mygo/ui"
 )
 

@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/profile"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/profile"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 )
 
 // Slice formats a slice as standard Markdown with full inline and block
@@ -105,6 +105,9 @@ func (w writer) formatNode(n *doc.Node, openStart int) string {
 		body := n.Text()
 		var b strings.Builder
 		b.WriteString(string(profile.MathSpelling))
+		if profile.MathDialectOf(n) == profile.DialectTypst {
+			b.WriteString("typst")
+		}
 		b.WriteByte('\n')
 		if body != "" {
 			b.WriteString(body)
@@ -233,7 +236,7 @@ func formatTable(n *doc.Node) string {
 			}
 			cell := formatInlineSlot(children[j].Slot(0))
 			cell = strings.ReplaceAll(cell, "\r\n", "\n")
-			cell = strings.ReplaceAll(cell, "\n", " ")
+			cell = strings.ReplaceAll(cell, "\n", "<br>")
 			cell = strings.ReplaceAll(cell, "|", `\|`)
 			out[j] = cell
 		}

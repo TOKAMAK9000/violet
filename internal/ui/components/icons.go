@@ -64,6 +64,7 @@ const (
 	IconDuplicate       IconName = "files"
 	IconColumns         IconName = "columns-2"
 	IconPalette         IconName = "palette"
+	IconPanelLeft       IconName = "panel-left"
 	IconAlignStart      IconName = "text-align-start"
 	IconAlignCenter     IconName = "text-align-center"
 	IconAlignEnd        IconName = "text-align-end"
@@ -128,6 +129,7 @@ var AllIcons = [...]IconName{
 	IconDuplicate,
 	IconColumns,
 	IconPalette,
+	IconPanelLeft,
 	IconAlignStart,
 	IconAlignCenter,
 	IconAlignEnd,

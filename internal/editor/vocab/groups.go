@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
 )
 
 var groups = struct {

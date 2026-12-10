@@ -1,6 +1,6 @@
 package vocab
 
-import "github.com/caelyreth/incipit/internal/editor/doc"
+import "github.com/TOKAMAK9000/violet/internal/editor/doc"
 
 // The selection's own intents, past the primitives: the ladder of what
 // stands around the selection, a line, and the other side of a pair.

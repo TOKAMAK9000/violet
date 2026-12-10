@@ -20,6 +20,9 @@ func (el *Element) edgeFades() (top, bottom float32) {
 }
 
 func (el *Element) paintEdges(p *ui.Painter, view ui.Rect) {
+	if el.TransparentEdges {
+		return
+	}
 	top, bottom := el.edgeFades()
 	el.edges.Paint(p, view, el.Theme.Surface.Page, top, bottom)
 }

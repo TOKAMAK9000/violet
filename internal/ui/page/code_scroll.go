@@ -3,9 +3,9 @@ package page
 import (
 	"time"
 
-	"github.com/caelyreth/incipit/internal/ui/components"
-	"github.com/caelyreth/incipit/internal/ui/motion"
-	"github.com/caelyreth/incipit/internal/ui/page/table"
+	"github.com/TOKAMAK9000/violet/internal/ui/components"
+	"github.com/TOKAMAK9000/violet/internal/ui/motion"
+	"github.com/TOKAMAK9000/violet/internal/ui/page/table"
 	"github.com/egoist/mygo/ui"
 )
 

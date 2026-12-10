@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/caelyreth/incipit/internal/editor/profile"
+	"github.com/TOKAMAK9000/violet/internal/editor/profile"
 )
 
 func acceptTestMedia(path string) bool {

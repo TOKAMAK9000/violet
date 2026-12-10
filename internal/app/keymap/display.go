@@ -3,7 +3,7 @@ package keymap
 import (
 	"strings"
 
-	"github.com/caelyreth/incipit/locales"
+	"github.com/TOKAMAK9000/violet/locales"
 )
 
 // Keycaps returns the keys a person presses for chord, one cap each, in the

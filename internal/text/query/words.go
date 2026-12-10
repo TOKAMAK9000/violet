@@ -3,7 +3,7 @@ package query
 import (
 	"strings"
 
-	"github.com/caelyreth/incipit/locales"
+	"github.com/TOKAMAK9000/violet/locales"
 )
 
 // The query language is written the same in every language: $tag:work,

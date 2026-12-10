@@ -15,7 +15,7 @@ package phrases
 import (
 	"strings"
 
-	"github.com/caelyreth/incipit/locales"
+	"github.com/TOKAMAK9000/violet/locales"
 	"github.com/egoist/mygo/i18n"
 )
 

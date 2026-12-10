@@ -31,8 +31,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/caelyreth/incipit/internal/app/markdown"
-	"github.com/caelyreth/incipit/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/app/markdown"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
 )
 
 // Sheet is one sheet to write: what to name its file, what its front

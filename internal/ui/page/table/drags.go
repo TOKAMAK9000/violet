@@ -4,10 +4,10 @@ import (
 	"math"
 	"time"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/profile"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/caelyreth/incipit/internal/ui/components"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/profile"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/ui/components"
 	"github.com/egoist/mygo/ui"
 )
 

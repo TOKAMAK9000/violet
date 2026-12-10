@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/engine"
-	"github.com/caelyreth/incipit/internal/editor/profile"
-	"github.com/caelyreth/incipit/internal/editor/store"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/engine"
+	"github.com/TOKAMAK9000/violet/internal/editor/profile"
+	"github.com/TOKAMAK9000/violet/internal/editor/store"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 )
 
 // The invariants of §16 the product manifest must keep, checked over

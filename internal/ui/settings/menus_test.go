@@ -4,8 +4,8 @@ import (
 	"runtime"
 	"testing"
 
-	appsettings "github.com/caelyreth/incipit/internal/app/settings"
-	"github.com/caelyreth/incipit/locales"
+	appsettings "github.com/TOKAMAK9000/violet/internal/app/settings"
+	"github.com/TOKAMAK9000/violet/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -29,7 +29,7 @@ func TestMenusOnMacOnly(t *testing.T) {
 	if _, offered := tester.Find(locales.Menus()); !offered {
 		t.Fatal("Menus missing on macOS")
 	}
-	if err := tester.Click("Incipit"); err != nil {
+	if err := tester.Click("Violet"); err != nil {
 		t.Fatal(err)
 	}
 	tester.Frame()

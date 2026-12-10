@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 )
 
 // Composition is an active IME composition: the preedit text shown at a

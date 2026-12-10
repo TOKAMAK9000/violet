@@ -4,13 +4,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/engine"
-	"github.com/caelyreth/incipit/internal/editor/policies/core"
-	"github.com/caelyreth/incipit/internal/editor/policies/navigation"
-	"github.com/caelyreth/incipit/internal/editor/policy"
-	"github.com/caelyreth/incipit/internal/editor/profile"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/engine"
+	"github.com/TOKAMAK9000/violet/internal/editor/policies/core"
+	"github.com/TOKAMAK9000/violet/internal/editor/policies/navigation"
+	"github.com/TOKAMAK9000/violet/internal/editor/policy"
+	"github.com/TOKAMAK9000/violet/internal/editor/profile"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 )
 
 type harness struct {

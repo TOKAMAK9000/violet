@@ -1,8 +1,8 @@
 package policy
 
 import (
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 )
 
 // Stops is a view's stop model: the caret stops the presentation defines,

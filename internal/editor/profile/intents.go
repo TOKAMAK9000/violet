@@ -1,8 +1,8 @@
 package profile
 
 import (
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 )
 
 // The product's feature intents: what its commands, menus and controls

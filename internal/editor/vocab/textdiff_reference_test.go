@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
 )
 
 // The hunks are those of comparing every cell, which the code did before

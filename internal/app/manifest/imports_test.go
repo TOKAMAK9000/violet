@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-const repoModule = "github.com/caelyreth/incipit/"
+const repoModule = "github.com/TOKAMAK9000/violet/"
 
 // TestD14ImportBoundary checks the D14 dependency contract across the repo:
 //   - internal/editor/doc imports nothing internal.

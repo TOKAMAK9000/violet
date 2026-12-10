@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 	"github.com/egoist/mygo/ui"
 )
 

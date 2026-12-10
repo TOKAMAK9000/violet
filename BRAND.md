@@ -1,63 +1,8 @@
-### Incipit Brand Policy
+# Brand & Attribution Notice
 
-Copyright 2026 Yu (Caelyreth)
+Violet is a fork of [Incipit](https://github.com/caelyreth/incipit) under [AGPL-3.0-only](LICENSE).
 
-Incipit (`https://github.com/caelyreth/incipit`) is free software whose
-source code is licensed under [AGPL-3.0](/LICENSE). That license grants broad
-freedoms to run, study, modify, and redistribute the code, but it does not grant
-a license to the Incipit name or visual brand marks. This policy defines how
-those marks may and may not be used so users are never misled about where a
-release or service comes from.
-
-#### Covered Marks
-
-This policy covers:
-
-- The **Incipit** name when used in connection with desktop writing
-  software or related tools and services.
-- The Incipit wordmark, application icon, favicon, and associated visual
-  assets included in official releases or the repository.
-
-The artwork in [`assets/`](/assets) (the application icon's Icon Composer
-document and the images drawn from it) is Copyright 2026 Yu (Caelyreth), all
-rights reserved. It is not licensed under AGPL-3.0 with the source code. A
-modified version you distribute must replace it with artwork of its own.
-
-#### Permitted Uses
-
-You may use the Incipit name and marks for truthful, non-confusing
-reference without asking permission:
-
-- **Commentary and documentation:** Mentioning Incipit in reviews, articles,
-  tutorials, academic writing, or compatibility notes.
-- **Unmodified redistribution and packaging:** Distributing unmodified official
-  source or binary builds under the Incipit name, provided any third-party
-  packaging or distribution channel is clearly labeled as unofficial (for
-  example, "Unofficial Incipit package").
-- **Forks and derivative works:** You are welcome under AGPL-3.0 to fork and
-  modify the codebase. If you distribute a modified version, give your release
-  its own distinct product name, application icon, and favicon. You may
-  truthfully state that it is "based on Incipit" or "forked from Incipit"
-  with a link to `https://github.com/caelyreth/incipit`.
-- **Ecosystem integrations:** Plugins, themes, converters, or companion tools
-  may state that they work "for Incipit" or are "compatible with Incipit",
-  as long as they do not imply official endorsement or ship under a confusingly
-  similar product name.
-
-#### Disallowed Uses
-
-Unless you have explicit written permission, you may not:
-
-- Distribute a modified codebase or a separate product/service under the
-  **Incipit** name (alone or combined as "Incipit Pro", "Incipit Cloud",
-  and similar) or using the official Incipit icon or favicon.
-- Use the Incipit name or visual marks in a domain name, app store listing,
-  organization handle, or branding in a way that implies official status,
-  authorship, or endorsement.
-- Use the covered marks in commercial advertising or promotional material to
-  suggest partnership or sponsorship without prior approval.
-
-#### Questions and Permission
-
-For brand permissions, press inquiries, or questions about this policy, contact
-`incipit@elm.fm`.
+In compliance with upstream Incipit's brand policy:
+- This project uses its own distinct product name (**Violet**), bundle identifier (`io.github.tokamak9000.violet`), and original application artwork (`assets/violet.icon`).
+- All upstream Incipit proprietary visual brand assets (`assets/profile.icon`) and upstream update endpoints (`elm.fm`) have been removed.
+- This project is not affiliated with or endorsed by the Incipit project.

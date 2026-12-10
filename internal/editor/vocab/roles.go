@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"slices"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
 )
 
 // Edit is a semantic helper's result: primitive operations applied to a

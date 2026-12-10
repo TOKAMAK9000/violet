@@ -4,12 +4,12 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/caelyreth/incipit/internal/app/keymap"
+	"github.com/TOKAMAK9000/violet/internal/app/keymap"
 )
 
 func TestCategoryOrderAndMetadata(t *testing.T) {
 	t.Parallel()
-	if AllCategories != [...]Category{Appearance, Editor, Notebook, Updates, Keymap} {
+	if AllCategories != [...]Category{Appearance, Editor, Keymap} {
 		t.Fatalf("categories = %v", AllCategories)
 	}
 	for _, category := range AllCategories {

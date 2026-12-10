@@ -74,7 +74,7 @@ func repositoryRoot() (string, error) {
 	}
 	for {
 		data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
-		if err == nil && isModuleRoot(data, "github.com/caelyreth/incipit") {
+		if err == nil && isModuleRoot(data, "github.com/TOKAMAK9000/violet") {
 			return dir, nil
 		}
 		parent := filepath.Dir(dir)

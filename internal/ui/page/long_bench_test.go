@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/caelyreth/incipit/internal/editor/engine"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/caelyreth/incipit/internal/ui/theme"
+	"github.com/TOKAMAK9000/violet/internal/editor/engine"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/ui/theme"
 	"github.com/egoist/mygo/ui"
 )
 

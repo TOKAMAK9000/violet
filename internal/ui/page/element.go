@@ -4,16 +4,16 @@ import (
 	"math"
 	"time"
 
-	"github.com/caelyreth/incipit/internal/app/keymap"
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/policy"
-	"github.com/caelyreth/incipit/internal/editor/present"
-	"github.com/caelyreth/incipit/internal/editor/profile"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
-	"github.com/caelyreth/incipit/internal/ui/components"
-	"github.com/caelyreth/incipit/internal/ui/motion"
-	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/caelyreth/incipit/locales"
+	"github.com/TOKAMAK9000/violet/internal/app/keymap"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/policy"
+	"github.com/TOKAMAK9000/violet/internal/editor/present"
+	"github.com/TOKAMAK9000/violet/internal/editor/profile"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/ui/components"
+	"github.com/TOKAMAK9000/violet/internal/ui/motion"
+	"github.com/TOKAMAK9000/violet/internal/ui/theme"
+	"github.com/TOKAMAK9000/violet/locales"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 )
@@ -36,6 +36,9 @@ type Element struct {
 	// the view fades out there and at its top (edges.go), and a revealed
 	// caret's line stays clear of both.
 	Top, Bottom, Dock float32
+	// TransparentEdges skips painting opaque top/bottom edge fade masks so
+	// a custom background image behind the editor remains unobstructed.
+	TransparentEdges bool
 	// LayoutWidth fixes the wrapping viewport independently of animated
 	// bounds; Inset places its text within them. Zero follows the actual
 	// viewport, as a standalone editor does.
@@ -389,7 +392,11 @@ func (el *Element) View(c *ui.Context) {
 		box.HandleInput(func(ev ui.InputEvent) bool { return el.handle(ev, services) }).
 			TextCaret(el.caretInElement()).
 			Children(func() {
-				ui.Box(c).Key("page-content").Fill().Role(ui.RoleNone).Background(el.Theme.Surface.Page).
+				pageBG := el.Theme.Surface.Page
+				if el.TransparentEdges {
+					pageBG = ui.Transparent
+				}
+				ui.Box(c).Key("page-content").Fill().Role(ui.RoleNone).Background(pageBG).
 					Draw(func(p *ui.Painter, r ui.Rect) {
 						if build != el.builds || ed.closed {
 							return

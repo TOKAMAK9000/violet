@@ -1,10 +1,10 @@
 package settings
 
 import (
-	"github.com/caelyreth/incipit/internal/app/fonts"
-	"github.com/caelyreth/incipit/internal/app/keymap"
-	"github.com/caelyreth/incipit/internal/editor/policy"
-	"github.com/caelyreth/incipit/locales"
+	"github.com/TOKAMAK9000/violet/internal/app/fonts"
+	"github.com/TOKAMAK9000/violet/internal/app/keymap"
+	"github.com/TOKAMAK9000/violet/internal/editor/policy"
+	"github.com/TOKAMAK9000/violet/locales"
 )
 
 // Category is one top-level settings page.
@@ -19,7 +19,7 @@ const (
 )
 
 // AllCategories is display order.
-var AllCategories = [...]Category{Appearance, Editor, Notebook, Updates, Keymap}
+var AllCategories = [...]Category{Appearance, Editor, Keymap}
 
 // Key names the category where the field's query does, $in:Keymap, and
 // in its sections' identities, in every language.

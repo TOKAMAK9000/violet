@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
 )
 
 func TestTagsAreHashesStartingWords(t *testing.T) {

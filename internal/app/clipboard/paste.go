@@ -3,10 +3,10 @@ package clipboard
 import (
 	"strings"
 
-	"github.com/caelyreth/incipit/internal/app/html"
-	"github.com/caelyreth/incipit/internal/app/markdown"
-	"github.com/caelyreth/incipit/internal/editor/profile"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/app/html"
+	"github.com/TOKAMAK9000/violet/internal/app/markdown"
+	"github.com/TOKAMAK9000/violet/internal/editor/profile"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 )
 
 // The clipboard formats a paste reads besides Format, as the system names

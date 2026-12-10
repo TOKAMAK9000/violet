@@ -3,7 +3,7 @@ package page
 import (
 	"time"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -192,7 +192,7 @@ func (el *Element) closing(u *unitLayout) (*unitLayout, float32) {
 // veil fades what is drawn under it into the page: a surface opening or
 // closing shows at a, its text and fill alike.
 func (el *Element) veil(p *ui.Painter, r ui.Rect, a float32) {
-	if a < 0.999 {
+	if a < 0.999 && !el.TransparentEdges {
 		p.Fill(r, el.Theme.Surface.Page.Alpha(1-a), 0)
 	}
 }

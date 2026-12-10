@@ -3,7 +3,7 @@ package keymap
 import (
 	"testing"
 
-	"github.com/caelyreth/incipit/internal/app/phrases"
+	"github.com/TOKAMAK9000/violet/internal/app/phrases"
 )
 
 // Every app command names its label by a message the catalog holds, read

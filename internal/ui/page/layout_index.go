@@ -3,8 +3,8 @@ package page
 import (
 	"math"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/present"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/present"
 	"github.com/clipperhouse/uax29/v2/graphemes"
 	"github.com/egoist/mygo/ui"
 )

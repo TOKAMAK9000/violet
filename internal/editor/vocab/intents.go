@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
 )
 
 // IntentKind is the kind of an intent. The primitives below are the

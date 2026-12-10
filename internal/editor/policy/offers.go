@@ -3,7 +3,7 @@ package policy
 import (
 	"slices"
 
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 )
 
 // A command a policy declares may be offered (vocab.OfferGroup): put

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/caelyreth/incipit/internal/ui/motion"
+	"github.com/TOKAMAK9000/violet/internal/ui/motion"
 	"github.com/egoist/mygo/ui"
 )
 

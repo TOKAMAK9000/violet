@@ -21,11 +21,12 @@ import (
 
 // shownFrom are the folders whose code shows things, from the repository's
 // root.
-var shownFrom = []string{"internal/ui", "internal/app/keymap", "internal/app/settings", "internal/app/workspace", "internal/app/fonts", "internal/app/phrases", "internal/text/query", "internal/app/export"}
+var shownFrom = []string{"internal/ui", "internal/app/keymap", "internal/app/settings", "internal/app/folder", "internal/app/fonts", "internal/app/phrases", "internal/text/query", "internal/app/export"}
 
 // sameInEveryLanguage are the strings shown as they are in every language.
 var sameInEveryLanguage = map[string]string{
-	"Incipit":         "the app's name",
+	"Violet":            "the app's name",
+	"PDF":               "the Portable Document Format acronym",
 	"Noto Serif":        "a font family's name",
 	"Noto Sans":         "a font family's name",
 	"NewCMMath-Book":    "a font's name",

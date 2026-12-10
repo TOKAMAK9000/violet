@@ -2,18 +2,17 @@ package manifest
 
 import (
 	"fmt"
-	"io"
 	"math/rand/v2"
 	"os"
-	"path/filepath"
 	"strconv"
 	"testing"
 
-	"github.com/caelyreth/incipit/internal/app/storage"
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/editor/engine"
-	"github.com/caelyreth/incipit/internal/editor/profile"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/app/folder"
+	"github.com/TOKAMAK9000/violet/internal/app/markdown"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/engine"
+	"github.com/TOKAMAK9000/violet/internal/editor/profile"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 )
 
 // The invariants again, from documents typing seldom builds: the shapes a
@@ -170,60 +169,33 @@ func catalogIntent(t *testing.T) func(*rand.Rand, *engine.Engine) vocab.Intent {
 	return commandIntent(commands)
 }
 
-// TestANotebooksPagesKeepTheInvariants runs traces from every page of the
-// notebook INCIPIT_NOTEBOOK names, as they are: the shapes months of
-// writing left. The notebook is copied first; opening takes a backup.
-func TestANotebooksPagesKeepTheInvariants(t *testing.T) {
-	src := os.Getenv("INCIPIT_NOTEBOOK")
+// TestAWorkspaceFilesKeepTheInvariants runs traces from every Markdown file in
+// the folder VIOLET_FOLDER names.
+func TestAWorkspaceFilesKeepTheInvariants(t *testing.T) {
+	src := os.Getenv("VIOLET_FOLDER")
 	if src == "" {
-		t.Skip("INCIPIT_NOTEBOOK names no notebook")
+		t.Skip("VIOLET_FOLDER names no folder")
 	}
-	dir := t.TempDir()
-	for _, name := range []string{"notebook.db", "notebook.db-wal", "notebook.db-shm"} {
-		if err := copyFile(filepath.Join(src, name), filepath.Join(dir, name)); err != nil && !os.IsNotExist(err) {
-			t.Fatal(err)
-		}
-	}
-	store, err := storage.Open(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer store.Close()
-	contents, err := store.Load()
+	tree, err := folder.Scan(src)
 	if err != nil {
 		t.Fatal(err)
 	}
 	draw := catalogIntent(t)
-	for _, page := range contents.Pages {
-		snap, err := store.LoadPage(page.Key, profile.Schema(), doc.NewInterner())
+	for _, entry := range folder.CollectFiles(tree) {
+		raw, err := folder.ReadMarkdown(entry.Path)
 		if err != nil {
-			t.Errorf("page %d: %v", page.Key, err)
+			t.Errorf("file %s: %v", entry.RelPath, err)
 			continue
 		}
-		if snap == nil {
+		snap, _, err := markdown.LoadDocument(1, 1, doc.NewInterner(), raw, folder.MarkdownOptions(entry.Path))
+		if err != nil {
+			t.Errorf("parse %s: %v", entry.RelPath, err)
 			continue
 		}
 		for seed := range 4 {
-			t.Run(fmt.Sprintf("page%d/%d", page.Key, seed), func(t *testing.T) {
+			t.Run(fmt.Sprintf("%s/%d", entry.RelPath, seed), func(t *testing.T) {
 				runTraceFrom(t, uint64(seed), 80, snap, draw)
 			})
 		}
 	}
-}
-
-func copyFile(from, to string) error {
-	in, err := os.Open(from)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	out, err := os.Create(to)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
-		return err
-	}
-	return out.Close()
 }

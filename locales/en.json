@@ -18,27 +18,27 @@
     "description": "A setting: the writing line stays near the page's center."
   },
   "typewriterModeDescription": "Keep the writing line near the center of the page.",
-  "commandNewSheet": "New Sheet",
+  "commandNewSheet": "New File",
   "@commandNewSheet": {
     "description": "A command: writes a new sheet."
   },
-  "commandNextSheet": "Next Sheet",
+  "commandNextSheet": "Next Tab",
   "@commandNextSheet": {
     "description": "A command: goes to the next sheet on the desk."
   },
-  "commandPreviousSheet": "Previous Sheet",
+  "commandPreviousSheet": "Previous Tab",
   "@commandPreviousSheet": {
     "description": "A command: goes to the previous sheet on the desk."
   },
-  "commandCloseSheet": "Close Sheet",
+  "commandCloseSheet": "Close Tab",
   "@commandCloseSheet": {
     "description": "A command: closes the sheet in front."
   },
-  "commandCloseOtherSheets": "Close Other Sheets",
+  "commandCloseOtherSheets": "Close Other Tabs",
   "@commandCloseOtherSheets": {
     "description": "A command: closes every sheet but the one in front."
   },
-  "commandSplitSheet": "Split Sheet",
+  "commandSplitSheet": "Split Pane",
   "@commandSplitSheet": {
     "description": "A command: opens the sheet in front in a second column."
   },
@@ -46,7 +46,7 @@
   "@commandShowFormatting": {
     "description": "A command: shows the selection's formatting tools."
   },
-  "commandGoToSheet": "Go to Sheet",
+  "commandGoToSheet": "Quick Open",
   "@commandGoToSheet": {
     "description": "A command: finds a sheet by its words and goes to it."
   },
@@ -70,7 +70,7 @@
   "@commandExport": {
     "description": "Command: export the sheet in front, or the group or sheet selected, as files"
   },
-  "commandSheetInfo": "Sheet Info",
+  "commandSheetInfo": "File Info",
   "@commandSheetInfo": {
     "description": "A command, and the title of what it shows: all that is known of a sheet, as when it was made, changed and viewed."
   },
@@ -218,26 +218,26 @@
     "description": "A group of keyboard shortcuts: those acting on the page."
   },
   "scopeEditingDescription": "Write, move and select on the page.",
-  "scopeSheets": "Sheets",
+  "scopeSheets": "Files",
   "@scopeSheets": {
     "description": "A group of keyboard shortcuts: making, finding, switching and closing sheets."
   },
-  "scopeSheetsDescription": "Make, find, switch and close sheets.",
-  "scopeLibrary": "Library",
+  "scopeSheetsDescription": "Create, find, switch and close files.",
+  "scopeLibrary": "Workspace",
   "@scopeLibrary": {
     "description": "A group of keyboard shortcuts: those acting on the field and its groups."
   },
-  "scopeLibraryDescription": "File, rename and trash what the field shows, and go between places.",
+  "scopeLibraryDescription": "Organize, rename and trash files in the folder.",
   "scopeView": "View",
   "@scopeView": {
     "description": "A group of keyboard shortcuts: what the window shows."
   },
-  "scopeViewDescription": "Change what the window shows around your sheet.",
+  "scopeViewDescription": "Change what the window shows around your document.",
   "scopeApp": "App",
   "@scopeApp": {
     "description": "A group of keyboard shortcuts: the app's own tools."
   },
-  "scopeAppDescription": "Open Incipit's own tools.",
+  "scopeAppDescription": "Open Violet's own tools.",
   "typeface": "Typeface",
   "@typeface": {
     "description": "A section of Settings: the fonts the prose is set in."
@@ -374,9 +374,9 @@
   },
   "interface": "Interface",
   "@interface": {
-    "description": "A section of Settings: how Incipit's own windows look and read, apart from the sheets."
+    "description": "A section of Settings: how Violet's own windows look and read, apart from the sheets."
   },
-  "interfaceDescription": "The colors, size and language of Incipit's own windows; sheets keep theirs.",
+  "interfaceDescription": "Colors, size and language of Violet.",
   "interfaceKeywords": "Theme Colors Starfield Daybreak Dark Light UI Font Size Language Translation Locale",
   "@interfaceKeywords": {
     "description": "Words Settings' search finds the Interface section by, beside its title and description: add the language's own, and keep these."
@@ -461,7 +461,7 @@
   "@removeTheme": {
     "description": "Accessible label for deleting a custom theme."
   },
-  "themeFiles": "Incipit theme files",
+  "themeFiles": "Violet theme files",
   "@themeFiles": {
     "description": "File filter label in native open/save dialogs for JSON theme files."
   },
@@ -555,9 +555,9 @@
   },
   "menus": "Menus",
   "@menus": {
-    "description": "Settings › Appearance › Interface, macOS only: whether menus are the system's or Incipit's own."
+    "description": "Settings › Appearance › Interface, macOS only: whether menus are the system's or Violet's own."
   },
-  "menusDescription": "Native, or Incipit's own, as on Windows and Linux.",
+  "menusDescription": "Native, or Violet's own, as on Windows and Linux.",
   "@menusDescription": {
     "description": "Explains the Menus choice."
   },
@@ -565,9 +565,9 @@
   "@menusNative": {
     "description": "The Menus choice that shows menus as macOS draws them; the default."
   },
-  "menusIncipit": "Incipit",
+  "menusIncipit": "Violet",
   "@menusIncipit": {
-    "description": "The Menus choice that has Incipit draw its own menus. The app's name."
+    "description": "The Menus choice that has Violet draw its own menus. The app's name."
   },
   "uiFontSize": "UI Font Size",
   "@uiFontSize": {
@@ -793,7 +793,7 @@
   "@sheetLeftClosed": {
     "description": "A notice's title at launch, after the app quit while opening a sheet."
   },
-  "sheetLeftClosedDescription": "Incipit quit while opening “{title}”, so it was not opened again this time. Open it when you're ready.",
+  "sheetLeftClosedDescription": "Violet quit while opening “{title}”, so it was not opened again this time. Open it when you're ready.",
   "@sheetLeftClosedDescription": {
     "description": "Under A sheet was left closed; title is the sheet's title."
   },
@@ -1625,7 +1625,7 @@
   "@language": {
     "description": "A setting: the language the app is shown in."
   },
-  "languageDescription": "Menus, settings and notices. Sheets keep the words they are written in.",
+  "languageDescription": "Menus, settings and notices.",
   "languageSystem": "System",
   "@languageSystem": {
     "description": "The choice of the system's languages."
@@ -2966,7 +2966,7 @@
   "@lengthOver": {
     "description": "A step of the list sorted by length."
   },
-  "errorPermission": "Incipit isn't allowed to use the file. Check its permissions.",
+  "errorPermission": "Violet isn't allowed to use the file. Check its permissions.",
   "@errorPermission": {
     "description": "Under a notice: why it failed."
   },
@@ -2982,11 +2982,11 @@
   "@errorNotebookClosed": {
     "description": "Under a notice: why it failed."
   },
-  "errorNotebookLocked": "The notebook is open in another Incipit window.",
+  "errorNotebookLocked": "The notebook is open in another Violet window.",
   "@errorNotebookLocked": {
     "description": "Under a notice: why it failed."
   },
-  "errorMediaFormat": "It isn't a picture Incipit can show.",
+  "errorMediaFormat": "It isn't a picture Violet can show.",
   "@errorMediaFormat": {
     "description": "Under a notice: why a picture could not be added."
   },
@@ -3394,7 +3394,7 @@
   "@menuSpelling": {
     "description": "A submenu of Edit in the menu bar, as macOS apps have."
   },
-  "onboardingTitle": "Welcome to Incipit",
+  "onboardingTitle": "Welcome to Violet",
   "@onboardingTitle": {
     "description": "The onboarding window's title, shown on first launch."
   },
@@ -3404,7 +3404,7 @@
   },
   "onboardingWelcomeHeadline": "Where every page begins",
   "@onboardingWelcomeHeadline": {
-    "description": "Onboarding, cover: opening epigraph directly beneath the Incipit wordmark, echoing the Latin word's meaning (\"here begins\")."
+    "description": "Onboarding, cover: opening epigraph directly beneath the Violet wordmark, echoing the Latin word's meaning (\"here begins\")."
   },
   "onboardingBegin": "Begin",
   "@onboardingBegin": {
@@ -3426,7 +3426,7 @@
   "@onboardingNotebookNew": {
     "description": "Onboarding, notebook page: the folder chosen holds no notebook yet."
   },
-  "onboardingNotebookFound": "A notebook is already here. Incipit will open it as it is.",
+  "onboardingNotebookFound": "A notebook is already here. Violet will open it as it is.",
   "@onboardingNotebookFound": {
     "description": "Onboarding, notebook page: the folder chosen already holds a notebook."
   },
@@ -3610,7 +3610,7 @@
   },
   "onboardingMenusIncipitCaption": "Drawn to match the page.",
   "@onboardingMenusIncipitCaption": {
-    "description": "Onboarding: explains Incipit's own menus."
+    "description": "Onboarding: explains Violet's own menus."
   },
   "onboardingDoneHeadline": "Ready to write.",
   "@onboardingDoneHeadline": {
@@ -3628,28 +3628,28 @@
   "@categoryUpdates": {
     "description": "A category of Settings: software updates."
   },
-  "categoryUpdatesDescription": "Keep Incipit current and choose how updates arrive.",
+  "categoryUpdatesDescription": "Keep Violet current and choose how updates arrive.",
   "updatesKeywords": "Updates Upgrade Check Download Install Automatic Channel Stable Beta Release Notes Restart Version Refresh",
   "updatesVersionSection": "Version",
   "updatesVersionDescription": "Current build status, release notes, and ready-to-install updates.",
-  "updatesAppVersion": "Incipit {version}",
+  "updatesAppVersion": "Violet {version}",
   "@updatesAppVersion": {
-    "description": "Heading showing Incipit with its version number."
+    "description": "Heading showing Violet with its version number."
   },
   "updatesCurrentVersion": "Version {version}",
   "@updatesCurrentVersion": {
     "description": "Subtitle showing the installed version."
   },
   "updatesChecking": "Checking for updates…",
-  "updatesUpToDate": "Incipit is up to date.",
+  "updatesUpToDate": "Violet is up to date.",
   "updatesUpToDateTitle": "Up to Date",
-  "updatesAvailableTitle": "Incipit {version} is Available",
+  "updatesAvailableTitle": "Violet {version} is Available",
   "updatesAvailablePrompt": "Ready to download and install.",
-  "updatesDownloading": "Downloading Incipit {version}… {percent}%",
+  "updatesDownloading": "Downloading Violet {version}… {percent}%",
   "updatesDownloadProgress": "{done} of {total}",
   "updatesInstalling": "Verifying signature and preparing update…",
-  "updatesReadyTitle": "Incipit {version} is Ready to Install",
-  "updatesReadyDescription": "Restart Incipit to finish updating.",
+  "updatesReadyTitle": "Violet {version} is Ready to Install",
+  "updatesReadyDescription": "Restart Violet to finish updating.",
   "updatesErrorTitle": "Update Failed",
   "updatesCheckErrorTitle": "Couldn’t Check for Updates",
   "updatesInstallErrorTitle": "Couldn’t Install Update",
@@ -3669,9 +3669,9 @@
   "updatesReleaseNotes": "Release Notes",
   "updatesManualRequired": "This release requires a newer system version or manual installer.",
   "updatesPreferencesSection": "Preferences",
-  "updatesPreferencesDescription": "Choose whether Incipit checks and prepares updates automatically.",
+  "updatesPreferencesDescription": "Choose whether Violet checks and prepares updates automatically.",
   "updatesAutomaticChecks": "Check automatically",
-  "updatesAutomaticChecksDescription": "Check daily in the background for new Incipit releases.",
+  "updatesAutomaticChecksDescription": "Check daily in the background for new Violet releases.",
   "updatesAutomaticDownloads": "Download automatically",
   "updatesAutomaticDownloadsDescription": "Verify and prepare new updates quietly so they are ready on restart.",
   "updatesChannel": "Update channel",
@@ -3679,8 +3679,8 @@
   "updatesChannelRelease": "Release",
   "updatesChannelPrerelease": "Pre-release",
   "updatesUnavailableDev": "Self-update is turned off in development builds.",
-  "updatesUnavailableTranslocated": "Move Incipit into your Applications folder to enable automatic updates.",
-  "updatesUnavailableReadOnly": "Incipit cannot update from a read-only disk or volume.",
+  "updatesUnavailableTranslocated": "Move Violet into your Applications folder to enable automatic updates.",
+  "updatesUnavailableReadOnly": "Violet cannot update from a read-only disk or volume.",
   "updatesUnavailableUnconfigured": "Update feed is not configured for this build.",
   "updatesUnavailablePackage": "Updates for this installation are managed outside the app.",
   "updateInstallFailed": "Previous update failed to replace the app",
@@ -3706,7 +3706,7 @@
   "notebookBackupsCount": "{count, plural, one {# verified backup kept locally.} other {# verified backups kept locally.}}",
   "notebookBackupsNone": "No automatic backups yet.",
   "notebookChangedTitle": "Notebook folder updated",
-  "notebookChangedDescription": "Relaunch Incipit to open the notebook at the new location.",
+  "notebookChangedDescription": "Relaunch Violet to open the notebook at the new location.",
   "unsavedOnQuitTitle": "Couldn’t save your notebook",
   "unsavedOnQuitMessage": "Pending edits could not be written ({reason}). Quitting now will discard them.",
   "keepOpen": "Keep Open",
@@ -3721,5 +3721,25 @@
   "settingsVersionNewer": "Saved settings are from a newer version",
   "settingsVersionNewerDescription": "Using defaults for this session without overwriting your saved preferences.",
   "onboardingOpening": "Opening…",
-  "commandCloseWindow": "Close Window"
+  "commandCloseWindow": "Close Window",
+  "violetOpenFolder": "Open Folder",
+  "violetRecentFolders": "Recent Folders",
+  "violetNewFile": "New File",
+  "violetNewFolder": "New Folder",
+  "violetToggleSidebar": "Toggle Sidebar",
+  "violetQuickOpen": "Quick Open",
+  "violetFilterFiles": "Filter…",
+  "violetSplitPane": "Split View",
+  "violetExportPDF": "Export PDF",
+  "violetWallpaper": "Wallpaper",
+  "violetChooseImage": "Choose…",
+  "violetRemoveImage": "Remove",
+  "violetOpacity": "Opacity",
+  "violetMovedToTrash": "Moved “{name}” to Trash",
+  "violetSave": "Save",
+  "violetRename": "Rename",
+  "violetMoveToTrash": "Move to Trash",
+  "violetRevealInFinder": "Reveal in Finder",
+  "violetOpenInSplit": "Open in Split",
+  "violetNoMatches": "No matches"
 }

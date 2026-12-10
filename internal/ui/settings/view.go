@@ -3,10 +3,10 @@ package settings
 import (
 	"strings"
 
-	appsettings "github.com/caelyreth/incipit/internal/app/settings"
-	"github.com/caelyreth/incipit/internal/ui/components"
-	"github.com/caelyreth/incipit/internal/ui/theme"
-	"github.com/caelyreth/incipit/locales"
+	appsettings "github.com/TOKAMAK9000/violet/internal/app/settings"
+	"github.com/TOKAMAK9000/violet/internal/ui/components"
+	"github.com/TOKAMAK9000/violet/internal/ui/theme"
+	"github.com/TOKAMAK9000/violet/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -61,10 +61,6 @@ func (s *State) appendSections(out []Section, category appsettings.Category, que
 				add(card.ID, card.Title, s.spell(card.Description), func() bool { return query == "" || s.policyMatches(card, query) })
 			}
 		}
-	case appsettings.Notebook:
-		s.notebookSections(add, only, query)
-	case appsettings.Updates:
-		s.updatesSections(add, only, query)
 	case appsettings.Keymap:
 		if len(s.customized()) > 0 && s.Key == "" {
 			add(changedKey, locales.ResetKeys(), locales.ResetKeysDescription(), func() bool {
@@ -101,10 +97,6 @@ func (s *State) SectionView(c *ui.Context, semantic theme.Theme, id, words strin
 					s.appearanceSection(c, semantic, sec)
 				case appsettings.Editor:
 					s.editorSection(c, semantic, sec.Key, query)
-				case appsettings.Notebook:
-					s.notebookSection(c, semantic, sec)
-				case appsettings.Updates:
-					s.updatesSection(c, semantic, sec)
 				case appsettings.Keymap:
 					s.keymapSection(c, semantic, sec, query)
 				}

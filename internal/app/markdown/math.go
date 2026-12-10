@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"strings"
 
-	"github.com/caelyreth/incipit/internal/editor/profile"
+	"github.com/TOKAMAK9000/violet/internal/editor/profile"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/parser"

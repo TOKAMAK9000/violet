@@ -5,9 +5,9 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/caelyreth/incipit/internal/app/manifest"
-	"github.com/caelyreth/incipit/internal/app/phrases"
-	"github.com/caelyreth/incipit/internal/editor/policy"
+	"github.com/TOKAMAK9000/violet/internal/app/manifest"
+	"github.com/TOKAMAK9000/violet/internal/app/phrases"
+	"github.com/TOKAMAK9000/violet/internal/editor/policy"
 )
 
 // The Editor page is the program's catalog: a card per policy, its switch

@@ -4,12 +4,11 @@
 package settings
 
 import (
-	"github.com/caelyreth/incipit/internal/app/keymap"
-	appsettings "github.com/caelyreth/incipit/internal/app/settings"
-	"github.com/caelyreth/incipit/internal/app/themes"
-	appupdater "github.com/caelyreth/incipit/internal/app/updater"
-	"github.com/caelyreth/incipit/internal/ui/components"
-	"github.com/caelyreth/incipit/internal/ui/theme"
+	"github.com/TOKAMAK9000/violet/internal/app/keymap"
+	appsettings "github.com/TOKAMAK9000/violet/internal/app/settings"
+	"github.com/TOKAMAK9000/violet/internal/app/themes"
+	"github.com/TOKAMAK9000/violet/internal/ui/components"
+	"github.com/TOKAMAK9000/violet/internal/ui/theme"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -58,28 +57,6 @@ type State struct {
 	Languages   []string
 	Language    string
 	SetLanguage func(tag string)
-
-	// Updates holds the current updater state and callbacks wired to the
-	// background updater service.
-	Updates                appupdater.Snapshot
-	UpdateCheck            func()
-	UpdateDownload         func()
-	UpdateCancel           func()
-	UpdateSkip             func()
-	UpdateRestart          func()
-	UpdateSetAutoChecks    func(bool)
-	UpdateSetAutoDownloads func(bool)
-	UpdateSetChannel       func(string)
-	UpdateOpenURL          func(string)
-
-	// Notebook holds the active notebook location, verified backups, and
-	// user actions for revealing, relocating, or restoring a backup.
-	NotebookRoot   string
-	PendingRoot    string
-	Backups        []BackupOption
-	RevealNotebook func()
-	ChangeNotebook func()
-	RestoreBackup  func(BackupOption)
 
 	// In any section, the command whose shortcut is being recorded and the
 	// row or sentence it was started from, and a recorded shortcut another

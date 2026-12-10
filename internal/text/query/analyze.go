@@ -5,7 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/caelyreth/incipit/internal/text/wordseg"
+	"github.com/TOKAMAK9000/violet/internal/text/wordseg"
 	"golang.org/x/text/unicode/norm"
 )
 

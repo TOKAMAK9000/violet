@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/caelyreth/incipit/assets"
+	"github.com/TOKAMAK9000/violet/assets"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/shader"
 )

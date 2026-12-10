@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/caelyreth/incipit/locales"
+	"github.com/TOKAMAK9000/violet/locales"
 )
 
 var reference = regexp.MustCompile(`\{[A-Za-z0-9.]+\}`)

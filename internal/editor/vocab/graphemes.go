@@ -3,7 +3,7 @@ package vocab
 import (
 	"unicode/utf8"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
 	"github.com/clipperhouse/uax29/v2/graphemes"
 )
 

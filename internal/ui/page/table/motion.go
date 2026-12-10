@@ -1,8 +1,8 @@
 package table
 
 import (
-	"github.com/caelyreth/incipit/internal/editor/doc"
-	"github.com/caelyreth/incipit/internal/ui/components"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/ui/components"
 )
 
 // How a table's controls move: each value a spring in the page's store

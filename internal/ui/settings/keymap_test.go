@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/caelyreth/incipit/internal/app/keymap"
-	appsettings "github.com/caelyreth/incipit/internal/app/settings"
-	"github.com/caelyreth/incipit/internal/ui/components"
+	"github.com/TOKAMAK9000/violet/internal/app/keymap"
+	appsettings "github.com/TOKAMAK9000/violet/internal/app/settings"
+	"github.com/TOKAMAK9000/violet/internal/ui/components"
 	"github.com/egoist/mygo/ui"
 )
 

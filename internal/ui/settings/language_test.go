@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	appsettings "github.com/caelyreth/incipit/internal/app/settings"
+	appsettings "github.com/TOKAMAK9000/violet/internal/app/settings"
 	"github.com/egoist/mygo/ui"
 )
 

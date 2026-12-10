@@ -3,8 +3,8 @@ package components
 import (
 	"time"
 
-	"github.com/caelyreth/incipit/internal/ui/motion"
-	"github.com/caelyreth/incipit/internal/ui/theme"
+	"github.com/TOKAMAK9000/violet/internal/ui/motion"
+	"github.com/TOKAMAK9000/violet/internal/ui/theme"
 	"github.com/egoist/mygo/ui"
 )
 

@@ -4,10 +4,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/caelyreth/incipit/internal/app/manifest"
-	"github.com/caelyreth/incipit/internal/editor/policies/notation"
-	"github.com/caelyreth/incipit/internal/editor/policy"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/app/manifest"
+	"github.com/TOKAMAK9000/violet/internal/editor/policies/notation"
+	"github.com/TOKAMAK9000/violet/internal/editor/policy"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 )
 
 // At every stop of a page, among the glyphs notation draws as well as in

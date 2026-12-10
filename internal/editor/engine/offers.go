@@ -1,8 +1,8 @@
 package engine
 
 import (
-	"github.com/caelyreth/incipit/internal/editor/policy"
-	"github.com/caelyreth/incipit/internal/editor/vocab"
+	"github.com/TOKAMAK9000/violet/internal/editor/policy"
+	"github.com/TOKAMAK9000/violet/internal/editor/vocab"
 )
 
 // Offered is a command offered for a view's selection (policy.Offer): the

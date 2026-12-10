@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/caelyreth/incipit/internal/editor/doc"
+	"github.com/TOKAMAK9000/violet/internal/editor/doc"
 )
 
 // --- slices -----------------------------------------------------------
