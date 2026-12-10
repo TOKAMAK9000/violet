@@ -28,9 +28,6 @@ func TestARangeGuideBracketsWhatItWouldSelect(t *testing.T) {
 	}
 	el.Editor.Do(vocab.SelectScope{}, time.Unix(1000, 0))
 	tt.Frame()
-	tt.Advance(time.Second)
-	el.Editor.Do(vocab.SelectScope{}, time.Unix(1001, 0))
-	tt.Frame()
 	pl := el.Editor.layout
 	from, _, _ := pl.span(selectionCovers(el.Editor.deco.Paints))
 	if y := el.springs.value(guideKey("core.selectAll", "y", placeValue)); y != from.Y {
@@ -47,6 +44,32 @@ func TestARangeGuideBracketsWhatItWouldSelect(t *testing.T) {
 	}
 	if v := el.springs.value(guideKey("core.selectAll", "shown", shareValue)); v < 0.99 {
 		t.Fatalf("the bracket shows %v", v)
+	}
+}
+
+func TestSelectAllSelectsEntireDocumentOnFirstPress(t *testing.T) {
+	el := newElement(t)
+	typeText(el, "# Heading")
+	el.Editor.Do(vocab.Break{}, time.Unix(900, 0))
+	typeText(el, "Second paragraph.")
+	el.Editor.Do(vocab.Break{}, time.Unix(901, 0))
+	typeText(el, "Third line.")
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Box(c).Fill().Background(el.Theme.Surface.Page).Children(func() { el.View(c) })
+	}, 900, 360)
+	el.Focus()
+	tt.Frame()
+	tt.Command("selectAll")
+	tt.Frame()
+
+	el.Editor.Do(vocab.Delete{Unit: vocab.ByGrapheme, Dir: vocab.Backward}, time.Unix(903, 0))
+	snap := el.Editor.Engine.Snapshot()
+	if got := snap.Root().Slot(0).Len(); got != 1 {
+		t.Fatalf("after Select All + Delete, child count = %d, want 1 empty paragraph", got)
+	}
+	if got := snap.Root().Slot(0).Child(0).Slot(0).Content().Text(); got != "" {
+		t.Fatalf("after Select All + Delete, text = %q, want empty", got)
 	}
 }
 

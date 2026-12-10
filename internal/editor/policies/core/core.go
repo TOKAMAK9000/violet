@@ -52,6 +52,7 @@ var Policy = policy.Define(policy.CoreID, func(p *policy.P) {
 	policy.On(p, "leave", policy.Intent[vocab.Leave](), in, swallow).Any()
 	policy.On(p, "return", policy.Intent[vocab.Return](), in, swallow).Any()
 	policy.On(p, "select-scope", policy.Intent[vocab.SelectScope](), in, selectAll).Any()
+	policy.On(p, "select-all", policy.Intent[vocab.SelectAll](), in, selectAllPage).Any()
 	policy.On(p, "dismiss", policy.Intent[vocab.Dismiss](), in, dismiss).Any()
 
 	policy.On(p, "move-node", policy.Intent[vocab.MoveNode](), in, moveNode).Any()
@@ -95,7 +96,7 @@ type command struct {
 var commands = []command{
 	{"core.undo", "commands.undo", vocab.Undo{}, policy.SystemKey("primary+z")},
 	{"core.redo", "commands.redo", vocab.Redo{}, policy.SystemKey("shift+primary+z")},
-	{"core.selectAll", "commands.selectAll", vocab.SelectScope{}, policy.SystemKey("primary+a")},
+	{"core.selectAll", "commands.selectAll", vocab.SelectAll{}, policy.SystemKey("primary+a")},
 
 	{"core.left", "commands.left", vocab.Move{Unit: vocab.ByGrapheme, Dir: vocab.Backward}, nil},
 	{"core.right", "commands.right", vocab.Move{Unit: vocab.ByGrapheme, Dir: vocab.Forward}, nil},
@@ -672,15 +673,25 @@ func compose(c *policy.Ctx, in vocab.Compose, _ policy.At[doc.SlotRef]) policy.R
 
 // selectAll selects the page's text, from its first stop to its last.
 func selectAll(c *policy.Ctx, _ vocab.SelectScope, _ policy.At[doc.SlotRef]) policy.Result {
-	// The scopes policy grows the selection from the innermost scope
-	// outward; core's fallback is the page when that policy is not enabled.
+	return selectPage(c)
+}
+
+func selectAllPage(c *policy.Ctx, _ vocab.SelectAll, _ policy.At[doc.SlotRef]) policy.Result {
+	return selectPage(c)
+}
+
+func selectPage(c *policy.Ctx) policy.Result {
 	stops := c.Stops()
 	first, ok1 := stops.Edge(vocab.Backward)
 	last, ok2 := stops.Edge(vocab.Forward)
 	if !ok1 || !ok2 {
 		return policy.Swallow
 	}
-	return policy.Select(doc.TextRange(first, last))
+	target := doc.TextRange(first, last)
+	if c.Selection() == target {
+		return policy.Swallow
+	}
+	return policy.Select(target)
 }
 
 // dismiss collapses the selection to its head and ends a composition.

@@ -200,8 +200,12 @@ type (
 	Leave       struct{}
 	Return      struct{}
 	SelectScope struct{}
+	SelectAll   struct{}
 	Dismiss     struct{}
 )
+
+// IntentSelectAll selects the entire document directly.
+var IntentSelectAll = NewIntentKind("SelectAll")
 
 // MoveNode moves a node to a position, as a drag does.
 type MoveNode struct {
@@ -239,6 +243,7 @@ func (Place) Kind() IntentKind             { return IntentPlace }
 func (Leave) Kind() IntentKind             { return IntentLeave }
 func (Return) Kind() IntentKind            { return IntentReturn }
 func (SelectScope) Kind() IntentKind       { return IntentSelectScope }
+func (SelectAll) Kind() IntentKind         { return IntentSelectAll }
 func (Dismiss) Kind() IntentKind           { return IntentDismiss }
 func (MoveNode) Kind() IntentKind          { return IntentMoveNode }
 func (Timer) Kind() IntentKind             { return IntentTimer }

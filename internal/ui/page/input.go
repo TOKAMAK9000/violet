@@ -27,7 +27,7 @@ import (
 var menuIntents = map[string]vocab.Intent{
 	"cut":           vocab.Cut{},
 	"paste":         vocab.Paste{},
-	"selectAll":     vocab.SelectScope{},
+	"selectAll":     vocab.SelectAll{},
 	"undo":          vocab.Undo{},
 	"redo":          vocab.Redo{},
 	"delete":        vocab.Delete{Unit: vocab.ByGrapheme, Dir: vocab.Backward},
