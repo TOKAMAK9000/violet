@@ -6,9 +6,9 @@ type PresentationState struct {
 	Typewriter bool
 }
 
-// DefaultPresentation matches Incipit: motion on, typewriter off.
+// DefaultPresentation enables motion and typewriter scrolling by default.
 func DefaultPresentation() PresentationState {
-	return PresentationState{Motion: true}
+	return PresentationState{Motion: true, Typewriter: true}
 }
 
 func (s PresentationState) Get(mode Presentation) bool {

@@ -70,15 +70,19 @@ func (d *openDoc) closeEditors() {
 	}
 }
 
-// openFile opens (or focuses) path in the primary editor pane.
+// openFile opens (or focuses) path in the target editor pane.
+// If inSplit is true, path opens in the right split pane and focuses it;
+// otherwise it opens in whichever pane is currently focused.
 func (a *App) openFile(path string, inSplit bool) {
 	clean := filepath.Clean(path)
+	targetRight := (inSplit || (a.splitPath != "" && a.splitFocused)) && a.activePath != ""
+
 	if existing := a.findOpenDoc(clean); existing != nil {
-		if inSplit && a.activePath != "" && a.activePath != clean {
-			a.splitPath = clean
-			a.ensureSplitElement(existing)
+		if targetRight {
+			a.setSplitDoc(existing)
 		} else {
 			a.activePath = clean
+			a.splitFocused = false
 			if existing.primary != nil {
 				existing.primary.Focus()
 			}
@@ -124,15 +128,33 @@ func (a *App) openFile(path string, inSplit bool) {
 	a.refreshDocMeta(d)
 	a.openDocs = append(a.openDocs, d)
 
-	if inSplit && a.activePath != "" {
-		a.splitPath = clean
-		a.ensureSplitElement(d)
+	if targetRight {
+		a.setSplitDoc(d)
 	} else {
 		a.activePath = clean
+		a.splitFocused = false
 		d.primary.Focus()
 	}
 	a.saveConfigSoon()
 	a.invalidate()
+}
+
+func (a *App) setSplitDoc(d *openDoc) {
+	if d == nil {
+		return
+	}
+	if a.splitPath != "" && a.splitPath != d.path {
+		if prev := a.findOpenDoc(a.splitPath); prev != nil && prev.split != nil {
+			prev.split.Editor.Close()
+			prev.split = nil
+		}
+	}
+	a.splitPath = d.path
+	a.ensureSplitElement(d)
+	a.splitFocused = true
+	if d.split != nil {
+		d.split.Focus()
+	}
 }
 
 func (a *App) ensureSplitElement(d *openDoc) {
@@ -257,6 +279,7 @@ func (a *App) closeDoc(path string) {
 	a.openDocs = slices.Delete(a.openDocs, idx, idx+1)
 	if a.splitPath == clean {
 		a.splitPath = ""
+		a.splitFocused = false
 	}
 	if a.activePath == clean {
 		if len(a.openDocs) == 0 {
@@ -273,27 +296,56 @@ func (a *App) closeDoc(path string) {
 	a.invalidate()
 }
 
+func (a *App) closeSplit() {
+	if a.splitPath == "" {
+		return
+	}
+	if d := a.findOpenDoc(a.splitPath); d != nil && d.split != nil {
+		d.split.Editor.Close()
+		d.split = nil
+	}
+	a.splitPath = ""
+	a.splitFocused = false
+	if d := a.activeDoc(); d != nil && d.primary != nil {
+		d.primary.Focus()
+	}
+	a.invalidate()
+}
+
 func (a *App) toggleSplit() {
 	if a.splitPath != "" {
-		if d := a.findOpenDoc(a.splitPath); d != nil && d.split != nil {
-			d.split.Editor.Close()
-			d.split = nil
-		}
-		a.splitPath = ""
-		a.invalidate()
+		a.closeSplit()
 		return
 	}
 	d := a.activeDoc()
 	if d == nil {
 		return
 	}
-	a.splitPath = d.path
-	a.ensureSplitElement(d)
+	// Prefer opening another already-open tab on the right for side-by-side
+	// reference; if only one tab is open, split the current document and focus
+	// the right pane so clicking any file in the sidebar loads it there.
+	target := d
+	for i := len(a.openDocs) - 1; i >= 0; i-- {
+		if a.openDocs[i].path != d.path {
+			target = a.openDocs[i]
+			break
+		}
+	}
+	a.setSplitDoc(target)
 	a.invalidate()
 }
 
 func (a *App) activeDoc() *openDoc {
 	return a.findOpenDoc(a.activePath)
+}
+
+func (a *App) focusedDoc() *openDoc {
+	if a.splitPath != "" && a.splitFocused {
+		if sd := a.findOpenDoc(a.splitPath); sd != nil {
+			return sd
+		}
+	}
+	return a.activeDoc()
 }
 
 func (a *App) findOpenDoc(path string) *openDoc {
@@ -307,6 +359,11 @@ func (a *App) findOpenDoc(path string) *openDoc {
 }
 
 func (a *App) activeEditor() *page.Element {
+	if a.splitPath != "" && a.splitFocused {
+		if sd := a.findOpenDoc(a.splitPath); sd != nil && sd.split != nil {
+			return sd.split
+		}
+	}
 	d := a.activeDoc()
 	if d == nil {
 		return nil

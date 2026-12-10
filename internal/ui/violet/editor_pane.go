@@ -39,30 +39,34 @@ func (a *App) editorCanvasView(c *ui.Context, semantic theme.Theme, now time.Tim
 		}
 
 		// Main editor area: 1 pane, or 2 split panes side-by-side.
+		hasSplit := a.splitPath != "" && a.findOpenDoc(a.splitPath) != nil
 		ui.Row(c).Key("editor-panes").Fill().MinWidth(0).Children(func() {
-			a.renderEditorPane(c, semantic, d, d.primary, "pane-primary")
-			if a.splitPath != "" {
-				if sd := a.findOpenDoc(a.splitPath); sd != nil && sd.split != nil {
+			a.renderEditorPane(c, semantic, d, d.primary, "pane-primary", false, hasSplit)
+			if hasSplit {
+				sd := a.findOpenDoc(a.splitPath)
+				if sd != nil && sd.split != nil {
 					ui.Box(c).Width(1).HeightPercent(100).Shrink(0).Background(semantic.Border.Variant)
-					a.renderEditorPane(c, semantic, sd, sd.split, "pane-split")
+					a.renderEditorPane(c, semantic, sd, sd.split, "pane-split", true, true)
 				}
 			}
 		})
 
-		// Preserved Outline Tick Rail along the right edge when document has >=2 headings.
-		if len(d.headings) >= 2 && d.primary != nil {
-			a.outlineRailView(c, semantic, scale, animate, d)
+		// Preserved Outline Tick Rail along the right edge when focused document has >=2 headings.
+		if fd := a.focusedDoc(); fd != nil && len(fd.headings) >= 2 && a.activeEditor() != nil {
+			a.outlineRailView(c, semantic, scale, animate, fd, a.activeEditor())
 		}
 
 		// Quiet-fading minimal top tab bar (fades smoothly while typing, returns on hover).
 		a.topChromeView(c, semantic, scale, animate, now)
 
 		// Floating bottom Action Dock (or In-File Find Bar when active).
-		a.floatingDockView(c, semantic, scale, animate, d)
+		if fd := a.focusedDoc(); fd != nil {
+			a.floatingDockView(c, semantic, scale, animate, fd)
+		}
 	})
 }
 
-func (a *App) renderEditorPane(c *ui.Context, semantic theme.Theme, d *openDoc, el *page.Element, key string) {
+func (a *App) renderEditorPane(c *ui.Context, semantic theme.Theme, d *openDoc, el *page.Element, key string, isSplit, splitActive bool) {
 	if el == nil {
 		return
 	}
@@ -80,8 +84,35 @@ func (a *App) renderEditorPane(c *ui.Context, semantic theme.Theme, d *openDoc, 
 	el.Dock = 72 * scale / theme.DefaultUIFontSize
 	el.TransparentEdges = hasWall
 
-	ui.Box(c).Key(key+"-"+d.path).Grow(1).MinWidth(0).HeightPercent(100).Children(func() {
+	pane := ui.Box(c).Key(key + "-" + d.path).Grow(1).MinWidth(0).HeightPercent(100)
+	// Accept sidebar file drag-and-drop directly into either pane.
+	if _, over := ui.DragOver[treeDrag](pane); over {
+		pane.Border(1.5, semantic.Accent.Foreground)
+	}
+	if dragged, dropped := ui.Drop[treeDrag](pane); dropped && dragged.path != "" {
+		if isSplit {
+			a.openFile(dragged.path, true)
+		} else {
+			a.splitFocused = false
+			a.openFile(dragged.path, false)
+		}
+	}
+	if pane.Clicked() {
+		a.splitFocused = isSplit
+	}
+
+	paneFocused := (!splitActive && !isSplit) || (splitActive && a.splitFocused == isSplit)
+
+	pane.Children(func() {
 		el.View(c)
+		if el.Focused() && a.splitFocused != isSplit {
+			a.splitFocused = isSplit
+		}
+		if splitActive && paneFocused {
+			// Subtle focus hairline along the top edge of the focused pane.
+			ui.Box(c).Key(key+"-focus-bar").Absolute().Top(0).Left(0).Right(0).Height(2).
+				Background(semantic.Accent.Foreground.Alpha(0.75)).PassThrough()
+		}
 	})
 }
 
@@ -111,8 +142,12 @@ func (a *App) topChromeView(c *ui.Context, semantic theme.Theme, scale float32, 
 	bar.Opacity(alpha)
 
 	bar.Children(func() {
+		sd := a.findOpenDoc(a.splitPath)
+		hasSplit := a.splitPath != "" && sd != nil
+
 		// Left: sidebar expand button (only when collapsed) + sleek tab pills.
-		ui.Row(c).Grow(1).MinWidth(0).AlignItems(ui.Center).Gap(theme.Space04.DIPs(scale)).Children(func() {
+		leftRow := ui.Row(c).Grow(1).MinWidth(0).AlignItems(ui.Center).Gap(theme.Space04.DIPs(scale))
+		leftRow.Children(func() {
 			if !a.sidebarOpen {
 				components.IconButton{
 					Key: "top-expand-sb", Label: locales.VioletToggleSidebar(),
@@ -126,27 +161,89 @@ func (a *App) topChromeView(c *ui.Context, semantic theme.Theme, scale float32, 
 			}
 		})
 
-		// Right: subtle intent-driven controls (Quick Open, Split).
-		ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(theme.Space02.DIPs(scale)).Children(func() {
-			components.IconButton{
-				Key: "top-quick-open", Label: locales.VioletQuickOpen(),
-				Icon: components.IconSearch.SVG(), Style: components.SubtleButton,
-				Size: components.CompactButton, IconColor: semantic.Icon.Muted, Animate: animate,
-				Action: a.openQuickOpen,
-			}.View(c, semantic)
-			components.IconButton{
-				Key: "top-split", Label: locales.VioletSplitPane(),
-				Icon: components.IconColumns.SVG(), Style: components.SubtleButton,
-				Size: components.CompactButton, Selected: a.splitPath != "",
-				IconColor: semantic.Icon.Muted, Animate: animate,
-				Action: a.toggleSplit,
-			}.View(c, semantic)
+		// Right half when split is open: spatially aligned directly over the right pane.
+		if hasSplit {
+			ui.Row(c).Grow(1).MinWidth(0).PaddingStart(theme.Space12.DIPs(scale)).
+				AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(theme.Space08.DIPs(scale)).Children(func() {
+				a.splitPillView(c, semantic, scale, animate, sd)
+				a.topChromeActions(c, semantic, scale, animate)
+			})
+		} else {
+			a.topChromeActions(c, semantic, scale, animate)
+		}
+	})
+}
+
+func (a *App) topChromeActions(c *ui.Context, semantic theme.Theme, scale float32, animate bool) {
+	// Subtle intent-driven controls (Quick Open, Split).
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(theme.Space02.DIPs(scale)).Children(func() {
+		components.IconButton{
+			Key: "top-quick-open", Label: locales.VioletQuickOpen(),
+			Icon: components.IconSearch.SVG(), Style: components.SubtleButton,
+			Size: components.CompactButton, IconColor: semantic.Icon.Muted, Animate: animate,
+			Action: a.openQuickOpen,
+		}.View(c, semantic)
+		splitColor := semantic.Icon.Muted
+		if a.splitPath != "" {
+			splitColor = semantic.Icon.Accent
+		}
+		components.IconButton{
+			Key: "top-split", Label: locales.VioletSplitPane(),
+			Icon: components.IconColumns.SVG(), Style: components.SubtleButton,
+			Size: components.CompactButton,
+			IconColor: splitColor, Animate: animate,
+			Action: a.toggleSplit,
+		}.View(c, semantic)
+	})
+}
+
+func (a *App) splitPillView(c *ui.Context, semantic theme.Theme, scale float32, animate bool, sd *openDoc) {
+	controls := theme.DefaultControls.Scaled(scale)
+	focused := a.splitFocused
+	badge := ui.Row(c).Key("split-pane-pill").Height(controls.InlineHeight).MaxWidth(240).
+		PaddingStart(theme.Space12.DIPs(scale)).PaddingEnd(theme.Space06.DIPs(scale)).
+		AlignItems(ui.Center).Gap(theme.Space06.DIPs(scale)).
+		Radius(controls.Radius).Cursor(ui.CursorPointer)
+	if focused {
+		badge.Background(semantic.Surface.Panel.Alpha(0.86)).Border(1, semantic.Border.Variant)
+	} else {
+		hov := components.HoverAmount(badge, badge.Hovered(), animate)
+		badge.Background(components.Blend(semantic.Surface.Panel.Alpha(0.45), semantic.GhostElement.Hover, hov))
+	}
+	if badge.Clicked() {
+		a.splitFocused = true
+		if sd.split != nil {
+			sd.split.Focus()
+		}
+		a.invalidate()
+	}
+	badge.Children(func() {
+		if sd.dirty {
+			ui.Box(c).Width(6).Height(6).Radius(3).Shrink(0).Background(semantic.Accent.Foreground)
+		}
+		ink := semantic.Text.Muted
+		weight := 400
+		if focused {
+			ink = semantic.Text.Default
+			weight = 500
+		}
+		components.Label(c, sd.title(), theme.TextSmall, ink).FontWeight(weight).SingleLine().MinWidth(0)
+		closeBtn := ui.Box(c).Key("split-pane-close").Width(18).Height(18).Radius(4).
+			AlignItems(ui.Center).Justify(ui.Center).Cursor(ui.CursorPointer)
+		ch := components.HoverAmount(closeBtn, closeBtn.Hovered(), animate)
+		closeBtn.Background(components.Blend(ui.Transparent, semantic.GhostElement.Hover, ch))
+		if closeBtn.Clicked() {
+			a.closeSplit()
+		}
+		closeBtn.Children(func() {
+			ui.Icon(c, components.IconClose.SVG()).FontSize(11).TextColor(semantic.Icon.Muted)
 		})
 	})
 }
 
 func (a *App) tabPillView(c *ui.Context, semantic theme.Theme, scale float32, animate bool, d *openDoc) {
-	active := d.path == a.activePath
+	isLeft := d.path == a.activePath
+	leftFocused := isLeft && (!a.splitFocused || a.splitPath == "")
 	controls := theme.DefaultControls.Scaled(scale)
 
 	tab := ui.Row(c).Key("tab-"+d.path).Height(controls.InlineHeight).MaxWidth(200).
@@ -156,15 +253,22 @@ func (a *App) tabPillView(c *ui.Context, semantic theme.Theme, scale float32, an
 
 	hov := components.HoverAmount(tab, tab.Hovered(), animate)
 	bg := components.Blend(ui.Transparent, semantic.GhostElement.Hover, hov)
-	if active {
+	if leftFocused {
 		bg = semantic.Surface.Panel.Alpha(0.86)
 		tab.Border(1, semantic.Border.Variant)
+	} else if isLeft {
+		bg = semantic.Surface.Panel.Alpha(0.45)
 	}
 	tab.Background(bg)
 	components.PressSink(tab, animate)
 
 	if tab.Clicked() {
-		a.openFile(d.path, tab.ClickModifiers()&ui.Alt != 0)
+		if tab.ClickModifiers()&ui.Alt != 0 {
+			a.openFile(d.path, true)
+		} else {
+			a.splitFocused = false
+			a.openFile(d.path, false)
+		}
 	}
 
 	tab.Children(func() {
@@ -173,13 +277,13 @@ func (a *App) tabPillView(c *ui.Context, semantic theme.Theme, scale float32, an
 		}
 		ink := semantic.Text.Muted
 		weight := 400
-		if active {
+		if leftFocused {
 			ink = semantic.Text.Default
 			weight = 500
 		}
 		components.Label(c, d.title(), theme.TextSmall, ink).FontWeight(weight).SingleLine().MinWidth(0)
 		// Progressive disclosure: close button appears on hover or active tab.
-		if tab.Hovered() || active {
+		if tab.Hovered() || isLeft {
 			closeBtn := ui.Box(c).Key("tab-close-"+d.path).Width(18).Height(18).Radius(4).
 				AlignItems(ui.Center).Justify(ui.Center).Cursor(ui.CursorPointer)
 			ch := components.HoverAmount(closeBtn, closeBtn.Hovered(), animate)
@@ -194,8 +298,8 @@ func (a *App) tabPillView(c *ui.Context, semantic theme.Theme, scale float32, an
 	})
 }
 
-func (a *App) outlineRailView(c *ui.Context, semantic theme.Theme, scale float32, animate bool, d *openDoc) {
-	current := d.primary.ActiveUnit(len(d.headings), func(i int) doc.ID {
+func (a *App) outlineRailView(c *ui.Context, semantic theme.Theme, scale float32, animate bool, d *openDoc, el *page.Element) {
+	current := el.ActiveUnit(len(d.headings), func(i int) doc.ID {
 		return d.headings[i].Node
 	})
 	rail := ui.Column(c).Key("outline-rail").Absolute().Right(14).Top(88).
@@ -218,7 +322,7 @@ func (a *App) outlineRailView(c *ui.Context, semantic theme.Theme, scale float32
 				row.Background(components.Blend(ui.Transparent, semantic.GhostElement.Hover, hov))
 			}
 			if row.Clicked() {
-				d.primary.ScrollToUnit(heading.Node)
+				el.ScrollToUnit(heading.Node)
 				a.invalidate()
 			}
 			row.Children(func() {
@@ -251,7 +355,7 @@ func (a *App) floatingDockView(c *ui.Context, semantic theme.Theme, scale float3
 	pad := theme.Space16.DIPs(scale)
 	w, _ := c.Size()
 	room := max(w-2*pad, 240)
-	el := d.primary
+	el := a.activeEditor()
 
 	ui.Row(c).Key("floating-dock").Absolute().Left(0).Right(0).
 		Bottom(theme.DefaultLayout.DockOffset * scale / theme.DefaultUIFontSize).

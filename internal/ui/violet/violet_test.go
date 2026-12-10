@@ -105,7 +105,11 @@ $$
 	defer app.closeAll()
 
 	app.openFolder(ws)
+	if !app.product.Presentation.Typewriter {
+		t.Fatalf("expected typewriter mode to be enabled by default")
+	}
 	app.expanded[filepath.Join(ws, "Chapters")] = true
+	app.openFile(filepath.Join(ws, "Chapters", "01-Leiden.md"), false)
 	app.openFile(notePath, false)
 
 	// Load wallpaper synchronously for visual verification.
@@ -126,6 +130,17 @@ $$
 		t.Fatalf("expected sidebar tree entries, got texts: %v", tester.Texts())
 	}
 
+	// Verify smart split: with 2 open tabs, toggleSplit opens the other tab on the right and focuses it.
+	app.toggleSplit()
+	if app.splitPath != filepath.Join(ws, "Chapters", "01-Leiden.md") || !app.splitFocused {
+		t.Fatalf("expected split to open 01-Leiden.md and focus right pane, got splitPath=%q focused=%v", app.splitPath, app.splitFocused)
+	}
+	// Clicking another file while right pane is focused loads it into the right pane.
+	app.openFile(filepath.Join(ws, "Chapters", "02-Typewriter.md"), false)
+	if app.splitPath != filepath.Join(ws, "Chapters", "02-Typewriter.md") {
+		t.Fatalf("expected focused right pane to load 02-Typewriter.md, got %q", app.splitPath)
+	}
+
 	// Optional screenshot dump when VIOLET_SHOTS is set.
 	if outDir := os.Getenv("VIOLET_SHOTS"); outDir != "" {
 		_ = os.MkdirAll(outDir, 0o755)
@@ -138,6 +153,8 @@ $$
 			_ = png.Encode(&b, rgba)
 			_ = os.WriteFile(filepath.Join(outDir, name), b.Bytes(), 0o644)
 		}
+		saveShot("05-split-pane.png")
+		app.closeSplit()
 		saveShot("01-dark-wallpaper.png")
 
 		app.quickOpen = true
@@ -154,6 +171,8 @@ $$
 		}))
 		app.colors.Jump(app.themeSettings().Semantic())
 		saveShot("04-light-wallpaper.png")
+	} else {
+		app.closeSplit()
 	}
 
 	// Verify Markdown file saved back matches cleanly and assets folder stayed hidden in tree.

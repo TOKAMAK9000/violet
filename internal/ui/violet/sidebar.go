@@ -291,8 +291,14 @@ func (a *App) popoverActionRow(c *ui.Context, semantic theme.Theme, scale float3
 
 func (a *App) sidebarRow(c *ui.Context, semantic theme.Theme, scale float32, animate bool, row folder.FlatRow) {
 	entry := row.Entry
-	active := !entry.IsDir && entry.Path == a.activePath
-	inSplit := !entry.IsDir && entry.Path == a.splitPath && a.splitPath != a.activePath
+	focusedPath := a.activePath
+	otherPath := a.splitPath
+	if a.splitPath != "" && a.splitFocused {
+		focusedPath = a.splitPath
+		otherPath = a.activePath
+	}
+	active := !entry.IsDir && entry.Path == focusedPath
+	inSplit := !entry.IsDir && otherPath != "" && entry.Path == otherPath && otherPath != focusedPath
 	renaming := a.renamingPath == entry.Path
 	indent := theme.Space08.DIPs(scale) + float32(row.Depth)*14*scale/theme.DefaultUIFontSize
 	controls := theme.DefaultControls.Scaled(scale)

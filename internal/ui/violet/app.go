@@ -72,10 +72,11 @@ type App struct {
 	selfWrites folder.SelfWrites
 
 	// Open documents & panes.
-	openDocs   []*openDoc
-	activePath string
-	splitPath  string
-	nextView   uint64
+	openDocs     []*openDoc
+	activePath   string
+	splitPath    string
+	splitFocused bool
+	nextView     uint64
 	saveTimer  *time.Timer
 	cfgTimer   *time.Timer
 
@@ -375,6 +376,7 @@ func (a *App) openFolder(dir string) {
 	a.openDocs = nil
 	a.activePath = ""
 	a.splitPath = ""
+	a.splitFocused = false
 	a.rootPath = abs
 	a.expanded = map[string]bool{}
 	a.filterOpen = false

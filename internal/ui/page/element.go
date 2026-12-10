@@ -210,6 +210,9 @@ func NewElement(ed *Editor) *Element {
 // Focus gives the page the keyboard focus in the next frame.
 func (el *Element) Focus() { el.focusPending = true }
 
+// Focused reports whether the page element held keyboard focus on the last build.
+func (el *Element) Focused() bool { return el.wasFocused }
+
 func (el *Element) metrics(width float32) Metrics {
 	col := el.Prose.Measure(width)
 	return Metrics{
