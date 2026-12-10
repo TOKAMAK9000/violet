@@ -119,15 +119,16 @@ func (a *App) renderEditorPane(c *ui.Context, semantic theme.Theme, d *openDoc, 
 func (a *App) topChromeView(c *ui.Context, semantic theme.Theme, scale float32, animate bool, now time.Time) {
 	tb := c.TitleBar()
 	barH := max(tb.Height, float32(40))
+	sidePad := theme.Space12.DIPs(scale)
+	leftPad := sidePad
+	if !a.sidebarOpen {
+		leftPad = max(tb.Left, sidePad)
+	}
 
 	bar := ui.Row(c).Key("editor-topbar").Absolute().Top(0).Left(0).Right(0).Height(barH).
-		PaddingX(theme.Space12.DIPs(scale)).
+		Padding(0, tb.Right+sidePad, 0, leftPad).
 		AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(theme.Space08.DIPs(scale)).
 		DragWindow()
-
-	if !a.sidebarOpen {
-		bar.PaddingStart(max(tb.Left, theme.Space12.DIPs(scale)))
-	}
 
 	// Quiet fade while actively typing unless pointer hovers the top bar.
 	typing := !a.lastEditAt.IsZero() && now.Sub(a.lastEditAt) < chromeQuietAfter
@@ -146,7 +147,7 @@ func (a *App) topChromeView(c *ui.Context, semantic theme.Theme, scale float32, 
 		hasSplit := a.splitPath != "" && sd != nil
 
 		// Left: sidebar expand button (only when collapsed) + sleek tab pills.
-		leftRow := ui.Row(c).Grow(1).MinWidth(0).AlignItems(ui.Center).Gap(theme.Space04.DIPs(scale))
+		leftRow := ui.Row(c).Grow(1).MinWidth(0).Clip().AlignItems(ui.Center).Gap(theme.Space04.DIPs(scale))
 		leftRow.Children(func() {
 			if !a.sidebarOpen {
 				components.IconButton{
@@ -161,16 +162,14 @@ func (a *App) topChromeView(c *ui.Context, semantic theme.Theme, scale float32, 
 			}
 		})
 
-		// Right half when split is open: spatially aligned directly over the right pane.
+		// Keep the actions outside the flexible tab rows so narrow panes
+		// cannot push them into the native window controls.
 		if hasSplit {
-			ui.Row(c).Grow(1).MinWidth(0).PaddingStart(theme.Space12.DIPs(scale)).
-				AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(theme.Space08.DIPs(scale)).Children(func() {
+			ui.Row(c).Grow(1).MinWidth(0).Clip().PaddingStart(sidePad).AlignItems(ui.Center).Children(func() {
 				a.splitPillView(c, semantic, scale, animate, sd)
-				a.topChromeActions(c, semantic, scale, animate)
 			})
-		} else {
-			a.topChromeActions(c, semantic, scale, animate)
 		}
+		a.topChromeActions(c, semantic, scale, animate)
 	})
 }
 
@@ -200,7 +199,7 @@ func (a *App) topChromeActions(c *ui.Context, semantic theme.Theme, scale float3
 func (a *App) splitPillView(c *ui.Context, semantic theme.Theme, scale float32, animate bool, sd *openDoc) {
 	controls := theme.DefaultControls.Scaled(scale)
 	focused := a.splitFocused
-	badge := ui.Row(c).Key("split-pane-pill").Height(controls.InlineHeight).MaxWidth(240).
+	badge := ui.Row(c).Key("split-pane-pill").Height(controls.InlineHeight).MinWidth(0).MaxWidth(240).
 		PaddingStart(theme.Space12.DIPs(scale)).PaddingEnd(theme.Space06.DIPs(scale)).
 		AlignItems(ui.Center).Gap(theme.Space06.DIPs(scale)).
 		Radius(controls.Radius).Cursor(ui.CursorPointer)

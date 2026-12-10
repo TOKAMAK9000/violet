@@ -12,8 +12,60 @@ import (
 
 	"github.com/TOKAMAK9000/violet/internal/app/folder"
 	appsettings "github.com/TOKAMAK9000/violet/internal/app/settings"
+	"github.com/TOKAMAK9000/violet/locales"
 	"github.com/egoist/mygo/ui"
 )
+
+func TestEditorToolbarClearsWindowButtons(t *testing.T) {
+	app, err := newApp(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.closeAll()
+
+	workspace := t.TempDir()
+	app.openFolder(workspace)
+	for _, name := range []string{"First.md", "Second.md"} {
+		path := filepath.Join(workspace, name)
+		if err := os.WriteFile(path, []byte("# "+name+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		app.openFile(path, false)
+	}
+	app.sidebarOpen = true
+	app.sidebarWidth = folder.MaxSidebarWidth
+
+	const width = 720
+	titleBar := ui.TitleBar{Height: 32, Right: 138, Bottom: 32}
+	tester := ui.NewTester(app.view, width, 500)
+	tester.SetTitleBar(titleBar)
+	checkActions := func(t *testing.T) {
+		t.Helper()
+		tester.Frame()
+		for _, label := range []string{locales.VioletQuickOpen(), locales.VioletSplitPane()} {
+			box, ok := tester.Find(label)
+			if !ok || box.W <= 0 {
+				t.Errorf("toolbar button %q is missing", label)
+			} else if right := box.X + box.W; right > width-titleBar.Right {
+				t.Errorf("toolbar button %q ends at %.1f, past the window buttons' left edge %.1f", label, right, width-titleBar.Right)
+			}
+		}
+	}
+	t.Run("single pane", checkActions)
+	if err := tester.Click(locales.VioletSplitPane()); err != nil {
+		t.Fatal(err)
+	}
+	if app.splitPath == "" {
+		t.Fatal("expected the second document to open in the split pane")
+	}
+	t.Run("split pane", checkActions)
+	if err := tester.Click(locales.VioletQuickOpen()); err != nil {
+		t.Fatal(err)
+	}
+	if !app.quickOpen {
+		t.Fatal("expected Quick Open to show")
+	}
+}
 
 func makeGradientWallpaper(t *testing.T, path string) {
 	t.Helper()
