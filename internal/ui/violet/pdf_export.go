@@ -72,7 +72,7 @@ func (a *App) exportActivePDF() {
 		}
 		a.onUI(func() {
 			a.postNotice(filepath.Base(dst), &noticeAction{
-				label: locales.VioletRevealInFinder(),
+				label: locales.RevealInFileManager(),
 				run:   func() { mygo.Shell.ShowItemInFolder(dst) },
 			})
 		})

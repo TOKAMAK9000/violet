@@ -811,7 +811,7 @@
   "@showInFinder": {
     "description": "macOS label for revealing a file or folder in Finder."
   },
-  "showInExplorer": "Show in Explorer",
+  "showInExplorer": "Show in File Explorer",
   "@showInExplorer": {
     "description": "Windows label for revealing a file or folder in File Explorer."
   },
@@ -3739,7 +3739,6 @@
   "violetSave": "Save",
   "violetRename": "Rename",
   "violetMoveToTrash": "Move to Trash",
-  "violetRevealInFinder": "Reveal in Finder",
   "violetOpenInSplit": "Open in Split",
   "violetNoMatches": "No matches"
 }

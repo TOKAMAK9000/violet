@@ -2977,13 +2977,13 @@ func (msgs Messages) ShowInFinder() string {
 	return Catalog.Format(msgs.locale, "showInFinder", nil)
 }
 
-// ShowInExplorer says "Show in Explorer"
+// ShowInExplorer says "Show in File Explorer"
 // in the language the app shows.
 //
 // Windows label for revealing a file or folder in File Explorer.
 func ShowInExplorer() string { return In(i18n.Locale()).ShowInExplorer() }
 
-// ShowInExplorer says "Show in Explorer"
+// ShowInExplorer says "Show in File Explorer"
 // in the language of msgs.
 //
 // Windows label for revealing a file or folder in File Explorer.
@@ -14105,16 +14105,6 @@ func VioletMoveToTrash() string { return In(i18n.Locale()).VioletMoveToTrash() }
 // in the language of msgs.
 func (msgs Messages) VioletMoveToTrash() string {
 	return Catalog.Format(msgs.locale, "violetMoveToTrash", nil)
-}
-
-// VioletRevealInFinder says "Reveal in Finder"
-// in the language the app shows.
-func VioletRevealInFinder() string { return In(i18n.Locale()).VioletRevealInFinder() }
-
-// VioletRevealInFinder says "Reveal in Finder"
-// in the language of msgs.
-func (msgs Messages) VioletRevealInFinder() string {
-	return Catalog.Format(msgs.locale, "violetRevealInFinder", nil)
 }
 
 // VioletOpenInSplit says "Open in Split"

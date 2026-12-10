@@ -134,7 +134,7 @@ func (a *App) sidebarView(c *ui.Context, semantic theme.Theme, now time.Time) {
 						a.createFolderIn(a.rootPath)
 					}
 					m.Separator()
-					if components.MenuItem(m.Item(locales.VioletRevealInFinder()), components.IconFolder).Chosen() {
+					if components.MenuItem(m.Item(locales.RevealInFileManager()), components.IconFolder).Chosen() {
 						mygo.Shell.ShowItemInFolder(a.rootPath)
 					}
 				})
@@ -174,7 +174,7 @@ func (a *App) sidebarView(c *ui.Context, semantic theme.Theme, now time.Time) {
 					components.IconButton{
 						Key: "sb-wallpaper", Label: locales.VioletWallpaper(),
 						Icon: components.IconImage.SVG(), Style: components.SubtleButton,
-						Size: components.CompactButton,
+						Size:      components.CompactButton,
 						IconColor: wallIconColor, Animate: animate,
 						Action: func() {
 							if hasWall {
@@ -251,7 +251,7 @@ func (a *App) sidebarFolderHeader(c *ui.Context, semantic theme.Theme, scale flo
 					a.pickFolder()
 				})
 				if a.rootPath != "" {
-					a.popoverActionRow(c, semantic, scale, animate, "pop-reveal", locales.VioletRevealInFinder(), components.IconFolderSearch, func() {
+					a.popoverActionRow(c, semantic, scale, animate, "pop-reveal", locales.RevealInFileManager(), components.IconFolderSearch, func() {
 						a.folderMenuOpen = false
 						mygo.Shell.ShowItemInFolder(a.rootPath)
 					})
@@ -369,7 +369,7 @@ func (a *App) sidebarRow(c *ui.Context, semantic theme.Theme, scale float32, ani
 		if components.MenuItem(m.Item(locales.VioletRename()), components.IconPen).Chosen() {
 			a.startRename(entry.Path)
 		}
-		if components.MenuItem(m.Item(locales.VioletRevealInFinder()), components.IconFolder).Chosen() {
+		if components.MenuItem(m.Item(locales.RevealInFileManager()), components.IconFolder).Chosen() {
 			mygo.Shell.ShowItemInFolder(entry.Path)
 		}
 		m.Separator()
